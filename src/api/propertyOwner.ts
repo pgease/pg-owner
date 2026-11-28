@@ -4298,6 +4298,85 @@ export async function rejectPaymentVerification(txnId: string, reason?: string):
   );
 }
 
+// ==========================================================
+// IN-APP & PUSH NOTIFICATIONS
+// ==========================================================
+
+export interface OwnerInAppNotificationApiItem {
+  id: string;
+  propertyId?: string | null;
+  propertyName?: string;
+  type: string;
+  notificationKey?: string;
+  channelId?: string;
+  title: string;
+  message?: string;
+  body?: string;
+  to?: string;
+  data?: Record<string, any> | null;
+  createdAt?: string;
+  read: boolean;
+  source?: "event" | "live";
+}
+
+export async function getOwnerInAppNotifications(propertyId?: string | null): Promise<{
+  success: boolean;
+  total: number;
+  unreadCount?: number;
+  data: OwnerInAppNotificationApiItem[];
+}> {
+  const path = propertyId
+    ? `${PROPERTY_OWNER_BASE}/properties/${encodeURIComponent(propertyId)}/notifications`
+    : `${PROPERTY_OWNER_BASE}/notifications`;
+  return httpRequest(path, { auth: true });
+}
+
+export async function getOwnerNotificationsUnreadCount(propertyId?: string | null): Promise<{
+  success: boolean;
+  count: number;
+}> {
+  const path = propertyId
+    ? `${PROPERTY_OWNER_BASE}/properties/${encodeURIComponent(propertyId)}/notifications/unread-count`
+    : `${PROPERTY_OWNER_BASE}/notifications/unread-count`;
+  return httpRequest(path, { auth: true });
+}
+
+export async function markOwnerNotificationRead(notificationId: string): Promise<{ success: boolean }> {
+  return httpRequest(`${PROPERTY_OWNER_BASE}/notifications/${encodeURIComponent(notificationId)}/read`, {
+    method: "PATCH",
+    auth: true,
+  });
+}
+
+export async function markAllOwnerNotificationsRead(propertyId?: string | null): Promise<{ success: boolean }> {
+  const path = propertyId
+    ? `${PROPERTY_OWNER_BASE}/properties/${encodeURIComponent(propertyId)}/notifications/read-all`
+    : `${PROPERTY_OWNER_BASE}/notifications/read-all`;
+  return httpRequest(path, { method: "PATCH", auth: true });
+}
+
+export async function registerOwnerNotificationToken(notificationToken: string): Promise<{ success: boolean }> {
+  const isStaff = authStorage.isStaff?.() ?? false;
+  const path = isStaff ? `${PROPERTY_OWNER_BASE}/staff/notification-token` : `${PROPERTY_OWNER_BASE}/notification-token`;
+  return httpRequest(path, {
+    method: "POST",
+    body: { notificationToken },
+    auth: true,
+  });
+}
+
+export async function sendOwnerTestNotification(payload?: {
+  title?: string;
+  body?: string;
+  channelId?: string;
+}): Promise<{ success: boolean; message: string; data?: any }> {
+  return httpRequest(`${PROPERTY_OWNER_BASE}/notifications/test`, {
+    method: "POST",
+    body: payload ?? {},
+    auth: true,
+  });
+}
+
 
 
 

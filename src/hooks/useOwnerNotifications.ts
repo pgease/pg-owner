@@ -1,5 +1,12 @@
 import { useCallback, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/context/AppContext";
+import { authStorage } from "@/api/http";
+import {
+  getOwnerInAppNotifications,
+  markOwnerNotificationRead,
+  markAllOwnerNotificationsRead,
+} from "@/api/propertyOwner";
 import {
   useComplaints,
   useRentCollectionDashboard,
@@ -10,10 +17,16 @@ import {
 
 export type OwnerNotification = {
   id: string;
+  propertyId?: string | null;
+  propertyName?: string;
+  type?: string;
+  notificationKey?: string;
   title: string;
   body: string;
   to: string;
+  createdAt?: string;
   read: boolean;
+  source?: "event" | "live";
 };
 
 const READ_KEY = "pgease_notification_read_ids";
@@ -38,7 +51,25 @@ function saveReadIds(ids: Set<string>) {
 
 export function useOwnerNotifications() {
   const { selectedPgId } = useApp();
+  const qc = useQueryClient();
   const [readIds, setReadIds] = useState<Set<string>>(() => loadReadIds());
+  const isAuthenticated = authStorage.isLoggedIn();
+
+  const backendQuery = useQuery({
+    queryKey: ["owner-notifications", selectedPgId ?? "all"],
+    queryFn: async () => {
+      try {
+        return await getOwnerInAppNotifications(selectedPgId);
+      } catch {
+        return null;
+      }
+    },
+    enabled: isAuthenticated,
+    staleTime: 15_000,
+    refetchInterval: 25_000,
+    refetchOnWindowFocus: true,
+  });
+
   const complaintsQuery = useComplaints(selectedPgId);
   const rentMonth = new Date().getMonth() + 1;
   const rentYear = new Date().getFullYear();
@@ -49,21 +80,49 @@ export function useOwnerNotifications() {
 
   const items = useMemo<OwnerNotification[]>(() => {
     const list: OwnerNotification[] = [];
+    const seenIds = new Set<string>();
 
-    // 1. Pending Guest Requests
+    // 0. Backend real-time persisted + server-resolved notifications
+    const serverItems = backendQuery.data?.data;
+    if (Array.isArray(serverItems)) {
+      for (const s of serverItems) {
+        if (!s?.id || seenIds.has(s.id)) continue;
+        seenIds.add(s.id);
+        list.push({
+          id: s.id,
+          propertyId: s.propertyId,
+          propertyName: s.propertyName,
+          type: s.type,
+          notificationKey: s.notificationKey || s.type,
+          title: s.title,
+          body: s.body || s.message || "",
+          to: s.to || "/notifications",
+          createdAt: s.createdAt,
+          read: Boolean(s.read) || readIds.has(s.id),
+          source: s.source || "event",
+        });
+      }
+    }
+
+    // 1. Pending Guest Requests (fallback if backend notification query failed/limited)
     const rawGuests = Array.isArray((guestQuery.data as any)?.data)
       ? (guestQuery.data as any).data
       : Array.isArray(guestQuery.data)
       ? guestQuery.data
       : [];
     for (const g of rawGuests) {
-      if (String(g.status || "").toLowerCase() === "pending") {
+      const id = `guest:${g.id}`;
+      if (String(g.status || "").toLowerCase() === "pending" && !seenIds.has(id)) {
+        seenIds.add(id);
         list.push({
-          id: `guest:${g.id}`,
+          id,
+          type: "guest_request",
           title: `Guest: ${g.guestName || "Visitor"} (${g.tenant?.name || "Tenant"})`,
           body: `Expected ${g.expectedArrival ? new Date(g.expectedArrival).toLocaleDateString("en-IN") : "soon"}`,
           to: "/tenants/guests",
-          read: readIds.has(`guest:${g.id}`),
+          createdAt: g.createdAt,
+          read: readIds.has(id),
+          source: "live",
         });
       }
     }
@@ -75,13 +134,18 @@ export function useOwnerNotifications() {
       ? nightOutQuery.data
       : [];
     for (const n of rawNightOuts) {
-      if (String(n.status || "").toLowerCase() === "pending") {
+      const id = `nightout:${n.id}`;
+      if (String(n.status || "").toLowerCase() === "pending" && !seenIds.has(id)) {
+        seenIds.add(id);
         list.push({
-          id: `nightout:${n.id}`,
+          id,
+          type: "night_out",
           title: `Night Out: ${n.tenant?.name || "Tenant"}`,
           body: n.reason || "Night out request pending approval",
           to: "/tenants/night-out",
-          read: readIds.has(`nightout:${n.id}`),
+          createdAt: n.createdAt,
+          read: readIds.has(id),
+          source: "live",
         });
       }
     }
@@ -89,15 +153,19 @@ export function useOwnerNotifications() {
     // 3. Tenants Under Notice
     const rawTenants = Array.isArray(tenantsQuery.data) ? tenantsQuery.data : [];
     for (const t of rawTenants) {
-      if (t.notice?.isOnNotice) {
+      const id = `notice:${t.roomTenant?.id || t.id}`;
+      if (t.notice?.isOnNotice && !seenIds.has(id)) {
+        seenIds.add(id);
         list.push({
-          id: `notice:${t.roomTenant?.id || t.id}`,
+          id,
+          type: "notice_period",
           title: `Notice: ${t.name} (Room ${t.room?.roomNumber || "-"})`,
           body: t.notice.vacateOn
             ? `Vacates ${new Date(t.notice.vacateOn).toLocaleDateString("en-IN")}`
             : "Under notice period",
           to: "/tenants/notice-period",
-          read: readIds.has(`notice:${t.roomTenant?.id || t.id}`),
+          read: readIds.has(id),
+          source: "live",
         });
       }
     }
@@ -108,30 +176,43 @@ export function useOwnerNotifications() {
       return status !== "resolved" && status !== "closed";
     });
     for (const c of openComplaints) {
-      list.push({
-        id: `complaint:${c.id}`,
-        title: c.subject || c.category || "Open complaint",
-        body: "Complaint needs attention",
-        to: "/complaints",
-        read: readIds.has(`complaint:${c.id}`),
-      });
+      const id = `complaint:${c.id}`;
+      if (!seenIds.has(id)) {
+        seenIds.add(id);
+        list.push({
+          id,
+          type: "complaint",
+          title: c.subject || c.category || "Open complaint",
+          body: "Complaint needs attention",
+          to: "/complaints",
+          createdAt: (c as any).createdAt,
+          read: readIds.has(id),
+          source: "live",
+        });
+      }
     }
 
-    // 5. Unpaid Rent Dues
+    // 5. Unpaid Rent Dues summary
     const unpaidCount = Array.isArray(rentDashQuery.data?.unpaidTenants) ? rentDashQuery.data.unpaidTenants.length : 0;
     if (unpaidCount > 0) {
       const id = `rent-dues:${selectedPgId || "pg"}:${rentMonth}:${rentYear}:${unpaidCount}`;
-      list.push({
-        id,
-        title: `${unpaidCount} rent ${unpaidCount === 1 ? "due" : "dues"}`,
-        body: "Open the rent register",
-        to: "/rent-payments/dues",
-        read: readIds.has(id),
-      });
+      if (!seenIds.has(id)) {
+        seenIds.add(id);
+        list.push({
+          id,
+          type: "rent_due",
+          title: `${unpaidCount} rent ${unpaidCount === 1 ? "due" : "dues"}`,
+          body: "Open the rent register",
+          to: "/rent-payments/dues",
+          read: readIds.has(id),
+          source: "live",
+        });
+      }
     }
 
     return list;
   }, [
+    backendQuery.data,
     complaintsQuery.data,
     rentDashQuery.data,
     guestQuery.data,
@@ -148,19 +229,53 @@ export function useOwnerNotifications() {
   const markAllRead = useCallback(() => {
     const next = new Set(readIds);
     items.forEach((item) => next.add(item.id));
-    setReadIds(next);
     saveReadIds(next);
-  }, [items, readIds]);
+    setReadIds(next);
+
+    // Persist on backend and update React Query cache optimistically
+    qc.setQueryData(["owner-notifications", selectedPgId ?? "all"], (old: any) => {
+      if (!old?.data) return old;
+      return {
+        ...old,
+        unreadCount: 0,
+        data: old.data.map((d: any) => ({ ...d, read: true })),
+      };
+    });
+    void markAllOwnerNotificationsRead(selectedPgId).catch(() => {});
+  }, [items, readIds, qc, selectedPgId]);
 
   const markRead = useCallback(
     (id: string) => {
       const next = new Set(readIds);
       next.add(id);
-      setReadIds(next);
       saveReadIds(next);
+      setReadIds(next);
+
+      qc.setQueryData(["owner-notifications", selectedPgId ?? "all"], (old: any) => {
+        if (!old?.data) return old;
+        const data = old.data.map((d: any) => (d.id === id ? { ...d, read: true } : d));
+        return {
+          ...old,
+          unreadCount: data.filter((d: any) => !d.read).length,
+          data,
+        };
+      });
+      void markOwnerNotificationRead(id).catch(() => {});
     },
-    [readIds],
+    [readIds, qc, selectedPgId],
   );
 
-  return { items, unreadCount, markAllRead, markRead };
+  const refetch = useCallback(async () => {
+    await backendQuery.refetch();
+  }, [backendQuery]);
+
+  return {
+    items,
+    unreadCount,
+    isLoading: backendQuery.isLoading,
+    isFetching: backendQuery.isFetching,
+    refetch,
+    markAllRead,
+    markRead,
+  };
 }

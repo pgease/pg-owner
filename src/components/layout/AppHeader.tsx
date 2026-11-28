@@ -153,7 +153,7 @@ const AppHeader = ({ onMenuToggle, onSidebarToggle, isSidebarCollapsed }: AppHea
     localStorage.setItem("pgease_theme", "light");
   }, []);
 
-  const { items: notificationItems, unreadCount } = useOwnerNotifications();
+  const { items: notificationItems, unreadCount, markRead, markAllRead } = useOwnerNotifications();
 
   const handleLogout = () => {
     performLogout();
@@ -354,6 +354,11 @@ const AppHeader = ({ onMenuToggle, onSidebarToggle, isSidebarCollapsed }: AppHea
                       aria-label="View notifications"
                     >
                       <Bell className="h-4 w-4 text-teal-200 hover:text-white" />
+                      {unreadCount > 0 && (
+                        <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-4 text-center shadow-xs">
+                          {unreadCount > 9 ? "9+" : unreadCount}
+                        </span>
+                      )}
                     </button>
                   </DropdownMenuTrigger>
                 </TooltipTrigger>
@@ -367,7 +372,18 @@ const AppHeader = ({ onMenuToggle, onSidebarToggle, isSidebarCollapsed }: AppHea
               >
                 <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
                   <span className="text-xs font-bold text-slate-900 dark:text-white">Notifications</span>
-                  <span className="text-[10px] font-semibold text-slate-400">{unreadCount} unread</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-semibold text-slate-400">{unreadCount} unread</span>
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={markAllRead}
+                        className="text-[10px] font-semibold text-[#008080] hover:underline cursor-pointer"
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
                 </div>
                 {unreadCount === 0 ? (
                 <div className="py-6 px-4 text-center">
@@ -378,42 +394,40 @@ const AppHeader = ({ onMenuToggle, onSidebarToggle, isSidebarCollapsed }: AppHea
                   <p className="text-[11px] text-slate-500 mt-1">No unread alerts or notifications right now.</p>
                 </div>
                 ) : (
-                <div className="py-2 space-y-1">
+                <div className="py-2 space-y-1 max-h-72 overflow-y-auto">
                   {notificationItems
-                    .filter((n) => !n.read && n.id.startsWith("complaint:"))
-                    .slice(0, 3)
+                    .filter((n) => !n.read)
+                    .slice(0, 5)
                     .map((item) => (
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => navigate("/complaints")}
-                      className="w-full text-left px-2 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800"
+                      onClick={() => {
+                        markRead(item.id);
+                        navigate(item.to || "/notifications");
+                      }}
+                      className="w-full text-left px-2 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                     >
                       <p className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">{item.title}</p>
-                      <p className="text-[11px] text-slate-500">{item.body}</p>
+                      <p className="text-[11px] text-slate-500 line-clamp-2">{item.body}</p>
                     </button>
                   ))}
-                  {notificationItems.some((n) => !n.read && n.id.startsWith("rent-dues:")) ? (
-                    <button
-                      type="button"
-                      onClick={() => navigate("/rent-payments/dues")}
-                      className="w-full text-left px-2 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800"
-                    >
-                      <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                        {notificationItems.find((n) => n.id.startsWith("rent-dues:"))?.title}
-                      </p>
-                      <p className="text-[11px] text-slate-500">Open the rent register</p>
-                    </button>
-                  ) : null}
                 </div>
                 )}
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate("/notifications")}
+                    className="text-xs font-bold text-[#008080] dark:text-teal-300 hover:underline py-1 cursor-pointer"
+                  >
+                    View all
+                  </button>
                   <button
                     type="button"
                     onClick={() => navigate("/settings/notifications")}
-                    className="w-full text-center text-xs font-bold text-[#008080] dark:text-teal-300 hover:underline py-1"
+                    className="text-xs font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:underline py-1 cursor-pointer"
                   >
-                    Notification Preferences
+                    Preferences
                   </button>
                 </div>
               </DropdownMenuContent>

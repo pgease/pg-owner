@@ -14,6 +14,7 @@ import { useEntitlements } from "@/hooks/useEntitlements";
 import { shouldHideMobileTabBar } from "@/lib/mobileRoutes";
 import { PgSwitcherSheet } from "@/components/common/PgSwitcherSheet";
 import { OwnerDrawer } from "./OwnerDrawer";
+import { InAppNotificationManager } from "@/components/notifications/InAppNotificationManager";
 import { useApp } from "@/context/AppContext";
 
 interface AppLayoutProps {
@@ -114,6 +115,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
           </div>
         )}
         <SubscriptionBanner />
+        <InAppNotificationManager />
         <main
           id="main-content"
           className={cn(

@@ -6,6 +6,7 @@ import {
   IndianRupee,
   Megaphone,
   MessageSquareWarning,
+  RefreshCw,
   ShieldCheck,
   SlidersHorizontal,
   Users,
@@ -24,12 +25,18 @@ import {
 import { MascotEmptyState } from "@/mobile/components/ui/MascotStates";
 import { cn } from "@/lib/utils";
 
-function resolveNotificationMeta(item: { title: string; body: string; to?: string }): {
+function resolveNotificationMeta(item: {
+  title: string;
+  body: string;
+  to?: string;
+  type?: string;
+  notificationKey?: string;
+}): {
   category: "payments" | "complaints" | "kyc" | "tenants" | "system";
   tone: IconTone;
   icon: React.ReactNode;
 } {
-  const txt = `${item.title} ${item.body} ${item.to ?? ""}`.toLowerCase();
+  const txt = `${item.notificationKey ?? ""} ${item.type ?? ""} ${item.title} ${item.body} ${item.to ?? ""}`.toLowerCase();
   if (txt.includes("rent") || txt.includes("payment") || txt.includes("due") || txt.includes("₹")) {
     return { category: "payments", tone: "green", icon: <IndianRupee className="h-5 w-5" /> };
   }
@@ -39,7 +46,15 @@ function resolveNotificationMeta(item: { title: string; body: string; to?: strin
   if (txt.includes("kyc") || txt.includes("aadhaar") || txt.includes("credit")) {
     return { category: "kyc", tone: "amber", icon: <ShieldCheck className="h-5 w-5" /> };
   }
-  if (txt.includes("tenant") || txt.includes("notice") || txt.includes("move")) {
+  if (
+    txt.includes("tenant") ||
+    txt.includes("notice") ||
+    txt.includes("move") ||
+    txt.includes("guest") ||
+    txt.includes("night") ||
+    txt.includes("agreement") ||
+    txt.includes("room")
+  ) {
     return { category: "tenants", tone: "teal", icon: <Users className="h-5 w-5" /> };
   }
   return { category: "system", tone: "violet", icon: <Megaphone className="h-5 w-5" /> };
@@ -47,7 +62,7 @@ function resolveNotificationMeta(item: { title: string; body: string; to?: strin
 
 export default function NotificationsPage() {
   const navigate = useNavigate();
-  const { items, unreadCount, markAllRead, markRead } = useOwnerNotifications();
+  const { items, unreadCount, markAllRead, markRead, refetch, isFetching } = useOwnerNotifications();
   const [filter, setFilter] = useState<"all" | "unread" | "payments" | "complaints" | "kyc" | "tenants">("all");
   const [detailItem, setDetailItem] = useState<(typeof items)[number] | null>(null);
 
@@ -76,14 +91,25 @@ export default function NotificationsPage() {
   return (
     <div className="ms-shell max-w-xl mx-auto px-4 pt-3 pb-10 space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => navigate("/notifications/preferences")}
-          className="inline-flex items-center gap-1.5 px-3 h-10 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-card)] text-[12px] font-semibold text-[var(--ms-ink)] cursor-pointer"
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--ms-brand-text)]" />
-          <span>Preferences</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate("/notifications/preferences")}
+            className="inline-flex items-center gap-1.5 px-3 h-10 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-card)] text-[12px] font-semibold text-[var(--ms-ink)] cursor-pointer"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--ms-brand-text)]" />
+            <span>Preferences</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            disabled={isFetching}
+            className="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-card)] text-[var(--ms-ink)] cursor-pointer disabled:opacity-50"
+            aria-label="Refresh notifications"
+          >
+            <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
+          </button>
+        </div>
         {unreadCount > 0 && (
           <button
             type="button"
@@ -138,8 +164,16 @@ export default function NotificationsPage() {
                     {!item.read && <span className="h-2 w-2 rounded-full bg-[var(--ms-brand-600)] shrink-0 mt-1.5" />}
                   </div>
                   <p className="text-[12px] text-[var(--ms-ink-2)] mt-0.5 line-clamp-2">{item.body}</p>
-                  <div className="mt-2 flex items-center gap-2">
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
                     <StatusChip label={item.meta.category} tone="info" />
+                    {item.propertyName && item.propertyName !== "All PGs" && (
+                      <span className="text-[10.5px] font-medium text-[var(--ms-ink-3)]">{item.propertyName}</span>
+                    )}
+                    {item.createdAt && (
+                      <span className="text-[10.5px] text-[var(--ms-ink-3)]">
+                        {new Date(item.createdAt).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={(e) => {
