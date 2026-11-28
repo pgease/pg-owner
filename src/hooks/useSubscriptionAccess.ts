@@ -11,6 +11,7 @@ export interface SubscriptionAccessInfo {
   trialDaysRemaining: number;
   trialExpiresAt: Date | null;
   isExpired: boolean;
+  planRequired: boolean;
   canAddTenant: boolean;
   canDeleteTenant: boolean;
   canViewRentAnalytics: boolean;
@@ -68,6 +69,7 @@ export function useSubscriptionAccess(): SubscriptionAccessInfo {
       trialDaysRemaining: entitlements.daysRemaining,
       trialExpiresAt: entitlements.trialExpiresAtDate,
       isExpired: entitlements.isExpired,
+      planRequired: entitlements.planRequired,
       canAddTenant,
       canDeleteTenant,
       canViewRentAnalytics,

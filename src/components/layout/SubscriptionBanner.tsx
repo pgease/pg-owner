@@ -31,7 +31,7 @@ function writeDismissed(key: string) {
  */
 export const SubscriptionBanner: React.FC = () => {
   const navigate = useNavigate();
-  const { daysRemaining, isTrial, isExpired, isLoading } = useEntitlements();
+  const { daysRemaining, isTrial, isExpired, planRequired, isLoading } = useEntitlements();
   const [dismissedTrial, setDismissedTrial] = useState(() => readDismissed(TRIAL_DISMISS_KEY));
 
   if (isLoading) return null;
@@ -42,11 +42,17 @@ export const SubscriptionBanner: React.FC = () => {
         <Lock className="h-4 w-4 shrink-0 text-rose-600" aria-hidden />
         <div className="min-w-0 flex-1 flex items-center justify-between gap-2">
           <p className="min-w-0 truncate text-xs sm:text-sm">
-            <span className="font-semibold text-rose-700 dark:text-rose-400">Plan expired</span>
-            <span className="hidden sm:inline text-muted-foreground"> — Your data is safe. Renew to add tenants & record payments.</span>
+            <span className="font-semibold text-rose-700 dark:text-rose-400">
+              {planRequired ? "Plan required for this PG" : "Plan expired"}
+            </span>
+            <span className="hidden sm:inline text-muted-foreground">
+              {planRequired
+                ? " — Select and activate a plan for this PG to add tenants & record payments."
+                : " — Your data is safe. Renew to add tenants & record payments."}
+            </span>
           </p>
           <Button size="sm" className="h-7 sm:h-8 px-2.5 sm:px-3 text-xs shrink-0 gap-1 bg-rose-600 hover:bg-rose-700 text-white font-semibold" onClick={() => navigate("/plans")}>
-            <span>Renew</span> <ArrowRight className="h-3 w-3" />
+            <span>{planRequired ? "Buy Plan" : "Renew"}</span> <ArrowRight className="h-3 w-3" />
           </Button>
         </div>
       </Strip>

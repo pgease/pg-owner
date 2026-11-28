@@ -266,7 +266,9 @@ export const OwnerDrawer: React.FC<OwnerDrawerProps> = ({ open, onClose, onOpenS
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="text-[12px] font-bold text-white truncate">
-                        {entitlements.isExpired
+                        {entitlements.planRequired
+                          ? "Plan Required"
+                          : entitlements.isExpired
                           ? "Subscription Expired"
                           : entitlements.isTrial
                           ? `Pro Trial (${entitlements.daysRemaining}d left)`
@@ -278,7 +280,9 @@ export const OwnerDrawer: React.FC<OwnerDrawerProps> = ({ open, onClose, onOpenS
                       </span>
                     </div>
                     <p className="text-[10.5px] text-teal-100/80 truncate">
-                      {entitlements.isExpired
+                      {entitlements.planRequired
+                        ? "Buy a plan for this PG"
+                        : entitlements.isExpired
                         ? "Tap to renew subscription"
                         : entitlements.isPro
                         ? "Manage beds & billing"
@@ -287,7 +291,7 @@ export const OwnerDrawer: React.FC<OwnerDrawerProps> = ({ open, onClose, onOpenS
                   </div>
                 </div>
                 <span className="shrink-0 rounded-lg bg-white/20 group-hover:bg-white text-white group-hover:text-[#008080] px-2.5 py-1 text-[11px] font-bold transition-all shadow-xs flex items-center gap-0.5">
-                  <span>{entitlements.isExpired ? "Renew" : "Plans"}</span>
+                  <span>{entitlements.planRequired ? "Activate" : entitlements.isExpired ? "Renew" : "Plans"}</span>
                   <ChevronRight className="h-3 w-3" />
                 </span>
               </div>

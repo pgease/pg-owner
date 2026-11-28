@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Loader2,
@@ -47,7 +47,7 @@ export default function Plans() {
   const { data: plansData } = usePlansList();
   const { refetch: refetchCurrentPlan } = useCurrentPlan();
   const subAccess = useSubscriptionAccess();
-  const { selectedPgId, properties } = useApp();
+  const { selectedPgId, setSelectedPgId, properties } = useApp();
 
   // Dynamic plans resolution from API
   const plansList: any[] = useMemo(() => {
@@ -98,18 +98,21 @@ export default function Plans() {
     return rooms.reduce((sum, r) => sum + (r.totalBeds ?? 0), 0);
   }, [roomsQuery.data]);
 
-  // Selected bed capacity for checkout (min 10)
+  // Selected bed capacity for checkout (min 10) — reset whenever switching PGs
   const [selectedBeds, setSelectedBeds] = useState<number>(() => Math.max(10, detectedBeds || 25));
+  const syncedPgRef = useRef<string | null | undefined>(undefined);
 
-  // Sync detected beds once loaded
   useEffect(() => {
-    if (detectedBeds > 0) {
-      setSelectedBeds((prev) => (prev === 25 ? Math.max(10, detectedBeds) : prev));
+    if (!selectedPgId) return;
+    if (roomsQuery.isFetching) return;
+    if (syncedPgRef.current !== selectedPgId) {
+      syncedPgRef.current = selectedPgId;
+      setSelectedBeds(Math.max(10, detectedBeds || 25));
     }
-  }, [detectedBeds]);
+  }, [selectedPgId, roomsQuery.isFetching, detectedBeds]);
 
   useEffect(() => {
-    getPaymentSettings()
+    getPaymentSettings(selectedPgId)
       .then((settings) => {
         setPayMode(settings.paymentMode === "GATEWAY" ? "GATEWAY" : "MANUAL");
         setUpiId(settings.upiId || "");
@@ -117,7 +120,7 @@ export default function Plans() {
         setPayMessage(settings.message || "");
       })
       .catch(() => {});
-  }, []);
+  }, [selectedPgId]);
 
   const savePaymentMode = async (next: "MANUAL" | "GATEWAY") => {
     const ok = window.confirm(
@@ -237,11 +240,21 @@ export default function Plans() {
       });
       return;
     }
+    if (properties.length > 0 && !selectedPgId) {
+      toast({
+        title: "Select a PG first",
+        description: "Please choose which PG you are buying this plan for.",
+        variant: "destructive",
+      });
+      return;
+    }
 
     try {
       const planId = activePlan.id;
+      const targetPropertyId = selectedPgId || undefined;
       const order = await createOrderMut.mutateAsync({
         planId,
+        propertyId: targetPropertyId,
         billingCycle,
         numberOfBeds: selectedBeds,
         gateway: "easebuzz",
@@ -278,13 +291,14 @@ export default function Plans() {
                 status: response_data.status,
                 easebuzz_response: response_data,
                 planId,
+                propertyId: targetPropertyId,
                 billingCycle,
                 durationMonths: billingCycle === "annual" ? 12 : 1,
                 numberOfBeds: selectedBeds,
               });
               toast({
                 title: "Subscription Activated! 👑",
-                description: `Your account has been upgraded to ${activePlan?.displayName || activePlan?.name || "Pro"} for ${selectedBeds} beds.`,
+                description: `${selectedPg?.name || "Your PG"} has been upgraded to ${activePlan?.displayName || activePlan?.name || "Pro"} for ${selectedBeds} beds.`,
               });
               refetchCurrentPlan();
             } catch (err: any) {
@@ -317,22 +331,67 @@ export default function Plans() {
     <div className="max-w-3xl mx-auto space-y-5 pb-16">
       <div>
         <h1 className="hidden md:block text-2xl font-semibold text-[#18212B]">Plans & billing</h1>
-        <p className="mt-1 text-sm text-[#556270]">Choose how many beds you pay for. WhatsApp reminders stay included.</p>
+        <p className="mt-1 text-sm text-[#556270]">
+          Plans are billed separately for each PG. Choose the PG below, then pick how many beds you need.
+        </p>
+        {properties.length > 0 && (
+          <div className="mt-3 rounded-xl border border-[#E2E6EA] bg-white p-3 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wide text-[#556270]">
+                {properties.length > 1 ? "Select PG to manage plan" : "Active PG"}
+              </span>
+              {selectedPg?.name && (
+                <span className="text-xs font-semibold text-[#008080]">
+                  Viewing: {selectedPg.name}
+                </span>
+              )}
+            </div>
+            {properties.length > 1 ? (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {properties.map((pg) => {
+                  const isActive = pg.id === selectedPgId;
+                  return (
+                    <button
+                      key={pg.id}
+                      type="button"
+                      onClick={() => setSelectedPgId(pg.id)}
+                      className={cn(
+                        "rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer",
+                        isActive
+                          ? "border-[#008080] bg-[#008080] text-white shadow-xs"
+                          : "border-[#E2E6EA] bg-[#F6F7F8] text-[#18212B] hover:border-[#008080]/50",
+                      )}
+                    >
+                      {pg.name}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="mt-1 text-sm font-semibold text-[#18212B]">{selectedPg?.name}</p>
+            )}
+          </div>
+        )}
         <div className="mt-3">
           {subAccess.isTrial ? (
             <span className="inline-flex items-center gap-1 rounded bg-[#FFF7E6] px-2.5 py-1 text-xs font-semibold text-[#A15C07]">
               <Clock className="h-3.5 w-3.5" />
-              Your current access ends in {subAccess.trialDaysRemaining} days. Buy a plan to continue.
+              {selectedPg?.name ? `${selectedPg.name}: ` : ""}Your current access ends in {subAccess.trialDaysRemaining} days. Buy a plan to continue.
+            </span>
+          ) : subAccess.planRequired ? (
+            <span className="inline-flex items-center gap-1 rounded bg-[#FEF1F0] px-2.5 py-1 text-xs font-semibold text-[#B42318]">
+              <AlertTriangle className="h-3.5 w-3.5" />
+              No active plan for {selectedPg?.name || "this PG"}. Choose a plan below to activate.
             </span>
           ) : subAccess.isExpired ? (
             <span className="inline-flex items-center gap-1 rounded bg-[#FEF1F0] px-2.5 py-1 text-xs font-semibold text-[#B42318]">
               <AlertTriangle className="h-3.5 w-3.5" />
-              Plan required. Choose a plan below to continue.
+              Plan expired for {selectedPg?.name || "this PG"}. Choose a plan below to renew.
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 rounded bg-[#ECFAF1] px-2.5 py-1 text-xs font-semibold text-[#157F3D]">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              {subAccess.planDisplayName} is active
+              {subAccess.planDisplayName} is active for {selectedPg?.name || "this PG"}
             </span>
           )}
         </div>

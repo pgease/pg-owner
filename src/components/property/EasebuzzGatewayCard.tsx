@@ -104,7 +104,7 @@ export const EasebuzzGatewayCard = () => {
   const fetchSettings = async () => {
     setLoading(true);
     try {
-      const data = await getPaymentSettings();
+      const data = await getPaymentSettings(selectedPgId);
       setSettings(data);
 
       // Pre-fill form if existing bank details or PG name
@@ -135,7 +135,7 @@ export const EasebuzzGatewayCard = () => {
               setKycDashboardUrl(freshUrl);
             }
             if (res.status === "ACTIVE") {
-              getPaymentSettings().then(setSettings).catch(() => {});
+              getPaymentSettings(selectedPgId).then(setSettings).catch(() => {});
             }
           })
           .catch(() => {});

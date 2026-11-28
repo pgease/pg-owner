@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { authStorage } from "@/api/http";
+import { useApp } from "@/context/AppContext";
 import {
   assignStaffRole,
   approveKycApplication,
@@ -312,7 +313,7 @@ export const queryKeys = {
   dining: (propertyId?: string | null) => ["property", propertyId, "dining-schedule"] as const,
   staff: (propertyId?: string | null) => ["property", propertyId, "staff"] as const,
   designations: () => ["designations"] as const,
-  myFeatures: () => ["my-features"] as const,
+  myFeatures: (propertyId?: string | null) => ["my-features", propertyId ?? null] as const,
   staffPermissions: () => ["staff-permissions"] as const,
 };
 
@@ -617,10 +618,12 @@ export function useAllRoomsAndCounts(propertyId?: string | null) {
   });
 }
 
-export function useMyFeaturesQuery() {
+export function useMyFeaturesQuery(explicitPropertyId?: string | null) {
+  const { selectedPgId } = useApp();
+  const effectivePropertyId = explicitPropertyId !== undefined ? explicitPropertyId : selectedPgId;
   return useQuery({
-    queryKey: queryKeys.myFeatures(),
-    queryFn: getMyFeatures,
+    queryKey: queryKeys.myFeatures(effectivePropertyId),
+    queryFn: () => getMyFeatures(effectivePropertyId),
   });
 }
 
@@ -995,10 +998,12 @@ export function usePlansList() {
   });
 }
 
-export function useCurrentPlan() {
+export function useCurrentPlan(explicitPropertyId?: string | null) {
+  const { selectedPgId } = useApp();
+  const effectivePropertyId = explicitPropertyId !== undefined ? explicitPropertyId : selectedPgId;
   return useQuery({
-    queryKey: ['currentPlan'],
-    queryFn: () => getCurrentPlan(),
+    queryKey: ['currentPlan', effectivePropertyId ?? null],
+    queryFn: () => getCurrentPlan(effectivePropertyId),
     staleTime: 30_000,
   });
 }
@@ -1007,18 +1012,20 @@ export function useCreatePlanCheckoutOrderMutation() {
   return useMutation({
     mutationFn: ({
       planId,
+      propertyId,
       numberOfBeds,
       durationMonths,
       billingCycle,
       gateway,
     }: {
       planId: string;
+      propertyId?: string;
       numberOfBeds?: number;
       durationMonths?: number;
       billingCycle?: 'monthly' | 'annual';
       gateway?: 'easebuzz';
     }) =>
-      createPlanCheckoutOrder(planId, { numberOfBeds, durationMonths, billingCycle, gateway }),
+      createPlanCheckoutOrder(planId, { propertyId, numberOfBeds, durationMonths, billingCycle, gateway }),
   });
 }
 
@@ -1028,7 +1035,7 @@ export function useVerifyPlanPaymentMutation() {
     mutationFn: verifyPlanPayment,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['currentPlan'] });
-      queryClient.invalidateQueries({ queryKey: ['myFeatures'] });
+      queryClient.invalidateQueries({ queryKey: ['my-features'] });
     },
   });
 }

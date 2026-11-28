@@ -1,14 +1,17 @@
 import { useMemo, useState, useEffect, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCurrentPlan, useMyFeaturesQuery, queryKeys } from "./usePropertyOwnerQueries";
+import { useApp } from "@/context/AppContext";
 import { authStorage } from "@/api/http";
 import { FEATURE_CATALOGUE, getFeatureDefinition } from "@/config/featureCatalogue";
 
-export type SubscriptionStatus = "TRIAL" | "LITE" | "PRO" | "EXPIRED";
+export type SubscriptionStatus = "TRIAL" | "LITE" | "PRO" | "EXPIRED" | "PLAN_REQUIRED";
 
 export interface EntitlementsInfo {
   /** Normalized subscription status driven by API */
   status: SubscriptionStatus;
+  /** True when the selected PG has no plan yet and requires initial plan activation */
+  planRequired: boolean;
   /** Name of plan, e.g. "Pro Trial", "Lite", "Pro", "Trial Expired" */
   planName: string;
   /** User-friendly display name */
@@ -149,8 +152,9 @@ const PRO_EXCLUSIVE_FEATURES = new Set([
 
 export function useEntitlements(): EntitlementsInfo {
   const qc = useQueryClient();
-  const { data: featuresData, isLoading: isFeaturesLoading, refetch: refetchFeatures } = useMyFeaturesQuery();
-  const { data: currentPlanData, isLoading: isPlanLoading, refetch: refetchPlan } = useCurrentPlan();
+  const { selectedPgId } = useApp();
+  const { data: featuresData, isLoading: isFeaturesLoading, refetch: refetchFeatures } = useMyFeaturesQuery(selectedPgId);
+  const { data: currentPlanData, isLoading: isPlanLoading, refetch: refetchPlan } = useCurrentPlan(selectedPgId);
 
   // Demo simulation state
   const [demoState, setDemoState] = useState<string | null>(() => {
@@ -224,7 +228,9 @@ export function useEntitlements(): EntitlementsInfo {
       const planNameStr = (apiPayload?.planName || currentPlanData?.currentPlan?.name || "").toLowerCase();
       const statusStr = (currentPlanData?.subscriptionStatus || "").toLowerCase();
 
-      if (statusStr === "expired") {
+      if (statusStr === "plan_required") {
+        rawStatus = "PLAN_REQUIRED";
+      } else if (statusStr === "expired") {
         rawStatus = "EXPIRED";
       } else if (planNameStr.includes("pro") && (statusStr === "active" || statusStr === "pro")) {
         rawStatus = "PRO";
@@ -236,7 +242,7 @@ export function useEntitlements(): EntitlementsInfo {
     }
 
     // 2. Resolve trial days and dates
-    let daysRemaining = 45;
+    let daysRemaining = rawStatus === "PLAN_REQUIRED" || rawStatus === "EXPIRED" ? 0 : 45;
     let trialEndsAt: string | null = null;
     let trialExpiresAtDate: Date | null = null;
 
@@ -244,7 +250,7 @@ export function useEntitlements(): EntitlementsInfo {
       daysRemaining = Math.max(0, apiSub.daysRemaining);
     } else if (typeof currentPlanData?.daysRemaining === "number") {
       daysRemaining = Math.max(0, currentPlanData.daysRemaining);
-    } else {
+    } else if (rawStatus === "TRIAL") {
       const createdRaw = (owner as any)?.createdAt;
       const createdTime = createdRaw ? new Date(createdRaw).getTime() : Date.now();
       const elapsedDays = Math.floor((Date.now() - createdTime) / (1000 * 60 * 60 * 24));
@@ -257,7 +263,7 @@ export function useEntitlements(): EntitlementsInfo {
     } else if (currentPlanData?.expiresAt) {
       trialEndsAt = currentPlanData.expiresAt;
       trialExpiresAtDate = new Date(currentPlanData.expiresAt);
-    } else {
+    } else if (rawStatus === "TRIAL") {
       const createdRaw = (owner as any)?.createdAt;
       const createdDate = createdRaw ? new Date(createdRaw) : new Date();
       trialExpiresAtDate = new Date(createdDate.getTime() + 45 * 24 * 60 * 60 * 1000);
@@ -323,8 +329,9 @@ export function useEntitlements(): EntitlementsInfo {
       }
     }
 
+    const isPlanRequired = rawStatus === "PLAN_REQUIRED";
     const isTrial = rawStatus === "TRIAL";
-    const isExpired = rawStatus === "EXPIRED";
+    const isExpired = rawStatus === "EXPIRED" || isPlanRequired;
     const isPro = rawStatus === "PRO" || rawStatus === "TRIAL"; // Trial gets full Pro features
     const isLite = rawStatus === "LITE";
 
@@ -335,11 +342,15 @@ export function useEntitlements(): EntitlementsInfo {
       currentPlanData?.currentPlan?.name ||
       apiSub?.planName;
 
-    const planName = isTrial
+    const planName = isPlanRequired
+      ? "Plan Required"
+      : isTrial
       ? "Pro Trial"
       : serverDisplayName || (rawStatus === "PRO" ? "Pro Plan" : "Free Plan");
 
-    const planDisplayName = isTrial
+    const planDisplayName = isPlanRequired
+      ? "Plan Required"
+      : isTrial
       ? "Pro Trial"
       : serverDisplayName || (rawStatus === "PRO" ? "Pro Plan" : "Free Plan");
 
@@ -456,7 +467,7 @@ export function useEntitlements(): EntitlementsInfo {
       await Promise.all([
         refetchFeatures(),
         refetchPlan(),
-        qc.invalidateQueries({ queryKey: queryKeys.myFeatures() }),
+        qc.invalidateQueries({ queryKey: queryKeys.myFeatures(selectedPgId) }),
         qc.invalidateQueries({ queryKey: ["currentPlan"] }),
       ]);
     };
@@ -469,6 +480,7 @@ export function useEntitlements(): EntitlementsInfo {
 
     return {
       status: rawStatus,
+      planRequired: isPlanRequired,
       planName,
       planDisplayName,
       isTrial,
@@ -488,5 +500,5 @@ export function useEntitlements(): EntitlementsInfo {
       refetch,
       setDemoPlan,
     };
-  }, [featuresData, currentPlanData, owner, isFeaturesLoading, isPlanLoading, demoState, setDemoPlan, qc, refetchFeatures, refetchPlan]);
+  }, [featuresData, currentPlanData, owner, selectedPgId, isFeaturesLoading, isPlanLoading, demoState, setDemoPlan, qc, refetchFeatures, refetchPlan]);
 }

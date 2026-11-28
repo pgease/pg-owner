@@ -501,11 +501,13 @@ export interface MyFeaturesResponse {
   subscription?: UnifiedSubscription;
 }
 
-export async function getMyFeatures(): Promise<MyFeaturesResponse> {
+export async function getMyFeatures(propertyId?: string | null): Promise<MyFeaturesResponse> {
   const isStaff = authStorage.isStaff?.() ?? false;
-  const path = isStaff
-    ? `${PROPERTY_OWNER_BASE}/my-features?userType=staff`
-    : `${PROPERTY_OWNER_BASE}/my-features`;
+  const params = new URLSearchParams();
+  if (isStaff) params.set("userType", "staff");
+  if (propertyId) params.set("propertyId", propertyId);
+  const qs = params.toString();
+  const path = `${PROPERTY_OWNER_BASE}/my-features${qs ? `?${qs}` : ""}`;
   const res = await httpRequest<any>(path, {
     method: "GET",
     auth: true,
@@ -2494,8 +2496,9 @@ export interface PaymentSettings {
   message?: string;
 }
 
-export async function getPaymentSettings() {
-  return httpRequest<PaymentSettings>("/owner/payment-settings", { auth: true });
+export async function getPaymentSettings(propertyId?: string | null) {
+  const qs = propertyId ? `?propertyId=${encodeURIComponent(propertyId)}` : "";
+  return httpRequest<PaymentSettings>(`/owner/payment-settings${qs}`, { auth: true });
 }
 
 export async function updatePaymentSettings(body: { paymentMode: "MANUAL" | "GATEWAY"; upiId?: string }) {
@@ -2629,15 +2632,16 @@ export async function toggleEasebuzzOnline(enabled: boolean): Promise<{ success:
   });
 }
 
-export async function getCurrentPlan() {
-  return httpRequest<CurrentPlanResponse>(`${PROPERTY_OWNER_BASE}/plans/current`, {
+export async function getCurrentPlan(propertyId?: string | null) {
+  const qs = propertyId ? `?propertyId=${encodeURIComponent(propertyId)}` : "";
+  return httpRequest<CurrentPlanResponse>(`${PROPERTY_OWNER_BASE}/plans/current${qs}`, {
     auth: true,
   });
 }
 
 export async function createPlanCheckoutOrder(
   planId: string,
-  payload?: { numberOfBeds?: number; durationMonths?: number; billingCycle?: 'monthly' | 'annual'; gateway?: 'easebuzz' } | 'monthly' | 'annual'
+  payload?: { propertyId?: string; numberOfBeds?: number; durationMonths?: number; billingCycle?: 'monthly' | 'annual'; gateway?: 'easebuzz' } | 'monthly' | 'annual'
 ) {
   const body = typeof payload === 'object' ? { ...payload, gateway: 'easebuzz' } : { billingCycle: payload || 'monthly', gateway: 'easebuzz' };
   return httpRequest<RazorpayOrderResponse>(`${PROPERTY_OWNER_BASE}/plans/${planId}/checkout-order`, {
@@ -2649,6 +2653,7 @@ export async function createPlanCheckoutOrder(
 
 
 export async function verifyPlanPayment(body: {
+  propertyId?: string;
   gateway?: 'razorpay' | 'easebuzz';
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
