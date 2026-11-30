@@ -68,7 +68,7 @@ const TableCell = React.forwardRef<HTMLTableCellElement, TableCellProps>(
     <td
       ref={ref}
       className={cn(
-        "px-3 text-[13px] leading-[18px] text-[#18212B] align-middle [&:has([role=checkbox])]:pr-0",
+        "px-3 text-[13px] leading-[18px] text-[#18212B] dark:text-slate-100 align-middle [&:has([role=checkbox])]:pr-0",
         compact ? "py-1.5" : "py-2.5",
         className,
       )}

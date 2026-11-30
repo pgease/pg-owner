@@ -639,9 +639,9 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
       canResend={canResend}
       shaking={shaking}
     />
-    <div className="hidden md:flex min-h-dvh lg:h-dvh lg:max-h-dvh lg:overflow-hidden flex-col justify-between bg-[#F8FAFB] text-[#18212B] select-none overflow-x-hidden">
+    <div className="hidden md:flex min-h-dvh lg:h-dvh lg:max-h-dvh lg:overflow-hidden flex-col justify-between bg-[#F8FAFB] dark:bg-[#0B1220] text-[#18212B] dark:text-slate-100 select-none overflow-x-hidden">
       {/* ================= TOP NAVBAR ================= */}
-      <header data-website-chrome className="shrink-0 w-full bg-white border-b border-gray-100 px-3.5 sm:px-8 lg:px-10 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+      <header data-website-chrome className="shrink-0 w-full bg-white dark:bg-[#0F172A] border-b border-gray-100 dark:border-slate-800 px-3.5 sm:px-8 lg:px-10 py-2.5 sm:py-3 flex items-center justify-between gap-2">
         {/* Logo & Portal Badge (Never Wraps) */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -650,7 +650,7 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
               className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg shadow-2xs object-cover shrink-0"
               alt="PG Ease"
             />
-            <span className="font-extrabold text-[16px] sm:text-[17px] tracking-tight text-[#18212B] whitespace-nowrap">
+            <span className="font-extrabold text-[16px] sm:text-[17px] tracking-tight text-[#18212B] dark:text-white whitespace-nowrap">
               PG Ease
             </span>
           </div>
@@ -668,22 +668,22 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
           <button
             type="button"
             onClick={handleLangToggle}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 shadow-2xs transition-colors shrink-0"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700 text-xs font-semibold text-gray-700 dark:text-slate-100 shadow-2xs transition-colors shrink-0"
           >
-            <Globe className="h-3.5 w-3.5 text-gray-500 shrink-0" />
+            <Globe className="h-3.5 w-3.5 text-gray-500 dark:text-slate-300 shrink-0" />
             <span>{lang === "en" ? "English" : "हिन्दी"}</span>
-            <ChevronDown className="h-3 w-3 text-gray-400 shrink-0" />
+            <ChevronDown className="h-3 w-3 text-gray-400 dark:text-slate-300 shrink-0" />
           </button>
 
           {/* Support Phone - Desktop/Tablet */}
-          <div className="hidden md:flex items-center gap-1.5 text-xs text-gray-700 shrink-0">
+          <div className="hidden md:flex items-center gap-1.5 text-xs text-gray-700 dark:text-slate-200 shrink-0">
             <WhatsAppIcon size={15} />
-            <span className="text-gray-500 font-medium">Support:</span>
+            <span className="text-gray-500 dark:text-slate-400 font-medium">Support:</span>
             <a
               href="https://wa.me/917701953356"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-bold text-gray-900 hover:text-[#008080] transition-colors tabular-nums"
+              className="font-bold text-gray-900 dark:text-white hover:text-[#008080] dark:hover:text-teal-300 transition-colors tabular-nums"
             >
               +91 77019 53356
             </a>
@@ -896,18 +896,18 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
                 </div>
 
                 <div className="space-y-1">
-                  <h2 className="text-2xl sm:text-[25px] font-extrabold text-[#18212B] tracking-tight">
+                  <h2 className="text-2xl sm:text-[25px] font-extrabold text-[#18212B] dark:text-white tracking-tight">
                     {T.titleSignIn}
                   </h2>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-gray-500 dark:text-slate-400">
                     {T.subtitleSignIn}
                   </p>
                 </div>
 
                 {/* Phone Input Box */}
-                <div className="flex items-center rounded-2xl border border-gray-200 bg-white px-3 py-2 shadow-sm focus-within:border-[#008080] focus-within:ring-2 focus-within:ring-[#008080]/10 transition-all">
+                <div className="flex items-center rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 shadow-sm focus-within:border-[#008080] focus-within:ring-2 focus-within:ring-[#008080]/10 transition-all">
                   {/* Flag + Country Code Pill */}
-                  <div className="flex items-center gap-1.5 rounded-xl bg-gray-50 border border-gray-200/80 px-2.5 py-1.5 text-xs font-bold text-gray-800 mr-2.5 flex-shrink-0">
+                  <div className="flex items-center gap-1.5 rounded-xl bg-gray-50 dark:bg-slate-800 border border-gray-200/80 dark:border-slate-700 px-2.5 py-1.5 text-xs font-bold text-gray-800 dark:text-slate-100 mr-2.5 flex-shrink-0">
                     <span className="text-sm">🇮🇳</span>
                     <span>+91</span>
                   </div>
@@ -919,21 +919,21 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
                     placeholder="Enter 10-digit number"
                     inputMode="numeric"
                     autoComplete="tel"
-                    className="w-full bg-transparent text-sm font-semibold text-gray-900 placeholder:text-gray-400 focus:outline-none tracking-wide"
+                    className="w-full bg-transparent text-sm font-semibold text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-slate-400 focus:outline-none tracking-wide"
                   />
                 </div>
 
                 {/* Channel Selector with Official WhatsApp Logo */}
                 <div className="flex items-center justify-between text-xs pt-0.5 px-0.5">
-                  <span className="text-gray-400 font-medium">Receive OTP via:</span>
+                  <span className="text-gray-400 dark:text-slate-300 font-medium">Receive OTP via:</span>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setChannel("whatsapp")}
                       className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
                         channel === "whatsapp"
-                          ? "bg-emerald-50 text-emerald-800 border border-emerald-400 font-bold shadow-xs"
-                          : "text-gray-500 hover:bg-gray-100 border border-transparent"
+                          ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-400 font-bold shadow-xs"
+                          : "text-gray-500 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 border border-transparent"
                       }`}
                     >
                       <WhatsAppIcon className="h-3.5 w-3.5" size={14} />
@@ -945,11 +945,11 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
                       onClick={() => setChannel("sms")}
                       className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
                         channel === "sms"
-                          ? "bg-teal-50 text-teal-800 border border-teal-400 font-bold shadow-xs"
-                          : "text-gray-500 hover:bg-gray-100 border border-transparent"
+                          ? "bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200 border border-teal-400 font-bold shadow-xs"
+                          : "text-gray-500 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 border border-transparent"
                       }`}
                     >
-                      <Smartphone className="h-3.5 w-3.5 text-[#008080]" />
+                      <Smartphone className="h-3.5 w-3.5 text-[#008080] dark:text-teal-300" />
                       <span>SMS</span>
                     </button>
                   </div>
@@ -1153,13 +1153,13 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
       </main>
 
       {/* ================= BOTTOM FOOTER BAR ================= */}
-      <footer data-website-chrome className="shrink-0 w-full py-2.5 px-4 text-center border-t border-gray-100 bg-[#F4F6F8]/80 select-none">
+      <footer data-website-chrome className="shrink-0 w-full py-2.5 px-4 text-center border-t border-gray-100 dark:border-slate-800 bg-[#F4F6F8]/80 dark:bg-[#0F172A] select-none">
         <div className="max-w-[1240px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-3 text-center sm:text-left">
-          <div className="flex items-center justify-center sm:justify-start gap-2 text-xs font-semibold text-gray-700">
+          <div className="flex items-center justify-center sm:justify-start gap-2 text-xs font-semibold text-gray-700 dark:text-slate-200">
             <span className="h-2 w-2 rounded-full bg-[#008080] shrink-0" />
             <span>{T.footerTagline}</span>
           </div>
-          <div className="text-[11px] text-gray-400">
+          <div className="text-[11px] text-gray-400 dark:text-slate-400">
             © 2026 PG Ease Technologies
           </div>
         </div>

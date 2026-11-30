@@ -92,7 +92,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         type={type}
         maxLength={effectiveMaxLength}
         className={cn(
-          "flex w-full rounded-[6px] border border-[#C8CFD6] bg-white px-3 text-[14px] leading-[20px] text-[#18212B] transition-colors placeholder:text-[#98A2AE] hover:border-[#98A2AE] focus-visible:outline-none focus-visible:border-[#008080] focus-visible:ring-[3px] focus-visible:ring-[rgba(0,128,128,0.25)] disabled:cursor-not-allowed disabled:bg-[#EEF1F3] disabled:text-[#98A2AE] file:border-0 file:bg-transparent file:text-sm file:font-medium",
+          "flex w-full rounded-[6px] border border-[#C8CFD6] dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-[14px] leading-[20px] text-[#18212B] dark:text-slate-100 transition-colors placeholder:text-[#98A2AE] dark:placeholder:text-slate-400 hover:border-[#98A2AE] dark:hover:border-slate-500 focus-visible:outline-none focus-visible:border-[#008080] focus-visible:ring-[3px] focus-visible:ring-[rgba(0,128,128,0.25)] disabled:cursor-not-allowed disabled:bg-[#EEF1F3] dark:disabled:bg-slate-800 disabled:text-[#98A2AE] dark:disabled:text-slate-500 file:border-0 file:bg-transparent file:text-sm file:font-medium",
           sizeVariant === "filter" ? "h-[36px]" : "h-[40px]",
           className,
         )}

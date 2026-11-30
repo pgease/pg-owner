@@ -10,9 +10,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-[#008080] text-white hover:bg-[#006B6B] active:bg-[#005757]",
-        secondary: "bg-white border border-[#C8CFD6] text-[#18212B] hover:bg-[#F6F7F8] active:bg-[#EEF1F3]",
-        outline: "bg-white border border-[#C8CFD6] text-[#18212B] hover:bg-[#F6F7F8] active:bg-[#EEF1F3]",
-        ghost: "text-[#3D4A57] hover:bg-[#EEF1F3] active:bg-[#E2E6EA]",
+        secondary: "bg-white dark:bg-slate-900 border border-[#C8CFD6] dark:border-slate-700 text-[#18212B] dark:text-slate-100 hover:bg-[#F6F7F8] dark:hover:bg-slate-800 active:bg-[#EEF1F3]",
+        outline: "bg-white dark:bg-slate-900 border border-[#C8CFD6] dark:border-slate-700 text-[#18212B] dark:text-slate-100 hover:bg-[#F6F7F8] dark:hover:bg-slate-800 active:bg-[#EEF1F3]",
+        ghost: "text-[#3D4A57] dark:text-slate-200 hover:bg-[#EEF1F3] dark:hover:bg-slate-800 active:bg-[#E2E6EA]",
         destructive: "bg-[#B42318] text-white hover:bg-[#912018]",
         destructiveOutline: "border border-[#B42318] text-[#B42318] hover:bg-[#FEF1F0]",
         link: "text-[#008080] underline-offset-4 hover:underline p-0 h-auto font-normal",

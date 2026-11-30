@@ -76,7 +76,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       <div className="relative w-full">
         <textarea
           className={cn(
-            "flex min-h-[80px] w-full rounded-md border border-[#C8CFD6] bg-white px-3 py-2 text-sm text-[#18212B] ring-offset-background placeholder:text-[#98A2AE] focus-visible:outline-none focus-visible:border-[#008080] focus-visible:ring-[3px] focus-visible:ring-[rgba(0,128,128,0.25)] disabled:cursor-not-allowed disabled:bg-[#EEF1F3] disabled:text-[#98A2AE]",
+            "flex min-h-[80px] w-full rounded-md border border-[#C8CFD6] dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-[#18212B] dark:text-slate-100 ring-offset-background placeholder:text-[#98A2AE] dark:placeholder:text-slate-400 focus-visible:outline-none focus-visible:border-[#008080] focus-visible:ring-[3px] focus-visible:ring-[rgba(0,128,128,0.25)] disabled:cursor-not-allowed disabled:bg-[#EEF1F3] dark:disabled:bg-slate-800 disabled:text-[#98A2AE] dark:disabled:text-slate-500",
             className,
           )}
           ref={ref}

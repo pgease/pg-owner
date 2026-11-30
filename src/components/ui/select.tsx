@@ -22,7 +22,7 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex w-full items-center justify-between rounded-[6px] border border-[#C8CFD6] bg-white px-3 text-[14px] leading-[20px] text-[#18212B] transition-colors placeholder:text-[#98A2AE] hover:border-[#98A2AE] focus:outline-none focus:border-[#008080] focus:ring-[3px] focus:ring-[rgba(0,128,128,0.25)] disabled:cursor-not-allowed disabled:bg-[#EEF1F3] disabled:text-[#98A2AE] [&>span]:line-clamp-1",
+      "flex w-full items-center justify-between rounded-[6px] border border-[#C8CFD6] dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-[14px] leading-[20px] text-[#18212B] dark:text-slate-100 transition-colors placeholder:text-[#98A2AE] dark:placeholder:text-slate-400 hover:border-[#98A2AE] dark:hover:border-slate-500 focus:outline-none focus:border-[#008080] focus:ring-[3px] focus:ring-[rgba(0,128,128,0.25)] disabled:cursor-not-allowed disabled:bg-[#EEF1F3] dark:disabled:bg-slate-800 disabled:text-[#98A2AE] dark:disabled:text-slate-500 [&>span]:line-clamp-1",
       sizeVariant === "filter" ? "h-[36px] text-[13px]" : "h-[40px]",
       className,
     )}
@@ -72,7 +72,7 @@ const SelectContent = React.forwardRef<
     <SelectPrimitive.Content
       ref={ref}
       className={cn(
-        "relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-[6px] border border-[#E2E6EA] bg-white text-[#18212B] shadow-pop data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+        "relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-[6px] border border-[#E2E6EA] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#18212B] dark:text-slate-100 shadow-pop data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
         position === "popper" &&
           "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
         className,
