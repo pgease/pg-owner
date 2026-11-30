@@ -842,7 +842,7 @@ const SidebarContent = ({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
           <div className="mt-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-3 flex items-center justify-between text-xs">
             <div>
               <p className="font-bold text-slate-900 dark:text-white">PG Ease Pro</p>
-              <p className="text-[11px] text-slate-500">₹49 / bed / month + 18% GST</p>
+              <p className="text-[11px] text-slate-500">₹29 / bed / month + 18% GST</p>
             </div>
             <span className="text-[10.5px] font-semibold text-teal-700 dark:text-teal-300 bg-white dark:bg-slate-800 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
               Lite is ₹29/bed
@@ -868,7 +868,7 @@ const SidebarContent = ({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
               className="bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-xl px-4 gap-1.5 shadow-sm"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Upgrade to Pro (₹49/bed)
+              Upgrade to Pro (₹29/bed)
             </Button>
           </div>
         </DialogContent>

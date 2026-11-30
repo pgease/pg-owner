@@ -441,7 +441,7 @@ export const MonthlyKpiDashboard: React.FC<MonthlyKpiDashboardProps> = ({
               onClick={() => navigate("/plans")}
             >
               <Sparkles className="h-4 w-4" />
-              Upgrade to Pro for ₹49/bed/month
+              Upgrade to Pro for ₹29/bed/month
             </Button>
           </div>
         )}

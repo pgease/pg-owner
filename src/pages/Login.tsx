@@ -741,55 +741,40 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
                 ))}
               </div>
 
-              {/* Dark Glassmorphic Live Dashboard Widget (No Truncation) */}
+              {/* Dedicated PG & Hostel Positioning Card */}
               <div className="rounded-[14px] bg-[#021F21]/80 border border-white/10 p-3 sm:p-4 shadow-lg backdrop-blur-md space-y-2.5 sm:space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
                     <span className="text-xs sm:text-[13px] font-bold text-white tracking-wide">
-                      Live Property Overview
+                      Built Only for PGs &amp; Hostels
                     </span>
                   </div>
                   <span className="px-2 py-0.5 rounded-full border border-emerald-400/40 bg-emerald-400/10 text-emerald-300 text-[8.5px] sm:text-[10px] font-bold uppercase tracking-wider shrink-0 whitespace-nowrap">
-                    LIVE DASHBOARD
+                    ₹29 / BED / MO
                   </span>
                 </div>
 
-                {/* 3 Metric Columns - Clean & Responsive */}
-                <div className="grid grid-cols-3 gap-1.5 sm:gap-3 pt-2 border-t border-white/10">
-                  <div className="min-w-0">
-                    <div className="text-[10px] sm:text-[11px] text-white/60 font-medium">Occupancy Rate</div>
-                    <div className="text-sm sm:text-lg xl:text-xl font-black text-white tabular-nums">94.2%</div>
-                    <div className="text-[8.5px] sm:text-[10px] text-white/50">113 / 120 Beds</div>
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/10 text-[11px] text-white/80">
+                  <div>
+                    <div className="font-bold text-white">Rent &amp; Dues</div>
+                    <div className="text-[10px] text-white/60">Auto reminders</div>
                   </div>
-                  <div className="border-l border-white/10 pl-1.5 sm:pl-3 min-w-0">
-                    <div className="text-[10px] sm:text-[11px] text-white/60 font-medium">Collections</div>
-                    <div className="text-sm sm:text-lg xl:text-xl font-black text-[#5CE1E6] tabular-nums">₹14.85L</div>
-                    <div className="text-[8.5px] sm:text-[10px] text-white/50">96% on-time UPI</div>
+                  <div className="border-l border-white/10 pl-2">
+                    <div className="font-bold text-[#5CE1E6]">Aadhaar KYC</div>
+                    <div className="text-[10px] text-white/60">Digital eSign</div>
                   </div>
-                  <div className="border-l border-white/10 pl-1.5 sm:pl-3 min-w-0">
-                    <div className="text-[10px] sm:text-[11px] text-white/60 font-medium">Pending Dues</div>
-                    <div className="text-sm sm:text-lg xl:text-xl font-black text-[#FDBA74] tabular-nums">₹48,200</div>
-                    <div className="text-[8.5px] sm:text-[10px] text-white/50">3 queued</div>
+                  <div className="border-l border-white/10 pl-2">
+                    <div className="font-bold text-white">Tenant App</div>
+                    <div className="text-[10px] text-white/60">Free for tenants</div>
                   </div>
                 </div>
               </div>
 
-              {/* Rating & Social Proof */}
-              <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-0.5">
-                {/* Overlapping Avatars */}
-                <div className="flex -space-x-2 overflow-hidden shrink-0">
-                  <div className="inline-block h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-[#E57373] text-[9px] font-bold text-white flex items-center justify-center ring-2 ring-[#054448]">RS</div>
-                  <div className="inline-block h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-[#7986CB] text-[9px] font-bold text-white flex items-center justify-center ring-2 ring-[#054448]">VS</div>
-                  <div className="inline-block h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-[#4DB6AC] text-[9px] font-bold text-white flex items-center justify-center ring-2 ring-[#054448]">MI</div>
-                  <div className="inline-block h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-[#F06292] text-[9px] font-bold text-white flex items-center justify-center ring-2 ring-[#054448]">AK</div>
-                </div>
-                {/* Stars */}
-                <div className="flex items-center gap-0.5 text-amber-400 text-xs shrink-0">
-                  {"★★★★★"}
-                </div>
-                <span className="text-[10.5px] sm:text-[11.5px] text-white/75 font-medium">
-                  4.9 / 5 rated across Bengaluru, Pune, NCR & Hyderabad
+              {/* Honest Early-Stage Note */}
+              <div className="flex items-center gap-2 pt-0.5">
+                <span className="text-[11px] sm:text-xs text-white/80 font-medium">
+                  Just launched — built with PG owners, for PG owners. Not for rentals, apartments, hotels or guest houses.
                 </span>
               </div>
             </div>

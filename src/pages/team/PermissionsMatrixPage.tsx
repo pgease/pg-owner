@@ -47,7 +47,7 @@ interface EverydayAction {
   question: string;
   explanation: string;
   type: "view" | "edit";
-  planRequired: "Free" | "Lite (₹29)" | "Pro (₹49)";
+  planRequired: "Free" | "Lite (₹29)" | "Pro (₹29)";
   manager: boolean;
   caretaker: boolean;
   cleaner: boolean;
@@ -264,7 +264,7 @@ const EVERYDAY_ACTIONS: EverydayAction[] = [
     question: "Can send messages in PG Group Chat?",
     explanation: "Post official announcements and chat with tenants in the private verified PG group.",
     type: "edit",
-    planRequired: "Pro (₹49)",
+    planRequired: "Pro (₹29)",
     manager: true,
     caretaker: true,
     cleaner: false,
@@ -589,7 +589,7 @@ export default function PermissionsMatrixPage() {
                   <Badge className="bg-purple-600 text-white text-xs font-bold">
                     PRO PLAN (FULL POWER)
                   </Badge>
-                  <span className="text-sm font-black text-purple-700 dark:text-purple-400">₹49 / bed / mo</span>
+                  <span className="text-sm font-black text-purple-700 dark:text-purple-400">₹29 / bed / mo</span>
                 </div>
                 <CardTitle className="text-base font-bold pt-1">Automation & PG Group Chat</CardTitle>
                 <CardDescription className="text-xs">

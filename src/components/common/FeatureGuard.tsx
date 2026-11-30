@@ -51,7 +51,7 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
   const description =
     fallbackDescription ||
     (isExpired
-      ? "Your 45-day Pro Trial has concluded. Reactivate your subscription with Lite or Pro to use this feature."
+      ? "Your PG Ease Pro plan has concluded. Reactivate your subscription with Lite or Pro to use this feature."
       : "This advanced automation is available on the PG Ease Pro Plan. Upgrade to unlock full access.");
 
   if (inline) {
@@ -93,7 +93,7 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
             className="w-full sm:w-auto bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs h-9 px-5 rounded-xl shadow-sm gap-1.5"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            {isExpired ? "Choose a Plan" : "Upgrade to Pro (₹49/bed)"}
+            {isExpired ? "Choose a Plan" : "Upgrade to Pro (₹29/bed)"}
             <ArrowRight className="h-3.5 w-3.5" />
           </Button>
           <Button

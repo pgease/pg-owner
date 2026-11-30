@@ -113,7 +113,7 @@ export const EaseBuddyAI: React.FC<{
       const q = textToSend.toLowerCase();
       let botResponse: { answer: string; link?: { label: string; url: string } } = {
         answer:
-          "I can assist you with your 45-day trial, collecting rent via UPI, setting up your custom PG website on Pro, or connecting with your Dedicated Account Manager. Please select one of the suggested topics or contact our 24/7 support desk!",
+          "I can assist you with your PG Ease Pro plan, collecting rent via UPI, setting up your custom PG website on Pro, or connecting with your Dedicated Account Manager. Please select one of the suggested topics or contact our 24/7 support desk!",
         link: { label: "Explore Plans", url: "/plans" },
       };
 
