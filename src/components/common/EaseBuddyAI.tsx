@@ -28,7 +28,7 @@ interface Message {
 const KNOWLEDGE_RESPONSES: Record<string, { answer: string; link?: { label: string; url: string } }> = {
   trial: {
     answer:
-      "🎉 New PG owners start on a trial of **PG Ease Pro**. After the trial, renew monthly or yearly. Prices, the Diwali badge, and the strike price come from your live plan page. Tenants are never charged.",
+      "PG Ease Pro is priced at ₹29 per bed/month (+18% GST), or yearly with 2 months free, priority support, and a dedicated account manager. Tenants are never charged.",
     link: { label: "View Plans & Pricing", url: "/plans" },
   },
   plans: {

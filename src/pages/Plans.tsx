@@ -166,6 +166,7 @@ export default function Plans() {
   };
 
   const createOrderMut = useCreatePlanCheckoutOrderMutation();
+  const [lastInvoice, setLastInvoice] = useState<{ invoiceNumber?: string; invoiceUrl?: string | null } | null>(null);
   const verifyPaymentMut = useVerifyPlanPaymentMutation();
 
   // Dynamic pricing calculation from active plan in API
@@ -290,7 +291,7 @@ export default function Plans() {
         {
           onSuccess: async (response_data: any) => {
             try {
-              await verifyPaymentMut.mutateAsync({
+              const verified: any = await verifyPaymentMut.mutateAsync({
                 gateway: "easebuzz",
                 txnid: response_data.txnid || order.orderId,
                 easebuzz_id: response_data.easebuzz_id,
@@ -303,6 +304,9 @@ export default function Plans() {
                 durationMonths: billingCycle === "annual" ? 12 : 1,
                 numberOfBeds: selectedBeds,
               });
+              if (verified?.invoiceNumber || verified?.invoiceUrl) {
+                setLastInvoice({ invoiceNumber: verified.invoiceNumber, invoiceUrl: verified.invoiceUrl });
+              }
               toast({
                 title: "Subscription Activated! 👑",
                 description: `${selectedPg?.name || "Your PG"} has been upgraded to ${activePlan?.displayName || activePlan?.name || "Pro"} for ${selectedBeds} beds.`,
@@ -396,10 +400,30 @@ export default function Plans() {
               Plan expired for {selectedPg?.name || "this PG"}. Choose a plan below to renew.
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded bg-[#ECFAF1] px-2.5 py-1 text-xs font-semibold text-[#157F3D]">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              {subAccess.planDisplayName} is active for {selectedPg?.name || "this PG"}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded bg-[#ECFAF1] px-2.5 py-1 text-xs font-semibold text-[#157F3D]">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                {subAccess.planDisplayName} is active for {selectedPg?.name || "this PG"}
+              </span>
+              {lastInvoice?.invoiceUrl ? (
+                <a
+                  href={lastInvoice.invoiceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded border border-[#008080] px-2.5 py-1 text-xs font-semibold text-[#008080] hover:bg-[#E6F4F4]"
+                >
+                  Download GST Invoice {lastInvoice.invoiceNumber ? `(${lastInvoice.invoiceNumber})` : ""}
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Download Invoice
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>
