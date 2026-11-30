@@ -330,7 +330,7 @@ export function ManagementDetailsDrawer({
 
           {/* FOOTER */}
           <div className="p-4 border-t border-border/70 text-center text-[11px] text-muted-foreground bg-muted/20">
-            <p className="font-semibold text-foreground">PG Ease Hospitality Technologies</p>
+            <p className="font-semibold text-foreground">PG Ease Solutions</p>
             <div className="flex justify-center items-center gap-3 mt-1">
               <a href="#" className="hover:underline">Terms & Conditions</a>
               <span>&bull;</span>

@@ -137,12 +137,17 @@ function WhatsAppIcon({ size = 16, className = "" }: { size?: number; className?
 /* ---------- i18n Dictionary ---------- */
 const TEXTS = {
   en: {
-    trustedPill: "Smart Operating Platform for PGs & Hostels Across India",
-    headlineHighlight: "without the chaos.",
-    subHeadline: "Automate rent collections, room allocations, and digital KYC in one unified dashboard.",
-    bullet1: "Instant UPI Collections & WhatsApp Receipts",
-    bullet2: "Real-Time Bed Occupancy & Multi-Branch View",
-    bullet3: "Paperless Aadhaar KYC & Digital Agreements",
+    trustedPill: "Made only for PGs & Hostels · Not for rentals or hotels",
+    headlineLead: "India's first & only dedicated",
+    headlineHighlight: "PG & Hostel Management Software",
+    subHeadline: "Generic rental apps were never built for PGs. PG Ease is built dedicatedly for PG & hostel owners — beds, sharing rooms, monthly rent and tenants, the way your PG actually runs.",
+    bullet1: "Rent collection with automatic reminders & instant receipts",
+    bullet2: "Tenant onboarding, Aadhaar KYC & digital rent agreements",
+    bullet3: "Rooms, beds & occupancy — always up to date",
+    bullet4: "Clear reports on collections, dues & expenses",
+    freeTenants: "Free for tenants",
+    priceNote: "₹29 / bed / month",
+    closingNote: "Run your PG business like a business, not a headache.",
     tabSignIn: "Sign In",
     tabSignUp: "New Owner Sign Up",
     titleSignIn: "Sign in to PG Ease",
@@ -173,15 +178,20 @@ const TEXTS = {
     firstTimeSubtitle: "Please enter your name to complete your owner account setup.",
     firstTimeContinue: "Continue to Dashboard",
     firstTimeSaving: "Setting up your account...",
-    footerTagline: "Made specially for Indian PG owners · Dedicated exclusively for PGs & Hostels only",
+    footerTagline: "India's dedicated PG & hostel management software · Built only for PGs & hostels",
   },
   hi: {
-    trustedPill: "भारत भर में पीजी और हॉस्टल के लिए आधुनिक स्मार्ट ऑपरेटिंग प्लेटफ़ॉर्म",
-    headlineHighlight: "बिना किसी झंझट के।",
-    subHeadline: "किराया संग्रह, कमरों का आवंटन और डिजिटल केवाईसी एक ही सुरक्षित डैशबोर्ड में।",
-    bullet1: "तत्काल यूपीआई संग्रह और व्हाट्सएप रसीदें",
-    bullet2: "रियल-टाइम बेड उपलब्धता और मल्टी-ब्रांच व्यू",
-    bullet3: "पेपरलेस आधार केवाईसी और डिजिटल अनुबंध",
+    trustedPill: "सिर्फ़ पीजी और हॉस्टल के लिए · रेंटल या होटल के लिए नहीं",
+    headlineLead: "भारत का पहला और इकलौता",
+    headlineHighlight: "डेडिकेटेड पीजी और हॉस्टल मैनेजमेंट सॉफ़्टवेयर",
+    subHeadline: "आम रेंटल ऐप पीजी के लिए नहीं बने। PG Ease खास तौर पर पीजी और हॉस्टल मालिकों के लिए बना है — बेड, शेयरिंग रूम, मासिक किराया और किरायेदार, ठीक वैसे जैसे आपका पीजी चलता है।",
+    bullet1: "ऑटोमैटिक रिमाइंडर और तुरंत रसीद के साथ किराया वसूली",
+    bullet2: "किरायेदार ऑनबोर्डिंग, आधार केवाईसी और डिजिटल रेंट एग्रीमेंट",
+    bullet3: "कमरे, बेड और ऑक्यूपेंसी — हमेशा अपडेट",
+    bullet4: "वसूली, बकाया और खर्चों की साफ़ रिपोर्ट",
+    freeTenants: "किरायेदारों के लिए मुफ़्त",
+    priceNote: "₹29 / बेड / माह",
+    closingNote: "अपना पीजी बिज़नेस, बिज़नेस की तरह चलाइए — सिरदर्द की तरह नहीं।",
     tabSignIn: "साइन इन",
     tabSignUp: "नया खाता बनाएं",
     titleSignIn: "पीजी ईज़ में लॉगिन करें",
@@ -197,7 +207,7 @@ const TEXTS = {
     sendOtpWhatsapp: "व्हाट्सएप पर वेरिफिकेशन कोड पाएं",
     sendOtpSms: "एसएमएस द्वारा वेरिफिकेशन कोड पाएं",
     sending: "भेज रहे हैं...",
-    trialPill: "नए पीजी मालिक? 45 दिनों का मुफ़्त Pro ट्रायल सक्रिय",
+    trialPill: "पारदर्शी कीमत: ₹29/बेड/माह · सालाना प्लान में 2 महीने मुफ़्त",
     verifyTitle: "मोबाइल नंबर सत्यापित करें",
     verifySubWhatsapp: "व्हाट्सएप पर भेजा गया 4-अंकीय कोड दर्ज करें",
     verifySubSms: "एसएमएस द्वारा भेजा गया 4-अंकीय कोड दर्ज करें",
@@ -715,68 +725,46 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
               </div>
 
               {/* Main Heading */}
-              <div className="space-y-1 sm:space-y-1.5">
-                <h1 className="text-2xl sm:text-3xl lg:text-[28px] xl:text-[34px] font-extrabold tracking-tight leading-[1.15] text-white">
-                  Run your PG operations, <br />
+              <div className="space-y-2">
+                <h1 className="text-2xl sm:text-3xl lg:text-[27px] xl:text-[32px] font-extrabold tracking-tight leading-[1.18] text-white">
+                  {T.headlineLead}{" "}
                   <span className="text-[#5CE1E6]">{T.headlineHighlight}</span>
                 </h1>
-                <p className="text-xs sm:text-[13px] text-white/75 max-w-lg leading-relaxed pt-0.5">
+                <p className="text-xs sm:text-[13px] text-white/75 max-w-lg leading-relaxed">
                   {T.subHeadline}
                 </p>
               </div>
 
-              {/* 3 Value Points with Circular Icons */}
-              <div className="space-y-2 sm:space-y-2.5 pt-0.5">
+              {/* 4 Benefit Points */}
+              <div className="space-y-2 sm:space-y-2.5">
                 {[
                   { icon: Banknote, text: T.bullet1 },
-                  { icon: LayoutGrid, text: T.bullet2 },
-                  { icon: ShieldCheck, text: T.bullet3 },
+                  { icon: ShieldCheck, text: T.bullet2 },
+                  { icon: LayoutGrid, text: T.bullet3 },
+                  { icon: Check, text: T.bullet4 },
                 ].map(({ icon: Icon, text }, i) => (
                   <div key={i} className="flex items-center gap-2.5 sm:gap-3">
-                    <div className="h-6 w-6 sm:h-7 sm:w-7 rounded-full bg-white/10 border border-white/20 flex items-center justify-center shrink-0 text-white/90">
+                    <div className="h-6 w-6 sm:h-7 sm:w-7 rounded-full bg-[#5CE1E6]/15 border border-[#5CE1E6]/30 flex items-center justify-center shrink-0 text-[#5CE1E6]">
                       <Icon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                     </div>
-                    <span className="text-xs sm:text-[13px] text-white/90 font-medium leading-tight">{text}</span>
+                    <span className="text-xs sm:text-[13px] text-white/90 font-medium leading-snug">{text}</span>
                   </div>
                 ))}
               </div>
 
-              {/* Dedicated PG & Hostel Positioning Card */}
-              <div className="rounded-[14px] bg-[#021F21]/80 border border-white/10 p-3 sm:p-4 shadow-lg backdrop-blur-md space-y-2.5 sm:space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
-                    <span className="text-xs sm:text-[13px] font-bold text-white tracking-wide">
-                      Built Only for PGs &amp; Hostels
-                    </span>
-                  </div>
-                  <span className="px-2 py-0.5 rounded-full border border-emerald-400/40 bg-emerald-400/10 text-emerald-300 text-[8.5px] sm:text-[10px] font-bold uppercase tracking-wider shrink-0 whitespace-nowrap">
-                    ₹29 / BED / MO
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/10 text-[11px] text-white/80">
-                  <div>
-                    <div className="font-bold text-white">Rent &amp; Dues</div>
-                    <div className="text-[10px] text-white/60">Auto reminders</div>
-                  </div>
-                  <div className="border-l border-white/10 pl-2">
-                    <div className="font-bold text-[#5CE1E6]">Aadhaar KYC</div>
-                    <div className="text-[10px] text-white/60">Digital eSign</div>
-                  </div>
-                  <div className="border-l border-white/10 pl-2">
-                    <div className="font-bold text-white">Tenant App</div>
-                    <div className="text-[10px] text-white/60">Free for tenants</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Honest Early-Stage Note */}
-              <div className="flex items-center gap-2 pt-0.5">
-                <span className="text-[11px] sm:text-xs text-white/80 font-medium">
-                  Just launched — built with PG owners, for PG owners. Not for rentals, apartments, hotels or guest houses.
+              {/* Price + Free for tenants */}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="px-3 py-1 rounded-full border border-emerald-400/40 bg-emerald-400/10 text-emerald-300 text-[11px] sm:text-xs font-bold tracking-wide">
+                  {T.freeTenants}
+                </span>
+                <span className="px-3 py-1 rounded-full border border-white/15 bg-white/5 text-white/85 text-[11px] sm:text-xs font-semibold">
+                  {T.priceNote}
                 </span>
               </div>
+
+              <p className="text-[12px] sm:text-[13px] font-semibold text-[#5CE1E6]/90 pt-0.5">
+                {T.closingNote}
+              </p>
             </div>
           </div>
 
@@ -1161,7 +1149,7 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
             <span>{T.footerTagline}</span>
           </div>
           <div className="text-[11px] text-gray-400 dark:text-slate-400">
-            © 2026 PG Ease Technologies
+            © 2026 PG Ease Solutions
           </div>
         </div>
       </footer>

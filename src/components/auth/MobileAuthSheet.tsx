@@ -18,6 +18,7 @@ const COPY = {
   en: {
     welcomeTitle: "Welcome to PG Ease Manager",
     welcomeSubtitle: "Enter your mobile number to sign in or register",
+    positioning: "India's first & only dedicated PG & Hostel Management Software",
     mobileNumber: "Mobile Number",
     phonePlaceholder: "10-digit number",
     receiveVia: "Receive OTP via:",
@@ -47,6 +48,7 @@ const COPY = {
   hi: {
     welcomeTitle: "Welcome to PG Ease Manager",
     welcomeSubtitle: "साइन इन या रजिस्टर करने के लिए मोबाइल नंबर दर्ज करें",
+    positioning: "भारत का पहला और इकलौता डेडिकेटेड पीजी और हॉस्टल मैनेजमेंट सॉफ़्टवेयर",
     mobileNumber: "मोबाइल नंबर",
     phonePlaceholder: "10-अंकीय नंबर दर्ज करें",
     receiveVia: "ओटीपी माध्यम चुनें:",
@@ -192,6 +194,11 @@ export function MobileAuthSheet({
 
         {/* Title and Subtitle: Truly Centered */}
         <div className="w-full text-center mb-3 sm:mb-5 shrink-0">
+          {!onOtpStep && (
+            <p className="mx-auto mb-2 inline-block max-w-[320px] rounded-xl bg-[#E6F4F4] px-3 py-1 text-[11px] font-semibold leading-snug text-[#006B6B]">
+              {t.positioning}
+            </p>
+          )}
           <h1 className="text-[22px] sm:text-[24px] font-semibold text-[#1F2937] leading-[30px] sm:leading-[34px] tracking-tight w-full text-center">
             {onOtpStep ? t.verifyTitle : t.welcomeTitle}
           </h1>
