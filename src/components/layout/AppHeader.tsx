@@ -404,6 +404,9 @@ const AppHeader = ({ onMenuToggle, onSidebarToggle, isSidebarCollapsed }: AppHea
                       type="button"
                       onClick={() => {
                         markRead(item.id);
+                        if (item.propertyId && item.propertyId !== selectedPgId) {
+                          setSelectedPgId(item.propertyId);
+                        }
                         navigate(item.to || "/notifications");
                       }}
                       className="w-full text-left px-2 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"

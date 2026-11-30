@@ -3,15 +3,32 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { authStorage } from "@/api/http";
+import { useApp } from "@/context/AppContext";
 import { registerOwnerNotificationToken } from "@/api/propertyOwner";
 import { useOwnerNotifications } from "@/hooks/useOwnerNotifications";
 
-function resolvePushRoute(data?: Record<string, any>): string {
-  if (!data) return "/notifications";
-  if (typeof data.route === "string" && data.route.startsWith("/")) {
-    return data.route;
+function parsePushData(raw?: Record<string, any>): Record<string, any> {
+  if (!raw || typeof raw !== "object") return {};
+  if (typeof raw.dataPayload === "string" && raw.dataPayload.trim().startsWith("{")) {
+    try {
+      return { ...JSON.parse(raw.dataPayload), ...raw };
+    } catch {
+      return raw;
+    }
   }
-  const key = String(data.notificationKey || "").toUpperCase();
+  return raw;
+}
+
+function resolvePushRoute(data?: Record<string, any>): string {
+  const payload = parsePushData(data);
+  if (typeof payload.route === "string" && payload.route.startsWith("/")) {
+    if (payload.route === "/agreements" || payload.route === "/kyc-queue") {
+      return payload.tenantId ? `/tenants/${payload.tenantId}` : "/tenants/kyc";
+    }
+    return payload.route;
+  }
+  const key = String(payload.notificationKey || "").toUpperCase();
+  const tenantId = typeof payload.tenantId === "string" && payload.tenantId ? payload.tenantId : undefined;
   switch (key) {
     case "PAYMENT_VERIFICATION_REQUIRED":
       return "/rent-payments/pending";
@@ -31,14 +48,14 @@ function resolvePushRoute(data?: Record<string, any>): string {
     case "NOTICE_PERIOD_ENDING":
       return "/tenants/notice-period";
     case "AGREEMENT_CREATED":
-      return "/agreements";
     case "TENANT_KYC_COMPLETED":
-      return "/kyc-queue";
+      return tenantId ? `/tenants/${tenantId}` : "/tenants/kyc";
     case "KYC_CREDITS_LOW":
       return "/plans";
     case "TENANT_ADDED":
     case "TENANT_PROFILE_UPDATED":
     case "TENANT_ROOM_CHANGED":
+      return tenantId ? `/tenants/${tenantId}` : "/tenants";
     case "TENANT_DELETED":
       return "/tenants";
     default:
@@ -62,11 +79,24 @@ function triggerLightHaptic() {
 export function InAppNotificationManager() {
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const { selectedPgId, setSelectedPgId } = useApp();
   const { items, markRead } = useOwnerNotifications();
+
+  const selectedPgIdRef = useRef(selectedPgId);
+  selectedPgIdRef.current = selectedPgId;
+  const setSelectedPgIdRef = useRef(setSelectedPgId);
+  setSelectedPgIdRef.current = setSelectedPgId;
 
   const initialSeededRef = useRef(false);
   const seenEventIdsRef = useRef<Set<string>>(new Set());
   const registeredTokenRef = useRef<string | null>(null);
+
+  const openNotificationTarget = (route: string, propertyId?: string | null) => {
+    if (propertyId && propertyId !== selectedPgIdRef.current) {
+      setSelectedPgIdRef.current(propertyId);
+    }
+    navigate(route || "/notifications");
+  };
 
   // 1. Live in-app toast alert when new unread backend events appear during active session
   useEffect(() => {
@@ -100,7 +130,7 @@ export function InAppNotificationManager() {
           label: "View",
           onClick: () => {
             markRead(item.id);
-            navigate(item.to || "/notifications");
+            openNotificationTarget(item.to || "/notifications", item.propertyId);
           },
         },
       });
@@ -162,9 +192,11 @@ export function InAppNotificationManager() {
         });
 
         await addH("pushNotificationReceived", (notification: any) => {
-          const title = notification?.title || notification?.data?.title || "PG Ease Update";
-          const body = notification?.body || notification?.data?.body || "";
-          const route = resolvePushRoute(notification?.data);
+          const payload = parsePushData(notification?.data);
+          const title = notification?.title || payload?.title || "PG Ease Update";
+          const body = notification?.body || payload?.body || "";
+          const route = resolvePushRoute(payload);
+          const targetPgId = typeof payload.propertyId === "string" && payload.propertyId ? payload.propertyId : null;
           triggerLightHaptic();
           void qc.invalidateQueries({ queryKey: ["owner-notifications"] });
           toast(title, {
@@ -172,16 +204,17 @@ export function InAppNotificationManager() {
             duration: 6000,
             action: {
               label: "Open",
-              onClick: () => navigate(route),
+              onClick: () => openNotificationTarget(route, targetPgId),
             },
           });
         });
 
         await addH("pushNotificationActionPerformed", (action: any) => {
-          const data = action?.notification?.data || {};
-          const route = resolvePushRoute(data);
+          const payload = parsePushData(action?.notification?.data);
+          const route = resolvePushRoute(payload);
+          const targetPgId = typeof payload.propertyId === "string" && payload.propertyId ? payload.propertyId : null;
           void qc.invalidateQueries({ queryKey: ["owner-notifications"] });
-          navigate(route);
+          openNotificationTarget(route, targetPgId);
         });
 
         let perm = await pushPlugin.checkPermissions();

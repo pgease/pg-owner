@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { useOwnerNotifications } from "@/hooks/useOwnerNotifications";
+import { useApp } from "@/context/AppContext";
 import type { IconTone } from "@/mobile/tokens";
 import {
   BottomSheet,
@@ -62,6 +63,7 @@ function resolveNotificationMeta(item: {
 
 export default function NotificationsPage() {
   const navigate = useNavigate();
+  const { selectedPgId, setSelectedPgId } = useApp();
   const { items, unreadCount, markAllRead, markRead, refetch, isFetching } = useOwnerNotifications();
   const [filter, setFilter] = useState<"all" | "unread" | "payments" | "complaints" | "kyc" | "tenants">("all");
   const [detailItem, setDetailItem] = useState<(typeof items)[number] | null>(null);
@@ -81,6 +83,9 @@ export default function NotificationsPage() {
 
   const handleTap = (item: (typeof enriched)[number]) => {
     markRead(item.id);
+    if (item.propertyId && item.propertyId !== selectedPgId) {
+      setSelectedPgId(item.propertyId);
+    }
     if (item.to) {
       navigate(item.to);
     } else {
@@ -213,6 +218,9 @@ export default function NotificationsPage() {
                 className="w-full"
                 onClick={() => {
                   const target = detailItem.to;
+                  if (detailItem.propertyId && detailItem.propertyId !== selectedPgId) {
+                    setSelectedPgId(detailItem.propertyId);
+                  }
                   setDetailItem(null);
                   navigate(target);
                 }}

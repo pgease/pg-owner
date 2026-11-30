@@ -216,6 +216,8 @@ const App = () => {
                         <Route path="/operations/guests" element={<Navigate to="/tenants/guests" replace />} />
                         <Route path="/operations/guest-requests" element={<Navigate to="/tenants/guests" replace />} />
                         <Route path="/tenants/kyc" element={<Kyc />} />
+                        <Route path="/kyc-queue" element={<Navigate to="/tenants/kyc" replace />} />
+                        <Route path="/agreements" element={<Navigate to="/tenants/kyc" replace />} />
                         <Route path="/tenants/notice-period" element={<NoticePeriodPage />} />
                         <Route path="/tenants/notice" element={<NoticePeriodPage />} />
                         <Route path="/tenants/onboarding" element={<NoticePeriodPage />} />
