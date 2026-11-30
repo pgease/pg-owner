@@ -100,14 +100,21 @@ export default function Plans() {
 
   // Selected bed capacity for checkout (min 10) — reset whenever switching PGs
   const [selectedBeds, setSelectedBeds] = useState<number>(() => Math.max(10, detectedBeds || 25));
+  const [bedInput, setBedInput] = useState<string>(() => String(Math.max(10, detectedBeds || 25)));
   const syncedPgRef = useRef<string | null | undefined>(undefined);
+
+  const applyBedCount = (nextBeds: number) => {
+    const clamped = Math.min(1000, Math.max(10, Math.round(nextBeds || 10)));
+    setSelectedBeds(clamped);
+    setBedInput(String(clamped));
+  };
 
   useEffect(() => {
     if (!selectedPgId) return;
     if (roomsQuery.isFetching) return;
     if (syncedPgRef.current !== selectedPgId) {
       syncedPgRef.current = selectedPgId;
-      setSelectedBeds(Math.max(10, detectedBeds || 25));
+      applyBedCount(Math.max(10, detectedBeds || 25));
     }
   }, [selectedPgId, roomsQuery.isFetching, detectedBeds]);
 
@@ -536,25 +543,51 @@ export default function Plans() {
 
         {/* Capacity Selector */}
         <div>
-          <label className="block text-sm font-semibold text-[#18212B]">How many beds do you have?</label>
+          <label htmlFor="plan-bed-count" className="block text-sm font-semibold text-[#18212B]">
+            How many beds do you need?
+          </label>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <div className="flex h-10 items-center overflow-hidden rounded-md border border-[#C8CFD6]">
+            <div className="flex h-10 items-center overflow-hidden rounded-md border border-[#C8CFD6] bg-white">
               <button
                 type="button"
                 aria-label="Fewer beds"
                 disabled={selectedBeds <= 10}
-                onClick={() => setSelectedBeds((b) => Math.max(10, b - 5))}
+                onClick={() => applyBedCount(selectedBeds - 5)}
                 className="h-full w-10 text-[#556270] hover:bg-[#F6F7F8] disabled:opacity-30 cursor-pointer"
               >
                 <Minus className="mx-auto h-4 w-4" />
               </button>
-              <div className="min-w-[88px] text-center text-sm font-bold text-[#18212B]">{selectedBeds} beds</div>
+              <div className="flex items-center px-2 border-l border-r border-[#E2E6EA] h-full">
+                <input
+                  id="plan-bed-count"
+                  type="number"
+                  inputMode="numeric"
+                  min={10}
+                  max={1000}
+                  aria-label="Number of beds"
+                  value={bedInput}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setBedInput(raw);
+                    const parsed = parseInt(raw, 10);
+                    if (!Number.isNaN(parsed)) {
+                      setSelectedBeds(Math.min(1000, Math.max(10, parsed)));
+                    }
+                  }}
+                  onBlur={() => {
+                    const parsed = parseInt(bedInput, 10);
+                    applyBedCount(Number.isNaN(parsed) ? 10 : parsed);
+                  }}
+                  className="w-14 bg-transparent text-center text-sm font-bold text-[#18212B] outline-none tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                />
+                <span className="text-xs font-medium text-[#556270] pr-1 select-none">beds</span>
+              </div>
               <button
                 type="button"
                 aria-label="More beds"
                 disabled={selectedBeds >= 1000}
-                onClick={() => setSelectedBeds((b) => Math.min(1000, b + 5))}
-                className="h-full w-10 border-l border-[#E2E6EA] text-[#556270] hover:bg-[#F6F7F8] disabled:opacity-30 cursor-pointer"
+                onClick={() => applyBedCount(selectedBeds + 5)}
+                className="h-full w-10 text-[#556270] hover:bg-[#F6F7F8] disabled:opacity-30 cursor-pointer"
               >
                 <Plus className="mx-auto h-4 w-4" />
               </button>
@@ -563,18 +596,21 @@ export default function Plans() {
               <button
                 key={preset}
                 type="button"
-                onClick={() => setSelectedBeds(preset)}
+                onClick={() => applyBedCount(preset)}
                 className={`h-10 rounded-md border px-3 text-sm font-semibold cursor-pointer ${selectedBeds === preset ? "border-[#008080] bg-[#008080] text-white" : "border-[#E2E6EA] bg-[#F6F7F8] text-[#556270]"}`}
               >
                 {preset}
               </button>
             ))}
           </div>
+          <p className="mt-1.5 text-xs text-[#6B7785]">
+            Type your exact bed count (min 10, max 1000) or select a preset.
+          </p>
           {detectedBeds > 0 && (
             <button
               type="button"
-              onClick={() => setSelectedBeds(Math.max(10, detectedBeds))}
-              className="mt-2 text-sm font-semibold text-[#008080] hover:underline cursor-pointer"
+              onClick={() => applyBedCount(detectedBeds)}
+              className="mt-1.5 text-sm font-semibold text-[#008080] hover:underline cursor-pointer"
             >
               Use the {detectedBeds} beds already in {selectedPg?.name || "your PG"}
             </button>
