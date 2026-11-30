@@ -2325,10 +2325,14 @@ export async function getCreditPacks() {
   });
 }
 
-export async function createCreditTopupOrder(creditPackId: string, gateway: 'easebuzz' = 'easebuzz') {
+export async function createCreditTopupOrder(
+  creditPackId: string,
+  gateway: 'easebuzz' = 'easebuzz',
+  quantity: number = 1,
+) {
   return httpRequest<RazorpayOrderResponse>(`${PROPERTY_OWNER_BASE}/credits/${creditPackId}/checkout-order`, {
     method: 'POST',
-    body: { gateway },
+    body: { gateway, quantity },
     auth: true,
   });
 }
@@ -2349,10 +2353,12 @@ export async function verifyCreditPayment(body: {
   easebuzz_response?: Record<string, any>;
   creditPackId?: string;
   packId?: string;
+  quantity?: number;
 }) {
   const payload = {
     packId: body.packId || body.creditPackId,
     gateway: body.gateway,
+    quantity: body.quantity,
     razorpay_order_id: body.razorpay_order_id || body.razorpayOrderId,
     razorpay_payment_id: body.razorpay_payment_id || body.razorpayPaymentId,
     razorpay_signature: body.razorpay_signature || body.razorpaySignature,

@@ -955,11 +955,11 @@ export function useCreditPacks() {
 
 export function useCreateCreditTopupOrderMutation() {
   return useMutation({
-    mutationFn: (param: string | { creditPackId: string; gateway?: 'easebuzz' }) => {
+    mutationFn: (param: string | { creditPackId: string; gateway?: 'easebuzz'; quantity?: number }) => {
       if (typeof param === 'string') {
-        return createCreditTopupOrder(param, 'easebuzz');
+        return createCreditTopupOrder(param, 'easebuzz', 1);
       }
-      return createCreditTopupOrder(param.creditPackId, param.gateway || 'easebuzz');
+      return createCreditTopupOrder(param.creditPackId, param.gateway || 'easebuzz', param.quantity ?? 1);
     },
   });
 }

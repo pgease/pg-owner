@@ -284,8 +284,9 @@ export default function Kyc() {
   );
 
   const handleBuyPlan = async (plan: (typeof standardPlans)[0]) => {
+    const qty = getPackQty(plan.id);
     if (plan.apiPackId) {
-      await handleTopupCheckout(plan.apiPackId);
+      await handleTopupCheckout(plan.apiPackId, qty);
       return;
     }
     if (creditPacks.length > 0) {
@@ -297,10 +298,10 @@ export default function Kyc() {
             : p.name?.toLowerCase().includes("agreement")
         );
       if (matchingPack) {
-        await handleTopupCheckout(matchingPack.id);
+        await handleTopupCheckout(matchingPack.id, qty);
         return;
       }
-      await handleTopupCheckout(creditPacks[0].id);
+      await handleTopupCheckout(creditPacks[0].id, qty);
       return;
     }
     toast({
@@ -310,9 +311,18 @@ export default function Kyc() {
   };
 
   // Top-up Checkout (Easebuzz)
-  const handleTopupCheckout = async (packId: string) => {
+  const [packQuantities, setPackQuantities] = useState<Record<string, number>>({});
+  const getPackQty = (id: string) => Math.max(1, Math.min(100, packQuantities[id] ?? 1));
+  const setPackQty = (id: string, next: number) =>
+    setPackQuantities((prev) => ({
+      ...prev,
+      [id]: Math.max(1, Math.min(100, Math.round(Number(next) || 1))),
+    }));
+
+  const handleTopupCheckout = async (packId: string, quantity: number = 1) => {
+    const qty = Math.max(1, Math.min(100, Math.round(Number(quantity) || 1)));
     try {
-      const order = await topupOrderMut.mutateAsync({ creditPackId: packId, gateway: "easebuzz" });
+      const order = await topupOrderMut.mutateAsync({ creditPackId: packId, gateway: "easebuzz", quantity: qty });
 
       if (!window.EasebuzzCheckout) {
         const script = document.createElement("script");
@@ -333,10 +343,11 @@ export default function Kyc() {
         {
           onSuccess: async (response_data: any) => {
             try {
-              await verifyPaymentMut.mutateAsync({
+              const verified: any = await verifyPaymentMut.mutateAsync({
                 packId,
                 creditPackId: packId,
                 gateway: "easebuzz",
+                quantity: qty,
                 txnid: response_data.txnid || order.orderId,
                 easebuzz_id: response_data.easebuzz_id,
                 hash: response_data.hash,
@@ -345,7 +356,9 @@ export default function Kyc() {
               });
               toast({
                 title: "Credits Recharged! ⚡",
-                description: "Your verification credits have been updated.",
+                description: verified?.creditsAdded
+                  ? `Added ${verified.creditsAdded} verification credits to your wallet.`
+                  : "Your verification credits have been updated.",
               });
               setTopupOpen(false);
             } catch (err: any) {
@@ -997,98 +1010,174 @@ export default function Kyc() {
 
         {/* DIALOG 1: CREDIT TOP-UP MODAL (RentOk KYC Credits Design) */}
         <Dialog open={topupOpen} onOpenChange={setTopupOpen}>
-          <DialogContent className="max-w-md sm:max-w-lg p-6 sm:p-7 rounded-2xl border border-slate-200 bg-white space-y-4">
-            <DialogHeader className="space-y-0 pb-1">
-              <DialogTitle className="text-2xl font-bold text-slate-900 tracking-tight">
-                KYC Credits
+          <DialogContent className="max-w-md sm:max-w-lg p-5 sm:p-7 rounded-2xl border border-border bg-card text-foreground space-y-4 max-h-[90vh] overflow-y-auto">
+            <DialogHeader className="space-y-1 pb-1">
+              <DialogTitle className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+                KYC &amp; Agreement Credits
               </DialogTitle>
-              <DialogDescription className="sr-only">
-                Choose a plan for instant Aadhaar verification and digital rental agreements.
+              <DialogDescription className="text-xs text-muted-foreground">
+                Select quantity using + / − to buy one or multiple verifications at once.
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 pt-1">
-              {standardPlans.map((plan) => (
-                <div
-                  key={plan.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 hover:border-slate-300 transition-all space-y-4"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="font-semibold text-slate-900 text-base sm:text-lg leading-snug">
-                      {plan.name}
-                    </span>
-                    <div className="text-right whitespace-nowrap">
-                      {plan.originalPrice && (
-                        <div className="text-xs sm:text-sm text-slate-400 line-through font-normal">
-                          ₹{plan.originalPrice}
+              {standardPlans.map((plan) => {
+                const qty = getPackQty(plan.id);
+                const totalPrice = plan.price * qty;
+                const totalOriginal = plan.originalPrice ? plan.originalPrice * qty : null;
+                return (
+                  <div
+                    key={plan.id}
+                    className="rounded-2xl border border-border bg-background/60 p-4 sm:p-5 hover:border-[#008080]/50 transition-all space-y-4 shadow-xs"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <span className="font-semibold text-foreground text-base leading-snug block">
+                          {plan.name}
+                        </span>
+                        <span className="text-xs text-muted-foreground block">
+                          ₹{plan.price} per unit · {plan.coinLabel}
+                        </span>
+                      </div>
+                      <div className="text-right whitespace-nowrap">
+                        {totalOriginal && (
+                          <div className="text-xs text-muted-foreground line-through font-normal tabular-nums">
+                            ₹{totalOriginal}
+                          </div>
+                        )}
+                        <div className="text-2xl font-bold text-foreground tracking-tight tabular-nums">
+                          ₹{totalPrice}
                         </div>
-                      )}
-                      <div className="text-2xl sm:text-[26px] font-bold text-slate-900 tracking-tight">
-                        ₹{plan.price}
                       </div>
                     </div>
-                  </div>
 
-                  <div className="flex items-center justify-between pt-1">
-                    <div className="flex items-center gap-2">
-                      <div className="w-5 h-5 rounded-full bg-[#EAB308] border border-[#CA8A04] flex items-center justify-center text-white text-[11px] font-bold leading-none shadow-xs select-none">
-                        ₹
+                    {/* Quantity Stepper + Quick Presets + Buy CTA */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-border/60">
+                      <div className="flex items-center gap-2">
+                        <div className="inline-flex h-9 items-center rounded-lg border border-border bg-card overflow-hidden">
+                          <button
+                            type="button"
+                            aria-label={`Decrease ${plan.name} quantity`}
+                            disabled={qty <= 1}
+                            onClick={() => setPackQty(plan.id, qty - 1)}
+                            className="h-full w-8 flex items-center justify-center text-foreground hover:bg-muted disabled:opacity-35 cursor-pointer font-bold"
+                          >
+                            −
+                          </button>
+                          <input
+                            type="number"
+                            min={1}
+                            max={100}
+                            aria-label={`${plan.name} quantity`}
+                            value={qty}
+                            onChange={(e) => setPackQty(plan.id, parseInt(e.target.value, 10) || 1)}
+                            className="w-10 bg-transparent text-center text-sm font-bold text-foreground outline-none tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                          />
+                          <button
+                            type="button"
+                            aria-label={`Increase ${plan.name} quantity`}
+                            disabled={qty >= 100}
+                            onClick={() => setPackQty(plan.id, qty + 1)}
+                            className="h-full w-8 flex items-center justify-center text-foreground hover:bg-muted disabled:opacity-35 cursor-pointer font-bold"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          {[5, 10].map((preset) => (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => setPackQty(plan.id, preset)}
+                              className={`h-7 px-2 rounded-md text-[11px] font-semibold border cursor-pointer transition-colors ${
+                                qty === preset
+                                  ? "border-[#008080] bg-[#008080] text-white"
+                                  : "border-border bg-card text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              ×{preset}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                      <span className="text-sm font-medium text-slate-800 tabular-nums">
-                        {plan.coinLabel}
-                      </span>
-                    </div>
 
-                    {plan.buttonVariant === "outline" ? (
                       <Button
-                        variant="outline"
+                        variant={plan.buttonVariant === "outline" ? "outline" : "default"}
                         onClick={() => handleBuyPlan(plan)}
                         disabled={topupOrderMut.isPending}
-                        className="border-2 border-[#2563EB] text-[#2563EB] hover:bg-blue-50/60 font-semibold px-6 py-2 h-9 rounded-lg text-sm shadow-xs transition-colors"
+                        className={
+                          plan.buttonVariant === "outline"
+                            ? "border-2 border-[#008080] text-[#008080] hover:bg-[#008080]/10 font-semibold px-4 h-9 rounded-lg text-sm cursor-pointer"
+                            : "bg-[#008080] hover:bg-[#006B6B] text-white font-semibold px-4 h-9 rounded-lg text-sm cursor-pointer"
+                        }
                       >
-                        {topupOrderMut.isPending ? "Processing..." : plan.actionLabel}
+                        {topupOrderMut.isPending
+                          ? "Processing..."
+                          : `Buy ${qty > 1 ? `${qty} × ` : ""}(₹${totalPrice})`}
                       </Button>
-                    ) : (
-                      <Button
-                        onClick={() => handleBuyPlan(plan)}
-                        disabled={topupOrderMut.isPending}
-                        className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold px-6 py-2 h-9 rounded-lg text-sm shadow-xs transition-colors"
-                      >
-                        {topupOrderMut.isPending ? "Processing..." : plan.actionLabel}
-                      </Button>
-                    )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
 
             {otherCreditPacks.length > 0 && (
-              <div className="pt-3 border-t border-slate-100 space-y-2">
-                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+              <div className="pt-3 border-t border-border space-y-2.5">
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
                   Bulk Quota Packages
                 </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {otherCreditPacks.map((pack: any) => (
-                    <div
-                      key={pack.id}
-                      className="rounded-lg border border-slate-200 p-2.5 flex items-center justify-between bg-slate-50/50"
-                    >
-                      <div>
-                        <p className="text-xs font-semibold text-slate-800">{pack.name}</p>
-                        <p className="text-[11px] text-slate-500">{pack.credits} Credits · ₹{pack.price}</p>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleTopupCheckout(pack.id)}
-                        disabled={topupOrderMut.isPending}
-                        className="h-7 text-xs font-semibold text-blue-600 border-blue-200 hover:bg-blue-50"
+                <div className="grid grid-cols-1 gap-2.5">
+                  {otherCreditPacks.map((pack: any) => {
+                    const qty = getPackQty(pack.id);
+                    const totalCredits = Number(pack.credits || 0) * qty;
+                    const totalPrice = Number(pack.price || 0) * qty;
+                    return (
+                      <div
+                        key={pack.id}
+                        className="rounded-xl border border-border p-3 flex flex-wrap items-center justify-between gap-2 bg-background/60"
                       >
-                        Buy
-                      </Button>
-                    </div>
-                  ))}
+                        <div>
+                          <p className="text-xs font-semibold text-foreground">{pack.name}</p>
+                          <p className="text-[11px] text-muted-foreground tabular-nums">
+                            {totalCredits} Credits · ₹{totalPrice}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="inline-flex h-7 items-center rounded-md border border-border bg-card overflow-hidden">
+                            <button
+                              type="button"
+                              aria-label={`Decrease ${pack.name} quantity`}
+                              disabled={qty <= 1}
+                              onClick={() => setPackQty(pack.id, qty - 1)}
+                              className="h-full w-6 flex items-center justify-center text-xs font-bold hover:bg-muted disabled:opacity-35 cursor-pointer"
+                            >
+                              −
+                            </button>
+                            <span className="w-7 text-center text-xs font-bold tabular-nums">{qty}</span>
+                            <button
+                              type="button"
+                              aria-label={`Increase ${pack.name} quantity`}
+                              disabled={qty >= 100}
+                              onClick={() => setPackQty(pack.id, qty + 1)}
+                              className="h-full w-6 flex items-center justify-center text-xs font-bold hover:bg-muted disabled:opacity-35 cursor-pointer"
+                            >
+                              +
+                            </button>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleTopupCheckout(pack.id, qty)}
+                            disabled={topupOrderMut.isPending}
+                            className="h-7 text-xs font-semibold text-[#008080] border-[#008080]/40 hover:bg-[#008080]/10 cursor-pointer"
+                          >
+                            Buy ₹{totalPrice}
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
