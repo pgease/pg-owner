@@ -52,7 +52,7 @@ import BankAccountPage from "./pages/property/BankAccountPage";
 import { PaymentKycPage } from "./pages/property/PaymentKycPage";
 import AmenitiesPage from "./pages/property/AmenitiesPage";
 import RestrictionsPage from "./pages/property/RestrictionsPage";
-import WhatsAppRedirectPage from "./pages/WhatsAppRedirectPage";
+import WhatsAppRedirectPage, { TenantExternalRedirect } from "./pages/WhatsAppRedirectPage";
 import GroupChatPage from "./pages/chat/GroupChatPage";
 import ReferralsPage from "./pages/ReferralsPage";
 import ApiCatalogPage from "./pages/reference/ApiCatalogPage";
@@ -183,6 +183,10 @@ const App = () => {
           <Route path="/login" element={<PublicAuthGate><Login /></PublicAuthGate>} />
           <Route path="/signup" element={<PublicAuthGate><Login initialMode="signup" /></PublicAuthGate>} />
           <Route path="/wa/*" element={<WhatsAppRedirectPage />} />
+          <Route path="/kyc" element={<TenantExternalRedirect target="/documents" ownerFallback="/tenants/kyc" />} />
+          <Route path="/pay" element={<TenantExternalRedirect target="/payments" ownerFallback="/rent-payments" />} />
+          <Route path="/checkout" element={<TenantExternalRedirect target="/payments/history" ownerFallback="/rent-payments/history" />} />
+          <Route path="/notice" element={<TenantExternalRedirect target="/announcements" ownerFallback="/my-pgs/notices" />} />
           <Route
             path="/onboarding"
             element={
@@ -211,6 +215,7 @@ const App = () => {
                         <Route path="/tenants/add" element={<AddTenantPage />} />
                         <Route path="/tenants/vacant-rooms" element={<Tenants />} />
                         <Route path="/tenants/guests" element={<GuestRequestsPage />} />
+                        <Route path="/check-guest-details" element={<Navigate to="/tenants/guests" replace />} />
                         <Route path="/guests" element={<Navigate to="/tenants/guests" replace />} />
                         <Route path="/guest-requests" element={<Navigate to="/tenants/guests" replace />} />
                         <Route path="/operations/guests" element={<Navigate to="/tenants/guests" replace />} />

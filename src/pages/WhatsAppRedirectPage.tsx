@@ -131,5 +131,40 @@ export const WhatsAppRedirectPage = () => {
   );
 };
 
+export const TenantExternalRedirect = ({
+  target,
+  ownerFallback,
+}: {
+  target: string;
+  ownerFallback?: string;
+}) => {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (ownerFallback && authStorage.isLoggedIn()) {
+      navigate(ownerFallback, { replace: true });
+      return;
+    }
+    window.location.replace(`https://tenant.pgease.com${target}${window.location.search || ""}`);
+  }, [target, ownerFallback, navigate]);
+
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8FAFB] text-slate-800 p-6">
+      <div className="bg-white border border-slate-100 rounded-3xl p-8 max-w-sm w-full shadow-lg text-center space-y-4">
+        <div className="mx-auto w-14 h-14 bg-teal-50 text-teal-600 rounded-2xl flex items-center justify-center">
+          <MessageSquare className="h-7 w-7" />
+        </div>
+        <div className="space-y-1">
+          <h2 className="text-lg font-bold text-slate-900">Opening PG Ease</h2>
+          <p className="text-xs text-slate-500">Redirecting you to the right page...</p>
+        </div>
+        <div className="flex justify-center pt-2">
+          <Loader2 className="h-5 w-5 animate-spin text-teal-600" />
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export default WhatsAppRedirectPage;
 
