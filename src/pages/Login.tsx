@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { MobileAuthSheet } from "@/components/auth/MobileAuthSheet";
+import { ThemeToggle } from "@/components/common/ThemeToggle";
 
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { toast, toastError } from "@/components/ui/use-toast";
@@ -674,6 +675,7 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
 
         {/* Right Controls */}
         <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+          <ThemeToggle />
           {/* Language Selector */}
           <button
             type="button"

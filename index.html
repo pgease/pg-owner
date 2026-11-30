@@ -51,7 +51,7 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem('pgease_theme') || localStorage.getItem('theme') || 'system';
+          var saved = localStorage.getItem('pgease_theme') || localStorage.getItem('theme') || 'light';
           var isDark = saved === 'dark' || (saved === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
           document.documentElement.classList.toggle('dark', isDark);
           document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
