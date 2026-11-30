@@ -430,13 +430,23 @@ export function MobileAuthSheet({
 
           <p className="text-[11px] text-gray-400 leading-tight">
             {t.termsPrefix}{" "}
-            <Link to="/terms" className="text-gray-600 underline font-medium">
-              {t.termsLink}
-            </Link>{" "}
-            {t.and}{" "}
-            <Link to="/privacy" className="text-gray-600 underline font-medium">
+            <a
+              href="https://pgease.com/privacy-policy/owners"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-gray-600 underline font-medium"
+            >
               {t.privacyLink}
-            </Link>
+            </a>{" "}
+            {t.and}{" "}
+            <a
+              href="https://pgease.com/refund-policy/owners"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-gray-600 underline font-medium"
+            >
+              Refund Policy
+            </a>
           </p>
         </div>
       </div>

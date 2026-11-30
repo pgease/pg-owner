@@ -49,6 +49,15 @@ export const SubscriptionBanner: React.FC = () => {
               {planRequired
                 ? " — Select and activate a plan for this PG to add tenants & record payments."
                 : " — Your data is safe. Renew to add tenants & record payments."}
+              {" "}
+              <a
+                href="https://pgease.com/refund-policy/owners"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline hover:text-foreground"
+              >
+                Refund Policy
+              </a>
             </span>
           </p>
           <Button size="sm" className="h-7 sm:h-8 px-2.5 sm:px-3 text-xs shrink-0 gap-1 bg-rose-600 hover:bg-rose-700 text-white font-semibold" onClick={() => navigate("/plans")}>

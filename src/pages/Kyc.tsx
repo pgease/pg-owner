@@ -1128,6 +1128,18 @@ export default function Kyc() {
                   </SelectContent>
                 </Select>
               </div>
+              <p className="text-[11px] text-[var(--gray-500)]">
+                Tenant Aadhaar KYC is processed via DigiLocker with resident consent under our{" "}
+                <a
+                  href="https://pgease.com/privacy-policy/owners"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#008080] underline"
+                >
+                  Privacy Policy
+                </a>
+                .
+              </p>
             </div>
 
             <DialogFooter className="gap-2">

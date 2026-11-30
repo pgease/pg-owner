@@ -212,16 +212,28 @@ export default function MobileMenuV2() {
               onClick={() => navigate("/notifications")}
             />
             <ListRow
-              tone="indigo"
-              icon={<FileText className="h-5 w-5" />}
-              title="Terms & Conditions"
-              onClick={() => navigate("/terms-and-conditions")}
-            />
-            <ListRow
               tone="teal"
               icon={<Shield className="h-5 w-5" />}
-              title="Privacy Policy"
-              onClick={() => navigate("/privacy-policy")}
+              title="Privacy Policy (Owners)"
+              onClick={() => window.open("https://pgease.com/privacy-policy/owners", "_blank", "noopener,noreferrer")}
+            />
+            <ListRow
+              tone="indigo"
+              icon={<FileText className="h-5 w-5" />}
+              title="Refund & Cancellation Policy"
+              onClick={() => window.open("https://pgease.com/refund-policy/owners", "_blank", "noopener,noreferrer")}
+            />
+            <ListRow
+              tone="indigo"
+              icon={<FileText className="h-5 w-5" />}
+              title="Contact & Grievance Support"
+              onClick={() => window.open("https://pgease.com/contact", "_blank", "noopener,noreferrer")}
+            />
+            <ListRow
+              tone="rose"
+              icon={<Shield className="h-5 w-5" />}
+              title="Delete Account"
+              onClick={() => window.open("https://pgease.com/delete-account", "_blank", "noopener,noreferrer")}
             />
             {import.meta.env.DEV && (
               <ListRow

@@ -619,6 +619,19 @@ export default function Plans() {
           </p>
         </div>
 
+        <p className="mt-3 text-xs text-[#6B7785]">
+          Fees are non-refundable except duplicate or failed charges. See{" "}
+          <a
+            href="https://pgease.com/refund-policy/owners"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-[#008080] underline"
+          >
+            Refund Policy
+          </a>
+          .
+        </p>
+
         <button
           type="button"
           disabled={createOrderMut.isPending || !activePlan}

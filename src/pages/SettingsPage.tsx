@@ -899,6 +899,28 @@ export default function SettingsPage() {
         </div>
       )}
 
+      {/* Legal & Policies Section */}
+      <div className="rounded-xl border border-border bg-card p-5 space-y-3">
+        <div>
+          <h3 className="text-sm font-semibold text-foreground">Legal &amp; Policies</h3>
+          <p className="text-xs text-muted-foreground">Official PG Ease policies for PG Owners and Managers.</p>
+        </div>
+        <div className="flex flex-wrap gap-3 text-xs font-medium">
+          <a href="https://pgease.com/privacy-policy/owners" target="_blank" rel="noopener noreferrer" className="text-[#008080] hover:underline">
+            Privacy Policy (Owners)
+          </a>
+          <a href="https://pgease.com/refund-policy/owners" target="_blank" rel="noopener noreferrer" className="text-[#008080] hover:underline">
+            Refund &amp; Cancellation Policy
+          </a>
+          <a href="https://pgease.com/delete-account" target="_blank" rel="noopener noreferrer" className="text-[#008080] hover:underline">
+            Delete Account
+          </a>
+          <a href="https://pgease.com/contact" target="_blank" rel="noopener noreferrer" className="text-[#008080] hover:underline">
+            Contact &amp; Grievance Officer
+          </a>
+        </div>
+      </div>
+
       {/* Delete a PG Building Dialog (2-Step with Goodbye & Irreversible Data Warning) */}
       <Dialog
         open={deleteBuildingDialogOpen}

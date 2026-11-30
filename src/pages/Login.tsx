@@ -988,9 +988,25 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
 
                 {/* Consent Note */}
                 <p className="text-[10.5px] text-center text-gray-400 leading-normal">
-                  By continuing, you agree to PG Ease's{" "}
-                  <a href="/terms" className="underline hover:text-gray-700">Terms of Service</a> &{" "}
-                  <a href="/privacy" className="underline hover:text-gray-700">Privacy Policy</a>.
+                  By continuing, you agree to PG Ease&apos;s{" "}
+                  <a
+                    href="https://pgease.com/privacy-policy/owners"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline hover:text-gray-700"
+                  >
+                    Privacy Policy
+                  </a>{" "}
+                  &amp;{" "}
+                  <a
+                    href="https://pgease.com/refund-policy/owners"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline hover:text-gray-700"
+                  >
+                    Refund Policy
+                  </a>
+                  .
                 </p>
 
                 {/* Green Trial Pill - Symmetrically Aligned & Non-Wrapping on Desktop */}
