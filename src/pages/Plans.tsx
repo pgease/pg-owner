@@ -98,13 +98,13 @@ export default function Plans() {
     return rooms.reduce((sum, r) => sum + (r.totalBeds ?? 0), 0);
   }, [roomsQuery.data]);
 
-  // Selected bed capacity for checkout (min 10) — reset whenever switching PGs
-  const [selectedBeds, setSelectedBeds] = useState<number>(() => Math.max(10, detectedBeds || 25));
-  const [bedInput, setBedInput] = useState<string>(() => String(Math.max(10, detectedBeds || 25)));
+  // Selected bed capacity for checkout (min 1) — reset whenever switching PGs
+  const [selectedBeds, setSelectedBeds] = useState<number>(() => Math.max(1, detectedBeds || 25));
+  const [bedInput, setBedInput] = useState<string>(() => String(Math.max(1, detectedBeds || 25)));
   const syncedPgRef = useRef<string | null | undefined>(undefined);
 
   const applyBedCount = (nextBeds: number) => {
-    const clamped = Math.min(1000, Math.max(10, Math.round(nextBeds || 10)));
+    const clamped = Math.min(1000, Math.max(1, Math.round(nextBeds || 1)));
     setSelectedBeds(clamped);
     setBedInput(String(clamped));
   };
@@ -114,7 +114,7 @@ export default function Plans() {
     if (roomsQuery.isFetching) return;
     if (syncedPgRef.current !== selectedPgId) {
       syncedPgRef.current = selectedPgId;
-      applyBedCount(Math.max(10, detectedBeds || 25));
+      applyBedCount(Math.max(1, detectedBeds || 25));
     }
   }, [selectedPgId, roomsQuery.isFetching, detectedBeds]);
 
@@ -575,8 +575,8 @@ export default function Plans() {
               <button
                 type="button"
                 aria-label="Fewer beds"
-                disabled={selectedBeds <= 10}
-                onClick={() => applyBedCount(selectedBeds - 5)}
+                disabled={selectedBeds <= 1}
+                onClick={() => applyBedCount(selectedBeds <= 5 ? selectedBeds - 1 : selectedBeds - 5)}
                 className="h-full w-10 text-[#556270] hover:bg-[#F6F7F8] disabled:opacity-30 cursor-pointer"
               >
                 <Minus className="mx-auto h-4 w-4" />
@@ -586,7 +586,7 @@ export default function Plans() {
                   id="plan-bed-count"
                   type="number"
                   inputMode="numeric"
-                  min={10}
+                  min={1}
                   max={1000}
                   aria-label="Number of beds"
                   value={bedInput}
@@ -595,12 +595,12 @@ export default function Plans() {
                     setBedInput(raw);
                     const parsed = parseInt(raw, 10);
                     if (!Number.isNaN(parsed)) {
-                      setSelectedBeds(Math.min(1000, Math.max(10, parsed)));
+                      setSelectedBeds(Math.min(1000, Math.max(1, parsed)));
                     }
                   }}
                   onBlur={() => {
                     const parsed = parseInt(bedInput, 10);
-                    applyBedCount(Number.isNaN(parsed) ? 10 : parsed);
+                    applyBedCount(Number.isNaN(parsed) ? 1 : parsed);
                   }}
                   className="w-14 bg-transparent text-center text-sm font-bold text-[#18212B] outline-none tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
@@ -628,7 +628,7 @@ export default function Plans() {
             ))}
           </div>
           <p className="mt-1.5 text-xs text-[#6B7785]">
-            Type your exact bed count (min 10, max 1000) or select a preset.
+            Type your exact bed count (min 1, max 1000) or select a preset.
           </p>
           {detectedBeds > 0 && (
             <button
