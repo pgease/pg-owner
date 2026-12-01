@@ -396,7 +396,7 @@ export const RentPayments = () => {
   ]);
 
   const historyQuery = useRentCollectionHistory(
-    activeTab === "history" ? selectedPgId : null,
+    selectedPgId || null,
     historyParams
   );
 
@@ -929,12 +929,11 @@ export const RentPayments = () => {
 
   const todayIso = new Date().toISOString().split("T")[0];
   const collectedToday = useMemo(() => {
-    const items = (historyQuery.data as any)?.items ?? [];
-    return items.reduce((sum: number, item: any) => {
+    return historyRows.reduce((sum: number, item: any) => {
       const dt = String(item.paidAt || item.createdAt || "").split("T")[0];
       return dt === todayIso ? sum + (Number(item.amountPaid) || 0) : sum;
     }, 0);
-  }, [historyQuery.data, todayIso]);
+  }, [historyRows, todayIso]);
 
   return (
     <CanAccessPage permission="account_view_dues">
@@ -947,7 +946,7 @@ export const RentPayments = () => {
         duesCount={counts.pending + counts.overdue + counts.partial}
         onReceiveClick={() => handleOpenRecordPayment()}
         onSendRemindersClick={() => handleMobileRentSubTab("dues")}
-        transactions={(historyQuery.data as any)?.items ?? []}
+        transactions={historyRows}
       />
       <div className={cn("space-y-5 pb-8 max-w-7xl", mobileRentSubTab === "recent" ? "hidden md:block" : "px-3 pt-2 md:px-0 md:pt-0")}>
         {/* Main Header */}

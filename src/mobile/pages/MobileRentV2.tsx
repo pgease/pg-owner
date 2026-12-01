@@ -57,7 +57,7 @@ export function MobileRentHeaderSection({
     status?: string;
     utrNumber?: string;
     receiptNumber?: string;
-    notes?: string;
+    notes?: string | Record<string, any> | null;
     collectedBy?: string;
   }>;
   onOpenLegacySection?: () => void;
@@ -75,20 +75,63 @@ export function MobileRentHeaderSection({
 
   const filteredTx = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return transactions.filter((tx) => {
-      if (methodFilter !== "all") {
-        const m = String(tx.paymentMethod ?? "").toLowerCase();
-        if (methodFilter === "Cash" && !m.includes("cash")) return false;
-        if (methodFilter === "UPI" && !m.includes("upi")) return false;
-        if (methodFilter === "Bank Transfer" && !m.includes("bank")) return false;
-      }
-      if (!q) return true;
-      return (
-        String(tx.tenantName ?? "").toLowerCase().includes(q) ||
-        String(tx.roomNumber ?? "").toLowerCase().includes(q)
-      );
-    });
+    return transactions
+      .filter((tx) => {
+        if (methodFilter !== "all") {
+          const m = String(tx.paymentMethod ?? "").toLowerCase();
+          if (methodFilter === "Cash" && !m.includes("cash")) return false;
+          if (methodFilter === "UPI" && !m.includes("upi")) return false;
+          if (methodFilter === "Bank Transfer" && !m.includes("bank")) return false;
+        }
+        if (!q) return true;
+        return (
+          String(tx.tenantName ?? "").toLowerCase().includes(q) ||
+          String(tx.roomNumber ?? "").toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        const ta = new Date(a.paidAt || a.paymentDate || a.createdAt || 0).getTime();
+        const tb = new Date(b.paidAt || b.paymentDate || b.createdAt || 0).getTime();
+        return tb - ta;
+      });
   }, [transactions, search, methodFilter]);
+
+  const dayGroupedTx = useMemo(() => {
+    const groups: Array<{
+      dateKey: string;
+      label: string;
+      total: number;
+      items: typeof filteredTx;
+    }> = [];
+    const byKey = new Map<string, (typeof groups)[number]>();
+    const today = new Date();
+    const todayKey = today.toISOString().split("T")[0];
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const yesterdayKey = yesterday.toISOString().split("T")[0];
+
+    for (const tx of filteredTx.slice(0, 50)) {
+      const raw = tx.paidAt || tx.paymentDate || tx.createdAt;
+      const d = raw ? new Date(raw) : null;
+      const valid = d && !Number.isNaN(d.getTime());
+      const dateKey = valid ? d.toISOString().split("T")[0] : "unknown";
+      let label = "Other";
+      if (dateKey === todayKey) label = "Today";
+      else if (dateKey === yesterdayKey) label = "Yesterday";
+      else if (valid) {
+        label = d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+      }
+      let grp = byKey.get(dateKey);
+      if (!grp) {
+        grp = { dateKey, label, total: 0, items: [] };
+        byKey.set(dateKey, grp);
+        groups.push(grp);
+      }
+      grp.items.push(tx);
+      grp.total += Number(tx.amountPaid ?? 0) || 0;
+    }
+    return groups;
+  }, [filteredTx]);
 
   const guardOnline = (label: string, fn: () => void) => {
     if (isOffline) {
@@ -205,7 +248,7 @@ export function MobileRentHeaderSection({
                   }
                 />
 
-                {filteredTx.length === 0 ? (
+                {dayGroupedTx.length === 0 ? (
                   <MobileCard>
                     <MascotEmptyState
                       variant="empty"
@@ -215,37 +258,53 @@ export function MobileRentHeaderSection({
                     />
                   </MobileCard>
                 ) : (
-                  <div className="space-y-2.5">
-                    {filteredTx.slice(0, 25).map((tx) => {
-                      const dtRaw = tx.paidAt || tx.paymentDate || tx.createdAt;
-                      const dtStr = dtRaw ? new Date(dtRaw).toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—";
-                      return (
-                        <MobileCard
-                          key={tx.id}
-                          onClick={() => setSelectedTx(tx)}
-                          className="p-3.5 flex items-center justify-between gap-3"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <Avatar name={tx.tenantName || "Resident"} size={40} />
-                            <div className="min-w-0">
-                              <div className="text-[14px] font-semibold text-[var(--ms-ink)] truncate">
-                                {tx.tenantName || "Resident"}
-                              </div>
-                              <div className="text-[12px] text-[var(--ms-ink-3)] mt-0.5 truncate">
-                                {tx.roomNumber ? `Room ${tx.roomNumber} · ` : ""}{dtStr}
-                              </div>
-                            </div>
-                          </div>
-                          <div className="text-right shrink-0">
-                            <MoneyText amount={tx.amountPaid} className="text-[15px] font-semibold text-[var(--ms-success)]" />
-                            <div className="flex items-center justify-end gap-1 mt-1">
-                              <StatusChip label={tx.paymentMethod || "Paid"} tone="info" />
-                              <StatusChip label={tx.status || "Paid"} tone="success" />
-                            </div>
-                          </div>
-                        </MobileCard>
-                      );
-                    })}
+                  <div className="space-y-4">
+                    {dayGroupedTx.map((group) => (
+                      <div key={group.dateKey} className="space-y-2">
+                        <div className="flex items-center justify-between px-1">
+                          <span className="text-[12px] font-bold uppercase tracking-wide text-[var(--ms-ink-2)]">
+                            {group.label} · {group.items.length} {group.items.length === 1 ? "payment" : "payments"}
+                          </span>
+                          <span className="text-[12px] font-bold text-[var(--ms-success)] tabular-nums">
+                            {formatINR(group.total)}
+                          </span>
+                        </div>
+                        <div className="space-y-2">
+                          {group.items.map((tx) => {
+                            const dtRaw = tx.paidAt || tx.paymentDate || tx.createdAt;
+                            const timeStr = dtRaw
+                              ? new Date(dtRaw).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
+                              : "—";
+                            return (
+                              <MobileCard
+                                key={tx.id}
+                                onClick={() => setSelectedTx(tx)}
+                                className="p-3.5 flex items-center justify-between gap-3"
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <Avatar name={tx.tenantName || "Resident"} size={40} />
+                                  <div className="min-w-0">
+                                    <div className="text-[14px] font-semibold text-[var(--ms-ink)] truncate">
+                                      {tx.tenantName || "Resident"}
+                                    </div>
+                                    <div className="text-[12px] text-[var(--ms-ink-3)] mt-0.5 truncate">
+                                      {tx.roomNumber ? `Room ${tx.roomNumber} · ` : ""}{timeStr}
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="text-right shrink-0">
+                                  <MoneyText amount={tx.amountPaid} className="text-[15px] font-semibold text-[var(--ms-success)]" />
+                                  <div className="flex items-center justify-end gap-1 mt-1">
+                                    <StatusChip label={tx.paymentMethod || "Paid"} tone="info" />
+                                    <StatusChip label={tx.status || "Paid"} tone="success" />
+                                  </div>
+                                </div>
+                              </MobileCard>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </section>
@@ -321,7 +380,11 @@ export function MobileRentHeaderSection({
             {selectedTx.notes && (
               <div className="pt-2 border-t border-[var(--ms-divider)]">
                 <div className="text-[11px] text-[var(--ms-ink-3)]">Notes</div>
-                <div className="mt-0.5 text-[var(--ms-ink)]">{selectedTx.notes}</div>
+                <div className="mt-0.5 text-[var(--ms-ink)]">
+                  {typeof selectedTx.notes === "string"
+                    ? selectedTx.notes
+                    : (selectedTx.notes as any)?.notes || JSON.stringify(selectedTx.notes)}
+                </div>
               </div>
             )}
           </div>

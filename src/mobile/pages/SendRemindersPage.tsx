@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Check, CheckCircle2, MessageSquare, Send } from "lucide-react";
+import { Check, CheckCircle2, Send } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useRentCollectionDashboard } from "@/hooks/usePropertyOwnerQueries";
 import { sendWhatsAppRentReminder } from "@/api/propertyOwner";
@@ -25,10 +25,9 @@ export default function SendRemindersPage() {
 
   const [filter, setFilter] = useState<"all" | "overdue" | "pending" | "partial">("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [channel, setChannel] = useState<"whatsapp" | "sms">("whatsapp");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [sending, setSending] = useState(false);
-  const [results, setResults] = useState<{ sent: number; failed: number } | null>(null);
+  const [results, setResults] = useState<{ sent: number; failed: number; lastError?: string } | null>(null);
 
   const duesList = useMemo(() => {
     return unpaidRaw
@@ -65,30 +64,32 @@ export default function SendRemindersPage() {
   };
 
   const handleSend = async () => {
-    if (!selectedIds.length) return;
+    if (!selectedIds.length || !selectedPgId) return;
     setSending(true);
     let sent = 0;
     let failed = 0;
+    let lastError: string | undefined;
     for (const id of selectedIds) {
       const item = duesList.find((d) => d.id === id);
       if (!item?.roomTenantId) {
         failed++;
+        lastError = "Missing tenant stay reference";
         continue;
       }
       try {
-        await sendWhatsAppRentReminder(item.roomTenantId, {
-          channel,
-        } as any);
+        await sendWhatsAppRentReminder(selectedPgId, item.roomTenantId);
         sent++;
-      } catch {
+      } catch (err: any) {
         failed++;
+        lastError = err?.message || "Failed to send WhatsApp reminder";
       }
     }
     setSending(false);
-    setResults({ sent, failed });
+    setResults({ sent, failed, lastError });
     toast({
       title: `Reminders sent: ${sent}`,
-      description: failed > 0 ? `${failed} failed — you can retry.` : "All selected residents notified.",
+      description: failed > 0 ? `${failed} failed${lastError ? ` (${lastError})` : " — you can retry."}` : "All selected residents notified on WhatsApp.",
+      variant: failed > 0 && sent === 0 ? "destructive" : "default",
     });
   };
 
@@ -107,25 +108,20 @@ export default function SendRemindersPage() {
         onChange={(v) => setFilter(v as typeof filter)}
       />
 
-      {/* Channel selector */}
+      {/* WhatsApp Preview & Sticky Send Bar */}
       <MobileCard className="p-3.5 space-y-2.5">
-        <div className="text-[12px] font-semibold text-[var(--ms-ink-2)]">Delivery Channel</div>
-        <div className="grid grid-cols-2 gap-2">
-          {(["whatsapp", "sms"] as const).map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setChannel(c)}
-              className={
-                channel === c
-                  ? "h-10 rounded-xl bg-[var(--ms-brand-600)] text-white text-[13px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-                  : "h-10 rounded-xl bg-[var(--ms-page)] border border-[var(--ms-border)] text-[var(--ms-ink-2)] text-[13px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
-              }
-            >
-              <MessageSquare className="h-4 w-4" />
-              <span>{c === "whatsapp" ? "WhatsApp" : "SMS"}</span>
-            </button>
-          ))}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-[var(--ms-ink)]">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-[#25D366]">
+              <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5" aria-hidden="true">
+                <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969s-4.453-10-9.969-10zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.016-1.297-4.984-4.344-5.141-4.547-.141-.203-1.219-1.625-1.219-3.094 0-1.469.766-2.188 1.047-2.484.281-.297.609-.375.813-.375.203 0 .406 0 .578.016.188.016.438-.078.688.531.25.609.859 2.094.938 2.25.078.156.125.328.016.531-.094.203-.141.328-.297.5-.156.172-.313.391-.453.516-.156.141-.313.297-.141.594.172.297.781 1.281 1.672 2.078 1.156 1.031 2.125 1.359 2.422 1.5.297.141.469.125.641-.078.172-.203.734-.859.938-1.156.203-.297.406-.25.672-.141.281.094 1.75.828 2.047.984.297.156.5.219.578.344.078.125.078.734-.172 1.438z" />
+              </svg>
+            </span>
+            <span>WhatsApp Reminder</span>
+          </div>
+          <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+            WhatsApp Only
+          </span>
         </div>
         {sample && (
           <div className="rounded-xl bg-[var(--ms-page)] p-3 text-[12px] text-[var(--ms-ink-2)] leading-relaxed">
@@ -209,18 +205,21 @@ export default function SendRemindersPage() {
       )}
 
       {filtered.length > 0 && (
-        <div
-          className="fixed inset-x-0 bottom-0 z-30 bg-[var(--ms-card)] border-t border-[var(--ms-border)] p-4"
-          style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom, 0px))" }}
-        >
+        <div className="sticky top-2 z-20">
           <PrimaryButton
             type="button"
             disabled={selectedIds.length === 0 || sending}
             onClick={() => setConfirmOpen(true)}
-            className="w-full"
+            className="w-full shadow-md"
           >
             <Send className="h-4 w-4" />
-            <span>{sending ? "Sending..." : `Send to ${selectedIds.length} tenant${selectedIds.length === 1 ? "" : "s"}`}</span>
+            <span>
+              {sending
+                ? "Sending via WhatsApp..."
+                : selectedIds.length === 0
+                  ? "Select tenant(s) below to send"
+                  : `Send WhatsApp to ${selectedIds.length} tenant${selectedIds.length === 1 ? "" : "s"}`}
+            </span>
           </PrimaryButton>
         </div>
       )}
@@ -228,8 +227,8 @@ export default function SendRemindersPage() {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Send Rent Reminders?"
-        description={`Send ${channel.toUpperCase()} reminder to ${selectedIds.length} selected resident(s)?`}
+        title="Send WhatsApp Reminders?"
+        description={`Send WhatsApp rent reminder to ${selectedIds.length} selected resident(s)?`}
         confirmLabel="Send"
         onConfirm={() => void handleSend()}
       />
