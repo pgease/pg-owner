@@ -18,7 +18,7 @@ const COPY = {
   en: {
     welcomeTitle: "Welcome to PG Ease Manager",
     welcomeSubtitle: "Enter your mobile number to sign in or register",
-    positioning: "India's first & only dedicated PG & Hostel Management Software",
+    positioning: "Dedicatedly made for Indian PG / Hostel Owners — not for rentals or hotels",
     mobileNumber: "Mobile Number",
     phonePlaceholder: "10-digit number",
     receiveVia: "Receive OTP via:",

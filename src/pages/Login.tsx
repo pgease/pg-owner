@@ -138,10 +138,10 @@ function WhatsAppIcon({ size = 16, className = "" }: { size?: number; className?
 /* ---------- i18n Dictionary ---------- */
 const TEXTS = {
   en: {
-    trustedPill: "Made only for PGs & Hostels · Not for rentals or hotels",
-    headlineLead: "India's first & only dedicated",
-    headlineHighlight: "PG & Hostel Management Software",
-    subHeadline: "Generic rental apps were never built for PGs. PG Ease is built dedicatedly for PG & hostel owners — beds, sharing rooms, monthly rent and tenants, the way your PG actually runs.",
+    trustedPill: "Dedicatedly made for Indian PGs / Hostel Owners",
+    headlineLead: "Built exclusively for",
+    headlineHighlight: "Indian PG & Hostel Owners",
+    subHeadline: "Not for rentals, apartments, hotels or guest houses — PG Ease is dedicatedly made for Indian PGs & Hostels to manage beds, rent, Aadhaar KYC, and tenants effortlessly.",
     bullet1: "Rent collection with automatic reminders & instant receipts",
     bullet2: "Tenant onboarding, Aadhaar KYC & digital rent agreements",
     bullet3: "Rooms, beds & occupancy — always up to date",

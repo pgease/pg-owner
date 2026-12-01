@@ -283,31 +283,38 @@ export default function Kyc() {
     (p: any) => p.id !== aadharPackFromApi?.id && p.id !== agreementPackFromApi?.id
   );
 
+  const [activeBuyingId, setActiveBuyingId] = useState<string | null>(null);
+
   const handleBuyPlan = async (plan: (typeof standardPlans)[0]) => {
     const qty = getPackQty(plan.id);
-    if (plan.apiPackId) {
-      await handleTopupCheckout(plan.apiPackId, qty);
-      return;
-    }
-    if (creditPacks.length > 0) {
-      const matchingPack =
-        creditPacks.find((p: any) => Number(p.price) === plan.price) ||
-        creditPacks.find((p: any) =>
-          plan.price === 49
-            ? p.name?.toLowerCase().includes("aadhar") && !p.name?.toLowerCase().includes("agreement")
-            : p.name?.toLowerCase().includes("agreement")
-        );
-      if (matchingPack) {
-        await handleTopupCheckout(matchingPack.id, qty);
+    setActiveBuyingId(plan.id);
+    try {
+      if (plan.apiPackId) {
+        await handleTopupCheckout(plan.apiPackId, qty);
         return;
       }
-      await handleTopupCheckout(creditPacks[0].id, qty);
-      return;
+      if (creditPacks.length > 0) {
+        const matchingPack =
+          creditPacks.find((p: any) => Number(p.price) === plan.price) ||
+          creditPacks.find((p: any) =>
+            plan.price === 49
+              ? p.name?.toLowerCase().includes("aadhar") && !p.name?.toLowerCase().includes("agreement")
+              : p.name?.toLowerCase().includes("agreement")
+          );
+        if (matchingPack) {
+          await handleTopupCheckout(matchingPack.id, qty);
+          return;
+        }
+        await handleTopupCheckout(creditPacks[0].id, qty);
+        return;
+      }
+      toast({
+        title: "Plan is being configured",
+        description: "Standard KYC plans are being configured in the Admin Panel. Please initialize them or contact support.",
+      });
+    } finally {
+      setActiveBuyingId(null);
     }
-    toast({
-      title: "Plan is being configured",
-      description: "Standard KYC plans are being configured in the Admin Panel. Please initialize them or contact support.",
-    });
   };
 
   // Top-up Checkout (Easebuzz)
@@ -1104,14 +1111,14 @@ export default function Kyc() {
                       <Button
                         variant={plan.buttonVariant === "outline" ? "outline" : "default"}
                         onClick={() => handleBuyPlan(plan)}
-                        disabled={topupOrderMut.isPending}
+                        disabled={topupOrderMut.isPending || activeBuyingId !== null}
                         className={
                           plan.buttonVariant === "outline"
                             ? "border-2 border-[#008080] text-[#008080] hover:bg-[#008080]/10 font-semibold px-4 h-9 rounded-lg text-sm cursor-pointer"
                             : "bg-[#008080] hover:bg-[#006B6B] text-white font-semibold px-4 h-9 rounded-lg text-sm cursor-pointer"
                         }
                       >
-                        {topupOrderMut.isPending
+                        {activeBuyingId === plan.id
                           ? "Processing..."
                           : `Buy ${qty > 1 ? `${qty} × ` : ""}(₹${totalPrice})`}
                       </Button>
@@ -1168,11 +1175,18 @@ export default function Kyc() {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => handleTopupCheckout(pack.id, qty)}
-                            disabled={topupOrderMut.isPending}
+                            onClick={async () => {
+                              setActiveBuyingId(pack.id);
+                              try {
+                                await handleTopupCheckout(pack.id, qty);
+                              } finally {
+                                setActiveBuyingId(null);
+                              }
+                            }}
+                            disabled={topupOrderMut.isPending || activeBuyingId !== null}
                             className="h-7 text-xs font-semibold text-[#008080] border-[#008080]/40 hover:bg-[#008080]/10 cursor-pointer"
                           >
-                            Buy ₹{totalPrice}
+                            {activeBuyingId === pack.id ? "Processing..." : `Buy ₹${totalPrice}`}
                           </Button>
                         </div>
                       </div>
