@@ -169,6 +169,19 @@ export default function Plans() {
   const [lastInvoice, setLastInvoice] = useState<{ invoiceNumber?: string; invoiceUrl?: string | null } | null>(null);
   const verifyPaymentMut = useVerifyPlanPaymentMutation();
 
+  useEffect(() => {
+    if (!selectedPgId) {
+      setLastInvoice(null);
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(`pgease:lastSubInvoice:${selectedPgId}`);
+      setLastInvoice(raw ? JSON.parse(raw) : null);
+    } catch {
+      setLastInvoice(null);
+    }
+  }, [selectedPgId]);
+
   // Dynamic pricing calculation from active plan in API
   const getPlanMonthlyRate = (plan: any) => {
     if (!plan) return 49;
@@ -305,7 +318,11 @@ export default function Plans() {
                 numberOfBeds: selectedBeds,
               });
               if (verified?.invoiceNumber || verified?.invoiceUrl) {
-                setLastInvoice({ invoiceNumber: verified.invoiceNumber, invoiceUrl: verified.invoiceUrl });
+                const inv = { invoiceNumber: verified.invoiceNumber, invoiceUrl: verified.invoiceUrl };
+                setLastInvoice(inv);
+                try {
+                  localStorage.setItem(`pgease:lastSubInvoice:${targetPropertyId}`, JSON.stringify(inv));
+                } catch {}
               }
               toast({
                 title: "Subscription Activated! 👑",

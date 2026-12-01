@@ -167,6 +167,18 @@ export default function Kyc() {
   const verifyPaymentMut = useVerifyCreditPaymentMutation();
   const [topupOpen, setTopupOpen] = useState(false);
   const [selectedPackId, setSelectedPackId] = useState<string>("");
+  const [lastKycInvoice, setLastKycInvoice] = useState<{
+    invoiceNumber?: string;
+    invoiceUrl?: string | null;
+    itemName?: string;
+  } | null>(() => {
+    try {
+      const raw = localStorage.getItem("pgease:lastKycInvoice");
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
 
   // Request KYC Modal
   const [requestKycOpen, setRequestKycOpen] = useState(false);
@@ -361,10 +373,21 @@ export default function Kyc() {
                 status: response_data.status,
                 easebuzz_response: response_data,
               });
+              if (verified?.invoiceNumber || verified?.invoiceUrl) {
+                const inv = {
+                  invoiceNumber: verified.invoiceNumber,
+                  invoiceUrl: verified.invoiceUrl,
+                  itemName: verified?.pack?.name || "KYC / Agreement Credits",
+                };
+                setLastKycInvoice(inv);
+                try {
+                  localStorage.setItem("pgease:lastKycInvoice", JSON.stringify(inv));
+                } catch {}
+              }
               toast({
                 title: "Credits Recharged! ⚡",
                 description: verified?.creditsAdded
-                  ? `Added ${verified.creditsAdded} verification credits to your wallet.`
+                  ? `Added ${verified.creditsAdded} verification credits to your wallet.${verified?.invoiceNumber ? ` Invoice ${verified.invoiceNumber} generated.` : ""}`
                   : "Your verification credits have been updated.",
               });
               setTopupOpen(false);
@@ -913,16 +936,38 @@ export default function Kyc() {
 
                       <Button
                         onClick={() => handleBuyPlan(plan)}
-                        disabled={topupOrderMut.isPending}
+                        disabled={topupOrderMut.isPending || activeBuyingId !== null}
                         className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold px-5 sm:px-6 py-2 h-9 rounded-lg text-sm shadow-xs transition-colors"
                       >
-                        {topupOrderMut.isPending ? "Processing..." : plan.actionLabel}
+                        {activeBuyingId === plan.id ? "Processing..." : plan.actionLabel}
                       </Button>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
+
+            {lastKycInvoice?.invoiceUrl && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs">
+                <div className="flex items-center gap-2 text-emerald-900 font-medium">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <span>
+                    Latest GST Tax Invoice ready
+                    {lastKycInvoice.invoiceNumber ? ` (${lastKycInvoice.invoiceNumber})` : ""}
+                    {lastKycInvoice.itemName ? ` · ${lastKycInvoice.itemName}` : ""}
+                  </span>
+                </div>
+                <a
+                  href={lastKycInvoice.invoiceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#008080] px-3 py-1.5 font-semibold text-white hover:bg-[#006666]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download GST Invoice
+                </a>
+              </div>
+            )}
 
             {/* Recent Transactions / Passbook Table */}
             <div className="bg-white rounded-[16px] md:rounded-md border border-[var(--gray-200)] p-5 space-y-4">
@@ -987,7 +1032,23 @@ export default function Kyc() {
                                 };
                                 const label = labels[kind] || (kind ? kind.replace(/_/g, " ") : "");
                                 const shortId = tx.referenceId ? String(tx.referenceId).slice(0, 8) : "";
-                                return [label, shortId].filter(Boolean).join(" · ") || "—";
+                                const invUrl = (tx as any).invoiceUrl;
+                                return (
+                                  <div className="flex items-center gap-2">
+                                    <span>{[label, shortId].filter(Boolean).join(" · ") || "—"}</span>
+                                    {invUrl && (
+                                      <a
+                                        href={invUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#008080] hover:underline"
+                                      >
+                                        <Download className="h-3 w-3" />
+                                        {(tx as any).invoiceNumber || "Invoice"}
+                                      </a>
+                                    )}
+                                  </div>
+                                );
                               })()}
                             </TableCell>
                             <TableCell className="py-2.5 px-3 text-right whitespace-nowrap tabular-nums">
