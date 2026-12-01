@@ -142,6 +142,19 @@ function waLink(phone: string): string | null {
   return `https://wa.me/${n}`;
 }
 
+function WhatsAppIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969s-4.453-10-9.969-10zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.016-1.297-4.984-4.344-5.141-4.547-.141-.203-1.219-1.625-1.219-3.094 0-1.469.766-2.188 1.047-2.484.281-.297.609-.375.813-.375.203 0 .406 0 .578.016.188.016.438-.078.688.531.25.609.859 2.094.938 2.25.078.156.125.328.016.531-.094.203-.141.328-.297.5-.156.172-.313.391-.453.516-.156.141-.313.297-.141.594.172.297.781 1.281 1.672 2.078 1.156 1.031 2.125 1.359 2.422 1.5.297.141.469.125.641-.078.172-.203.734-.859.938-1.156.203-.297.406-.25.672-.141.281.094 1.75.828 2.047.984.297.156.5.219.578.344.078.125.078.734-.172 1.438z" />
+    </svg>
+  );
+}
+
 export function parseFlexibleDate(dateVal?: string | Date | null): Date | null {
   if (!dateVal) return null;
   if (dateVal instanceof Date) return isNaN(dateVal.getTime()) ? null : dateVal;
@@ -960,9 +973,18 @@ function TenantDetailContent() {
   useEffect(() => {
     if (tenant) {
       const rt = (tenant as any).roomTenant || (tenant as any).currentStay || {};
+      const tObj = (tenant as any).tenant || {};
+      const pd = (tenant as any).personalDetails || tObj.personalDetails || {};
+      const gd = (tenant as any).guardianDetails || tObj.guardianDetails || {};
+      const gstd = (tenant as any).gstDetails || tObj.gstDetails || {};
+      const bd = (tenant as any).bankDetails || tObj.bankDetails || {};
+      const emergencyFromPd = [pd.emergencyContactName, pd.emergencyContactPhone, pd.emergencyContactRelation]
+        .filter(Boolean)
+        .join(" · ");
+
       setForm({
         // Renting Details
-        name: tenant.name ?? "",
+        name: tenant.name ?? tObj.name ?? "",
         monthlyRent: String(tenantMonthlyRentValue(tenant) ?? ""),
         securityDeposit: String(tenantSecurityDepositValue(tenant) ?? ""),
         rentDueDate: String(tenant.rentDueDate ?? rt.rentDueDate ?? (tenant as any).rentDueDate ?? "1"),
@@ -981,6 +1003,7 @@ function TenantDetailContent() {
         expectedMoveOutDate: safeDateInputString(
           tenant.expectedMoveOutDate ||
           rt.vacateOn ||
+          rt.endDate ||
           (tenant as any).notice?.vacateOn
         ),
         billingStartDate: safeDateInputString(
@@ -1004,80 +1027,80 @@ function TenantDetailContent() {
         gstPercentage: String(rt.gstPercentage ?? (tenant as any).gstPercentage ?? "18"),
 
         // Personal Details
-        email: tenant.email ?? "",
-        mobileNumber: tenant.mobileNumber ?? tenant.phone ?? "",
-        alternatePhone: (tenant as any).alternatePhone ?? (tenant as any).alternateNumber ?? "",
+        email: tenant.email ?? tObj.email ?? "",
+        mobileNumber: tenant.mobileNumber ?? tenant.phone ?? tObj.phone ?? "",
+        alternatePhone: (tenant as any).alternatePhone ?? (tenant as any).alternateNumber ?? pd.alternatePhone ?? tObj.alternatePhone ?? "",
         dob: safeDateInputString(
-          (tenant as any).personalDetails?.dob ||
-          (tenant as any).tenant?.personalDetails?.dob ||
+          pd.dob ||
           (tenant as any).dob ||
-          (tenant as any).tenant?.dob ||
+          tObj.dob ||
           (tenant as any).dateOfBirth ||
-          (tenant as any).tenant?.dateOfBirth ||
+          tObj.dateOfBirth ||
           (tenant as any).kycInfo?.dob ||
+          tObj.kycInfo?.dob ||
           (tenant as any).kyc?.dob
         ),
-        gender: (tenant as any).gender ?? (tenant as any).personalDetails?.gender ?? (tenant as any).tenant?.gender ?? "",
-        tenantType: (tenant as any).tenantType ?? (tenant as any).personalDetails?.tenantType ?? (tenant as any).tenant?.tenantType ?? "Student",
-        bloodGroup: (tenant as any).bloodGroup ?? (tenant as any).personalDetails?.bloodGroup ?? (tenant as any).tenant?.bloodGroup ?? "",
+        gender: (tenant as any).gender ?? pd.gender ?? tObj.gender ?? "",
+        tenantType: (tenant as any).tenantType ?? pd.tenantType ?? tObj.tenantType ?? "Student",
+        bloodGroup: (tenant as any).bloodGroup ?? pd.bloodGroup ?? tObj.bloodGroup ?? "",
         permanentAddress: safeAddressString(
-          (tenant as any).personalDetails?.permanentAddress ||
-          (tenant as any).tenant?.personalDetails?.permanentAddress ||
+          pd.permanentAddress ||
+          pd.permAddress ||
           (tenant as any).permanentAddress ||
-          (tenant as any).tenant?.permanentAddress ||
+          tObj.permanentAddress ||
           (tenant as any).address ||
-          (tenant as any).tenant?.address ||
-          (tenant as any).personalDetails?.address
+          tObj.address ||
+          pd.address
         ),
-        currentAddress: safeAddressString((tenant as any).currentAddress),
-        permHouseNumber: (tenant as any).permHouseNumber ?? (tenant as any).personalDetails?.permHouseNumber ?? "",
-        permStreet: (tenant as any).permStreet ?? (tenant as any).personalDetails?.permStreet ?? "",
-        permLocality: (tenant as any).permLocality ?? (tenant as any).personalDetails?.permLocality ?? "",
-        permCity: (tenant as any).permCity ?? (tenant as any).personalDetails?.permCity ?? "",
-        permDistrict: (tenant as any).permDistrict ?? (tenant as any).personalDetails?.permDistrict ?? "",
-        permState: (tenant as any).permState ?? (tenant as any).personalDetails?.permState ?? "",
-        permCountry: (tenant as any).permCountry ?? (tenant as any).personalDetails?.permCountry ?? "India",
-        permPincode: (tenant as any).permPincode ?? (tenant as any).personalDetails?.permPincode ?? "",
-        currHouseNumber: (tenant as any).currHouseNumber ?? (tenant as any).personalDetails?.currHouseNumber ?? "",
-        currStreet: (tenant as any).currStreet ?? (tenant as any).personalDetails?.currStreet ?? "",
-        currLocality: (tenant as any).currLocality ?? (tenant as any).personalDetails?.currLocality ?? "",
-        currCity: (tenant as any).currCity ?? (tenant as any).personalDetails?.currCity ?? "",
-        currDistrict: (tenant as any).currDistrict ?? (tenant as any).personalDetails?.currDistrict ?? "",
-        currState: (tenant as any).currState ?? (tenant as any).personalDetails?.currState ?? "",
-        currCountry: (tenant as any).currCountry ?? (tenant as any).personalDetails?.currCountry ?? "India",
-        currPincode: (tenant as any).currPincode ?? (tenant as any).personalDetails?.currPincode ?? "",
-        nationality: (tenant as any).nationality ?? "Indian",
-        govtIdNumber: (tenant as any).govtIdNumber ?? (tenant as any).govtId ?? (tenant as any).aadhaarNumber ?? "",
-        foodPreference: (tenant as any).foodPreference ?? (tenant as any).foodPreferences ?? "",
-        remarks: (tenant as any).remarks ?? "",
-        emergencyContact: safeContactString(tenant.emergencyContact),
-        workAddress: tenant.workAddress ?? "",
+        currentAddress: safeAddressString((tenant as any).currentAddress || pd.currentAddress || pd.currAddress || tObj.currentAddress),
+        permHouseNumber: (tenant as any).permHouseNumber ?? pd.permHouseNumber ?? "",
+        permStreet: (tenant as any).permStreet ?? pd.permStreet ?? "",
+        permLocality: (tenant as any).permLocality ?? pd.permLocality ?? "",
+        permCity: (tenant as any).permCity ?? pd.permCity ?? pd.city ?? "",
+        permDistrict: (tenant as any).permDistrict ?? pd.permDistrict ?? "",
+        permState: (tenant as any).permState ?? pd.permState ?? pd.state ?? "",
+        permCountry: (tenant as any).permCountry ?? pd.permCountry ?? pd.country ?? "India",
+        permPincode: (tenant as any).permPincode ?? pd.permPincode ?? pd.zipCode ?? "",
+        currHouseNumber: (tenant as any).currHouseNumber ?? pd.currHouseNumber ?? "",
+        currStreet: (tenant as any).currStreet ?? pd.currStreet ?? "",
+        currLocality: (tenant as any).currLocality ?? pd.currLocality ?? "",
+        currCity: (tenant as any).currCity ?? pd.currCity ?? "",
+        currDistrict: (tenant as any).currDistrict ?? pd.currDistrict ?? "",
+        currState: (tenant as any).currState ?? pd.currState ?? "",
+        currCountry: (tenant as any).currCountry ?? pd.currCountry ?? "India",
+        currPincode: (tenant as any).currPincode ?? pd.currPincode ?? "",
+        nationality: (tenant as any).nationality ?? pd.nationality ?? tObj.nationality ?? "Indian",
+        govtIdNumber: (tenant as any).govtIdNumber ?? pd.govtIdNumber ?? (tenant as any).govtId ?? (tenant as any).aadhaarNumber ?? tObj.govtIdNumber ?? "",
+        foodPreference: (tenant as any).foodPreference ?? (tenant as any).foodPreferences ?? pd.foodPreferences ?? tObj.foodPreferences ?? "",
+        remarks: (tenant as any).remarks ?? pd.remarks ?? tObj.remarks ?? "",
+        emergencyContact: safeContactString(tenant.emergencyContact) || emergencyFromPd,
+        workAddress: tenant.workAddress ?? pd.officeOrCollegeName ?? tObj.workAddress ?? "",
 
         // GST Details
-        gstNumber: (tenant as any).gstNumber ?? (tenant as any).gstin ?? "",
-        panNumber: (tenant as any).panNumber ?? "",
-        companyName: (tenant as any).companyName ?? "",
-        companyAddress: (tenant as any).companyAddress ?? "",
-        businessOwnerName: (tenant as any).businessOwnerName ?? "",
+        gstNumber: (tenant as any).gstNumber ?? (tenant as any).gstin ?? gstd.gstNumber ?? tObj.gstNumber ?? "",
+        panNumber: (tenant as any).panNumber ?? gstd.panNumber ?? tObj.panNumber ?? "",
+        companyName: (tenant as any).companyName ?? gstd.companyName ?? tObj.companyName ?? "",
+        companyAddress: (tenant as any).companyAddress ?? gstd.companyAddress ?? tObj.companyAddress ?? "",
+        businessOwnerName: (tenant as any).businessOwnerName ?? gstd.businessOwnerName ?? tObj.businessOwnerName ?? "",
 
         // Guardian Details
-        fatherName: (tenant as any).fatherName ?? "",
-        fatherPhone: (tenant as any).fatherPhone ?? (tenant as any).fatherContact ?? "",
-        fatherOccupation: (tenant as any).fatherOccupation ?? "",
-        motherName: (tenant as any).motherName ?? "",
-        motherPhone: (tenant as any).motherPhone ?? (tenant as any).motherContact ?? "",
-        motherOccupation: (tenant as any).motherOccupation ?? "",
-        guardianName: (tenant as any).guardianName ?? "",
-        guardianPhone: (tenant as any).guardianPhone ?? (tenant as any).guardianContact ?? "",
-        guardianAddress: (tenant as any).guardianAddress ?? (tenant as any).localGuardianAddress ?? "",
+        fatherName: (tenant as any).fatherName ?? gd.fatherName ?? tObj.fatherName ?? "",
+        fatherPhone: (tenant as any).fatherPhone ?? (tenant as any).fatherContact ?? gd.fatherPhone ?? tObj.fatherPhone ?? "",
+        fatherOccupation: (tenant as any).fatherOccupation ?? gd.fatherOccupation ?? tObj.fatherOccupation ?? "",
+        motherName: (tenant as any).motherName ?? gd.motherName ?? tObj.motherName ?? "",
+        motherPhone: (tenant as any).motherPhone ?? (tenant as any).motherContact ?? gd.motherPhone ?? tObj.motherPhone ?? "",
+        motherOccupation: (tenant as any).motherOccupation ?? gd.motherOccupation ?? tObj.motherOccupation ?? "",
+        guardianName: (tenant as any).guardianName ?? gd.localGuardianName ?? gd.guardianName ?? tObj.guardianName ?? "",
+        guardianPhone: (tenant as any).guardianPhone ?? (tenant as any).guardianContact ?? gd.localGuardianPhone ?? gd.guardianPhone ?? tObj.guardianPhone ?? "",
+        guardianAddress: (tenant as any).guardianAddress ?? (tenant as any).localGuardianAddress ?? gd.localGuardianAddress ?? gd.guardianAddress ?? tObj.localGuardianAddress ?? "",
 
         // Bank Details
-        bankAccountId: (tenant as any).bankAccountId ?? (tenant as any).bankDetails?.bankAccountId ?? "",
-        bankName: (tenant as any).bankName ?? (tenant as any).bankDetails?.bankName ?? (tenant as any).bank?.bankName ?? "",
-        accountHolderName: (tenant as any).accountHolderName ?? (tenant as any).bankAccountHolderName ?? tenant.name ?? "",
-        accountNumber: (tenant as any).accountNumber ?? (tenant as any).bankAccountNumber ?? "",
-        ifscCode: (tenant as any).ifscCode ?? (tenant as any).bankIfscCode ?? "",
-        upiId: (tenant as any).upiId ?? (tenant as any).bankUpiId ?? "",
+        bankAccountId: (tenant as any).bankAccountId ?? bd.bankAccountId ?? tObj.bankAccountId ?? "",
+        bankName: (tenant as any).bankName ?? bd.bankName ?? (tenant as any).bank?.bankName ?? tObj.bankName ?? "",
+        accountHolderName: (tenant as any).accountHolderName ?? (tenant as any).bankAccountHolderName ?? bd.bankAccountHolderName ?? bd.accountHolderName ?? tObj.bankAccountHolderName ?? "",
+        accountNumber: (tenant as any).accountNumber ?? (tenant as any).bankAccountNumber ?? bd.bankAccountNumber ?? bd.accountNumber ?? tObj.bankAccountNumber ?? "",
+        ifscCode: (tenant as any).ifscCode ?? (tenant as any).bankIfscCode ?? bd.bankIfscCode ?? bd.ifscCode ?? tObj.bankIfscCode ?? "",
+        upiId: (tenant as any).upiId ?? (tenant as any).bankUpiId ?? bd.bankUpiId ?? bd.upiId ?? tObj.bankUpiId ?? "",
       });
       if (tenant.monthlyRent) {
         setAgreementForm((prev) => ({
@@ -1136,6 +1159,10 @@ function TenantDetailContent() {
     propertyList.find((p) => p.id === currentPropertyId)?.name ||
     "—";
   const photo = tenantPhotoUrl(tenant);
+
+  useEffect(() => {
+    setPhotoError(false);
+  }, [photo]);
 
   const handleOwnerPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -2066,7 +2093,7 @@ function TenantDetailContent() {
                         {waLink(tenant.phone) && (
                           <DropdownMenuItem asChild>
                             <a href={waLink(tenant.phone)!} target="_blank" rel="noreferrer" className="cursor-pointer gap-2">
-                              <MessageCircle className="h-4 w-4 text-emerald-600" /> WhatsApp
+                              <WhatsAppIcon className="h-4 w-4 text-[#25D366]" /> WhatsApp
                             </a>
                           </DropdownMenuItem>
                         )}
@@ -2153,7 +2180,6 @@ function TenantDetailContent() {
                     src={photo}
                     alt={name}
                     className="h-full w-full object-cover"
-                    crossOrigin="anonymous"
                     onError={() => setPhotoError(true)}
                   />
                 ) : (
@@ -2230,8 +2256,8 @@ function TenantDetailContent() {
                 </Button>
               ) : null}
               {waLink(phone) ? (
-                <Button asChild variant="outline" className="flex-1 min-w-[110px] h-11 rounded-full">
-                  <a href={waLink(phone)!} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4 mr-1.5" /> WhatsApp</a>
+                <Button asChild variant="outline" className="flex-1 min-w-[110px] h-11 rounded-full border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300">
+                  <a href={waLink(phone)!} target="_blank" rel="noreferrer"><WhatsAppIcon className="h-4 w-4 mr-1.5 text-[#25D366]" /> WhatsApp</a>
                 </Button>
               ) : null}
               <Button variant="outline" className="h-11 rounded-full px-4" onClick={() => setAddDuesDrawerOpen(true)}>
@@ -2336,22 +2362,21 @@ function TenantDetailContent() {
             <TabsTrigger value="agreement" className="shrink-0 min-h-10 rounded-sm px-4 data-[state=active]:bg-white data-[state=active]:text-[var(--brand-700)] data-[state=active]:shadow-sm font-medium">Agreement</TabsTrigger>
           </TabsList>
 
-          {/* Mobile vertical section selector (C7: replaces hidden horizontal scroll tabs) */}
-          <TabsList className="md:hidden grid grid-cols-1 h-auto w-full gap-1.5 bg-transparent p-0 mb-3">
+          {/* Mobile compact pill tabs so content opens immediately below */}
+          <TabsList className="md:hidden flex flex-wrap items-center justify-start gap-2 h-auto w-full bg-transparent p-0 mb-4">
             {[
-              { value: "overview", label: "Joining Form & Rent Cycle" },
+              { value: "overview", label: "Joining Form" },
               { value: "passbook", label: "Passbook & Payments" },
-              { value: "electricity", label: "Electricity & Meter" },
-              { value: "notice", label: "Notice Period & Move-out" },
-              { value: "agreement", label: "Rental Agreement & KYC" },
+              { value: "electricity", label: "Electricity" },
+              { value: "notice", label: "Notice & Move-out" },
+              { value: "agreement", label: "Agreement & KYC" },
             ].map((sec) => (
               <TabsTrigger
                 key={sec.value}
                 value={sec.value}
-                className="w-full justify-between px-4 py-3 min-h-[48px] rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-card)] text-[14px] font-medium text-[var(--ms-ink)] data-[state=active]:border-[var(--ms-brand-600)] data-[state=active]:bg-[var(--ms-brand-50)] data-[state=active]:text-[var(--ms-brand-text)] data-[state=active]:font-semibold"
+                className="inline-flex items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 transition-all data-[state=active]:border-[#008080] data-[state=active]:bg-[#008080] data-[state=active]:text-white data-[state=active]:font-semibold data-[state=active]:shadow-sm"
               >
-                <span>{sec.label}</span>
-                <span className="text-[12px] opacity-70">View →</span>
+                {sec.label}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -2407,7 +2432,7 @@ function TenantDetailContent() {
                           target="_blank"
                           rel="noreferrer"
                         >
-                          <MessageCircle className="h-3.5 w-3.5" /> Send rent due reminder
+                          <WhatsAppIcon className="h-3.5 w-3.5" /> Send rent due reminder
                         </a>
                       </Button>
                     )}
@@ -2607,7 +2632,7 @@ function TenantDetailContent() {
                     </div>
                   </summary>
 
-                  <div className={cn("p-4 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 bg-card", !editing && !showAllRenting && "max-h-72 overflow-hidden")}>
+                  <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 bg-card">
                     {/* PG Hierarchy Fields */}
                     {editing ? (
                       <EditField label="PG Name">
@@ -3048,15 +3073,6 @@ function TenantDetailContent() {
                       value={formatDateText(tenant.createdAt)}
                     />
                   </div>
-                  {!editing && (
-                    <button
-                      type="button"
-                      className="w-full border-t px-4 py-2.5 text-left text-xs font-semibold text-[#008080]"
-                      onClick={() => setShowAllRenting((open) => !open)}
-                    >
-                      {showAllRenting ? "Show less" : "Show all renting details"}
-                    </button>
-                  )}
                 </details>
 
                 {/* SECTION 2: TENANT PERSONAL DETAILS */}
@@ -3448,6 +3464,19 @@ function TenantDetailContent() {
                       )}
 
                       {editing ? (
+                        <EditField label="Mother Occupation">
+                          <Input
+                            value={form.motherOccupation}
+                            onChange={(e) => setForm({ ...form, motherOccupation: e.target.value })}
+                            className="h-9 text-xs"
+                            placeholder="e.g. Homemaker, Teacher"
+                          />
+                        </EditField>
+                      ) : (
+                        <DetailRow label="Mother Occupation" value={form.motherOccupation || "—"} />
+                      )}
+
+                      {editing ? (
                         <EditField label="Local Guardian Address" className="sm:col-span-2">
                           <Input
                             value={form.guardianAddress}
@@ -3464,7 +3493,7 @@ function TenantDetailContent() {
                 </details>
 
                 {/* SECTION 4: GST DETAILS */}
-                <details className="group border rounded-xl bg-card overflow-hidden shadow-xs">
+                <details className="group border rounded-xl bg-card overflow-hidden shadow-xs" open>
                   <summary className="flex justify-between items-center p-4 font-semibold text-sm cursor-pointer hover:bg-muted/30 select-none border-b bg-muted/15">
                     <div className="flex items-center gap-2">
                       <FileText className="h-4 w-4 text-primary" />
@@ -3658,6 +3687,17 @@ function TenantDetailContent() {
                                       <span className="text-[10px] uppercase font-bold text-gray-400 block">UPI ID for Rent</span>
                                       <span className="text-xs font-mono font-bold text-gray-800 select-all">{form.upiId}</span>
                                     </div>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-6 w-6 p-0 ml-1 text-gray-500 hover:text-gray-900"
+                                      onClick={() => {
+                                        navigator.clipboard.writeText(form.upiId);
+                                      }}
+                                    >
+                                      <Copy className="h-3 w-3" />
+                                    </Button>
                                   </div>
                                 )}
                               </div>
@@ -3757,7 +3797,7 @@ function TenantDetailContent() {
                           />
                         </EditField>
                       ) : (
-                        <DetailRow label="Bank Holder Name" value={form.accountHolderName || name || "—"} />
+                        <DetailRow label="Bank Holder Name" value={form.accountHolderName || "—"} />
                       )}
 
                       {editing ? (
@@ -3806,33 +3846,6 @@ function TenantDetailContent() {
               </div>
             </div>
 
-            {/* Responsive Sticky bottom action footer bar */}
-            <div className="fixed bottom-0 left-0 right-0 p-4 border-t bg-background/95 backdrop-blur z-40 flex gap-4 md:hidden">
-              <Button variant="outline" className="flex-1 border-teal-600 text-teal-600 h-11" asChild>
-                <a href={`tel:${phoneDigits(phone)}`}>
-                  <Phone className="h-4 w-4 mr-2" /> Call
-                </a>
-              </Button>
-              <Button
-                variant="outline"
-                className="border-teal-600 text-teal-700 hover:bg-teal-50 dark:hover:bg-teal-950/30 h-11 font-semibold gap-1.5"
-                onClick={() => setAddDuesDrawerOpen(true)}
-              >
-                <Plus className="h-4 w-4" /> Add Dues
-              </Button>
-              <Button
-                className="flex-1 bg-teal-600 hover:bg-teal-700 text-white h-11"
-                onClick={() => {
-                  setPaymentForm((p) => ({
-                    ...p,
-                    amountPaid: Number(effectiveRent || 0),
-                  }));
-                  setRecordPaymentOpen(true);
-                }}
-              >
-                <IndianRupee className="h-4 w-4 mr-2" /> Collect rent
-              </Button>
-            </div>
           </TabsContent>
 
           {/* TAB 2: PASSBOOK (FINANCIAL LEDGER) */}

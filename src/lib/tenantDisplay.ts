@@ -450,7 +450,7 @@ export function tenantStatusDisplay(t?: any): {
 
   return {
     status: "ACTIVE",
-    label: "Active Stay",
+    label: "Active",
     badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800",
   };
 }
