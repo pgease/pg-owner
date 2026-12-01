@@ -45,7 +45,7 @@ export default function Plans() {
   const [savingUpi, setSavingUpi] = useState(false);
 
   const { data: plansData } = usePlansList();
-  const { refetch: refetchCurrentPlan } = useCurrentPlan();
+  const { data: currentPlanData, refetch: refetchCurrentPlan } = useCurrentPlan();
   const subAccess = useSubscriptionAccess();
   const { selectedPgId, setSelectedPgId, properties } = useApp();
 
@@ -422,24 +422,32 @@ export default function Plans() {
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 {subAccess.planDisplayName} is active for {selectedPg?.name || "this PG"}
               </span>
-              {lastInvoice?.invoiceUrl ? (
-                <a
-                  href={lastInvoice.invoiceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded border border-[#008080] px-2.5 py-1 text-xs font-semibold text-[#008080] hover:bg-[#E6F4F4]"
-                >
-                  Download GST Invoice {lastInvoice.invoiceNumber ? `(${lastInvoice.invoiceNumber})` : ""}
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                >
-                  Download Invoice
-                </button>
-              )}
+              {(() => {
+                const inv = lastInvoice?.invoiceUrl
+                  ? lastInvoice
+                  : (currentPlanData as any)?.latestInvoice || lastInvoice;
+                if (inv?.invoiceUrl) {
+                  return (
+                    <a
+                      href={inv.invoiceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded border border-[#008080] px-2.5 py-1 text-xs font-semibold text-[#008080] hover:bg-[#E6F4F4]"
+                    >
+                      Download GST Invoice {inv.invoiceNumber ? `(${inv.invoiceNumber})` : ""}
+                    </a>
+                  );
+                }
+                return (
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Download Invoice
+                  </button>
+                );
+              })()}
             </div>
           )}
         </div>
