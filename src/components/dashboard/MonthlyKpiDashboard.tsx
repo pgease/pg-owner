@@ -305,11 +305,8 @@ export const MonthlyKpiDashboard: React.FC<MonthlyKpiDashboardProps> = ({
           <div className="flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-[#008080]" />
             <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              Pro Analytics & Revenue Intelligence
+              Analytics & Revenue Intelligence
             </h3>
-            <Badge className="bg-[#008080] text-white text-[10px] py-0 h-4 font-semibold">
-              PRO
-            </Badge>
           </div>
 
           {!isProUser && (
@@ -318,7 +315,7 @@ export const MonthlyKpiDashboard: React.FC<MonthlyKpiDashboardProps> = ({
               className="text-xs h-7 gap-1 bg-[#008080] hover:bg-[#006666] text-white"
               onClick={() => navigate("/plans")}
             >
-              <Sparkles className="h-3 w-3" /> Upgrade for ₹29/bed
+              <Sparkles className="h-3 w-3" /> Subscribe
             </Button>
           )}
         </div>
@@ -441,7 +438,7 @@ export const MonthlyKpiDashboard: React.FC<MonthlyKpiDashboardProps> = ({
               onClick={() => navigate("/plans")}
             >
               <Sparkles className="h-4 w-4" />
-              Upgrade to Pro for ₹29/bed/month
+              Subscribe to Unlock Analytics
             </Button>
           </div>
         )}

@@ -23,6 +23,7 @@ import {
   Wifi,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { useEntitlements } from "@/hooks/useEntitlements";
 import { usePropertySummary } from "@/mobile/hooks/usePropertySummary";
 import { useNetworkStatus } from "@/mobile/hooks/useNetworkStatus";
 import { useAmenities, useUpdatePropertyMutation } from "@/hooks/usePropertyOwnerQueries";
@@ -54,6 +55,7 @@ import { toast } from "@/components/ui/use-toast";
 export function MobileMyPgV2() {
   const navigate = useNavigate();
   const { selectedPgId, properties, refreshProperties } = useApp();
+  const entitlements = useEntitlements();
   const { summary, refetchAll } = usePropertySummary(selectedPgId);
   const { data: rawAmenities = [] } = useAmenities(selectedPgId);
   const { isOffline, lastUpdated } = useNetworkStatus();
@@ -187,7 +189,22 @@ export function MobileMyPgV2() {
           {/* Row 1: Status + Copyable ID + Edit PG */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
-              <StatusChip label="Active" tone="success" />
+              <StatusChip
+                label={
+                  entitlements.isExpired
+                    ? "Plan Required"
+                    : String((selectedPg as any)?.status || "").toLowerCase() === "onboarding"
+                      ? "Setup Pending"
+                      : "Active"
+                }
+                tone={
+                  entitlements.isExpired
+                    ? "error"
+                    : String((selectedPg as any)?.status || "").toLowerCase() === "onboarding"
+                      ? "pending"
+                      : "success"
+                }
+              />
               {selectedPg?.id && (
                 <button
                   type="button"

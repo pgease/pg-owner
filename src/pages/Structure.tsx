@@ -109,6 +109,15 @@ export default function Structure() {
     setAddPropertyOpen(true);
   };
 
+  const handleOpenAddBlock = () => {
+    if (entitlements.isExpired) {
+      setTrialExpiredFeature("Add Block");
+      setTrialExpiredOpen(true);
+      return;
+    }
+    setAddBlockOpen(true);
+  };
+
   const handleOpenAddFloor = () => {
     if (entitlements.isExpired) {
       setTrialExpiredFeature("Add Floor");
@@ -364,13 +373,16 @@ export default function Structure() {
   };
 
   const handleCreateBlock = async () => {
-    if (!blockName.trim()) {
+    const trimmed = blockName.trim().slice(0, 50);
+    if (!trimmed) {
       toast({ title: "Please enter block name", variant: "destructive" });
       return;
     }
     try {
-      await createBlockMut.mutateAsync({ name: blockName.trim() });
-      toast({ title: "Block added", description: `${blockName} created successfully.` });
+      const created: any = await createBlockMut.mutateAsync({ name: trimmed });
+      await blocksQuery.refetch();
+      if (created?.id) setSelectedBlockId(created.id);
+      toast({ title: "Block added", description: `${trimmed} created successfully.` });
       setBlockName("");
       setAddBlockOpen(false);
     } catch (e: any) {
@@ -379,16 +391,18 @@ export default function Structure() {
   };
 
   const handleCreateFloor = async () => {
-    if (!floorName.trim() || !effectiveBlockId) {
+    const trimmed = floorName.trim().slice(0, 50);
+    if (!trimmed || !effectiveBlockId) {
       toast({ title: "Please enter floor name", variant: "destructive" });
       return;
     }
     try {
       await createFloorMut.mutateAsync({
-        name: floorName.trim(),
+        name: trimmed,
         displayOrder: floors.length + 1,
       });
-      toast({ title: "Floor added", description: `${floorName} added to block.` });
+      await floorsQuery.refetch();
+      toast({ title: "Floor added", description: `${trimmed} added to block.` });
       setFloorName("");
       setAddFloorOpen(false);
     } catch (e: any) {
@@ -516,7 +530,7 @@ export default function Structure() {
               size="sm"
               variant="secondary"
               className="gap-1 text-xs h-7"
-              onClick={() => setAddBlockOpen(true)}
+              onClick={handleOpenAddBlock}
             >
               <Plus className="h-3.5 w-3.5" /> Add Block
             </Button>
@@ -526,7 +540,7 @@ export default function Structure() {
             {blocks.map((b) => {
               const isSelected = b.id === effectiveBlockId;
               return (
-                <div key={b.id} className="relative group shrink-0">
+                <div key={b.id} className="relative group shrink-0 max-w-full">
                   <button
                     type="button"
                     onClick={() => {
@@ -534,14 +548,14 @@ export default function Structure() {
                       setSelectedFloorId("");
                     }}
                     className={cn(
-                      "min-h-11 px-3.5 py-2 rounded-2xl md:rounded-sm border text-xs font-medium transition-colors flex items-center gap-2",
+                      "min-h-11 max-w-[220px] px-3.5 py-2 rounded-2xl md:rounded-sm border text-xs font-medium transition-colors flex items-center gap-2",
                       isSelected
                         ? "bg-[var(--brand-50)] text-[var(--brand-700)] border-[var(--brand-100)] font-semibold"
                         : "bg-white text-[var(--gray-700)] border-[var(--gray-200)] hover:border-[var(--gray-300)]"
                     )}
                   >
-                    <Layers className="h-3.5 w-3.5" />
-                    <span>{b.name}</span>
+                    <Layers className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{b.name}</span>
                   </button>
                   {!b.id.startsWith("synth-") && (
                     <button
@@ -565,7 +579,7 @@ export default function Structure() {
                   <p className="text-sm font-semibold text-[var(--gray-900)]">
                     Start by adding a block or wing (e.g. Block A, Main Wing)
                   </p>
-                  <Button size="sm" className="gap-1.5" onClick={() => setAddBlockOpen(true)}>
+                  <Button size="sm" className="gap-1.5" onClick={handleOpenAddBlock}>
                     <Plus className="h-4 w-4" /> Add Block
                   </Button>
                 </div>
@@ -1160,8 +1174,9 @@ export default function Structure() {
               <Label>Block Name *</Label>
               <Input
                 placeholder="e.g. Block A"
+                maxLength={50}
                 value={blockName}
-                onChange={(e) => setBlockName(e.target.value)}
+                onChange={(e) => setBlockName(e.target.value.slice(0, 50))}
                 className="h-9 text-xs"
                 required
               />
@@ -1194,8 +1209,9 @@ export default function Structure() {
               <Label>Floor Name *</Label>
               <Input
                 placeholder="e.g. Ground Floor, 1st Floor"
+                maxLength={50}
                 value={floorName}
-                onChange={(e) => setFloorName(e.target.value)}
+                onChange={(e) => setFloorName(e.target.value.slice(0, 50))}
                 className="h-9 text-xs"
                 required
               />

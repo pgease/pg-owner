@@ -39,10 +39,10 @@ export const SubscriptionBanner: React.FC = () => {
   if (isExpired) {
     return (
       <Strip tone="danger" role="alert">
-        <Lock className="h-4 w-4 shrink-0 text-rose-600" aria-hidden />
+        <Lock className="h-4 w-4 shrink-0 text-rose-700 dark:text-rose-300" aria-hidden />
         <div className="min-w-0 flex-1 flex items-center justify-between gap-2">
           <p className="min-w-0 truncate text-xs sm:text-sm">
-            <span className="font-semibold text-rose-700 dark:text-rose-400">
+            <span className="font-semibold text-rose-900 dark:text-rose-200">
               {planRequired ? "Plan required for this PG" : "Plan expired"}
             </span>
             <span className="hidden sm:inline text-muted-foreground">
@@ -117,7 +117,7 @@ function Strip({
       role={role}
       className={cn(
         "border-b px-3 py-2 sm:px-5",
-        tone === "danger" ? "border-destructive/20 bg-destructive/5 text-foreground" : "border-warning/30 bg-warning/10 text-foreground",
+        tone === "danger" ? "border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/90 text-rose-950 dark:text-rose-100" : "border-warning/30 bg-warning/10 text-foreground",
       )}
     >
       <div className={cn("flex items-center gap-3", tone === "danger" ? "[&>svg]:text-destructive" : "[&>svg]:text-amber-700 dark:[&>svg]:text-amber-300")}>

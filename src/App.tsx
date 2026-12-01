@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import RequireAuth from "@/components/auth/RequireAuth";
 import RequireOwner from "@/components/auth/RequireOwner";
@@ -188,25 +188,23 @@ const App = () => {
           <Route path="/checkout" element={<TenantExternalRedirect target="/payments/history" ownerFallback="/rent-payments/history" />} />
           <Route path="/notice" element={<TenantExternalRedirect target="/announcements" ownerFallback="/my-pgs/notices" />} />
           <Route
-            path="/onboarding"
             element={
               <RequireAuth>
                 <AppProvider>
-                  <Onboarding />
+                  <Outlet />
                 </AppProvider>
               </RequireAuth>
             }
-          />
+          >
+            <Route path="/onboarding" element={<Onboarding />} />
 
-          {/* App routes (with layout) */}
-          <Route
-            path="/*"
-            element={
-              <RequireAuth>
-                <AppProvider>
-                  <PermissionProvider>
-                    <TutorialProvider>
-                      <AppLayout>
+            {/* App routes (with layout) */}
+            <Route
+              path="/*"
+              element={
+                <PermissionProvider>
+                  <TutorialProvider>
+                    <AppLayout>
                       <Routes>
                         <Route path="/" element={<Dashboard />} />
                         <Route path="/dashboard" element={<Dashboard />} />
@@ -316,10 +314,9 @@ const App = () => {
                     </AppLayout>
                   </TutorialProvider>
                 </PermissionProvider>
-                </AppProvider>
-              </RequireAuth>
-            }
-          />
+              }
+            />
+          </Route>
         </Routes>
       </BrowserRouter>
     </TooltipProvider>

@@ -191,7 +191,9 @@ export const appPrefs = {
   getLanguage(): "hi-IN" | "en-US" {
     if (typeof window === "undefined") return "en-US";
     const v = window.localStorage.getItem(LANGUAGE_KEY);
-    return v === "hi-IN" ? "hi-IN" : "en-US";
+    if (v === "hi-IN" || v === "en-US") return v;
+    const sys = String(window.navigator?.language || "").toLowerCase();
+    return sys.startsWith("hi") ? "hi-IN" : "en-US";
   },
   setLanguage(lang: "hi-IN" | "en-US") {
     if (typeof window === "undefined") return;

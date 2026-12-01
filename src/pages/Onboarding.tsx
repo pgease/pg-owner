@@ -176,7 +176,7 @@ const TEXTS = {
   },
   hi: {
     portalBadge: "ओनर ऑनबोर्डिंग",
-    stepBadge: "चरण 1 का 1 • त्वरित सेटअप",
+    stepBadge: "चरण 1 / 1 • त्वरित सेटअप",
     step2Title: "अपने PG के बारे में बताएं",
     step2Sub: "रूम, बेड और ऑटोमैटिक व्हाट्सएप किराया वसूली शुरू करने के लिए नीचे अपनी प्रॉपर्टी का विवरण दें।",
     ownerName: "आपका पूरा नाम (मालिक का नाम)",
@@ -441,6 +441,7 @@ const Onboarding = () => {
   }, [T.locationDenied, T.locationFailed, lang]);
 
   const handlePropertyContinue = async () => {
+    if (isSubmitting) return;
     // Explicit user validation feedback
     if (!ownerName.trim()) {
       toast({ title: "Please enter your name", description: "Owner name is required.", variant: "destructive" });

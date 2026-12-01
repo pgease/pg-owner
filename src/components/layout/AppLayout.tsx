@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import AppSidebar from "./AppSidebar";
@@ -87,6 +87,13 @@ const AppLayout = ({ children }: AppLayoutProps) => {
     setMobileOpen(false);
   }, [location.pathname]);
 
+  const mainRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, behavior: "auto" });
+    if (typeof window !== "undefined") window.scrollTo(0, 0);
+  }, [location.pathname]);
+
   return (
     <div className="h-dvh w-full overflow-hidden overflow-x-hidden flex bg-gradient-to-b from-[#005555] via-[#005050] to-[#003d3d]">
       <a
@@ -117,6 +124,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
         <SubscriptionBanner />
         <InAppNotificationManager />
         <main
+          ref={mainRef}
           id="main-content"
           className={cn(
             "pgease-app-main flex-1 overflow-y-auto overflow-x-hidden overscroll-contain dark:bg-[#0F1720] md:rounded-tl-[32px] md:shadow-xl transition-colors",

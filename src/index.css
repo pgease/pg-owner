@@ -373,3 +373,9 @@ html.pgease-native [data-website-chrome] {
     word-break: break-word;
   }
 }
+
+.dark select,
+.dark input,
+.dark textarea {
+  color-scheme: dark;
+}

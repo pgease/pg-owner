@@ -182,9 +182,9 @@ export default function Plans() {
     }
   }, [selectedPgId]);
 
-  // Dynamic pricing calculation from active plan in API
+  // Dynamic pricing calculation from active plan in API (no hardcoded fallback price)
   const getPlanMonthlyRate = (plan: any) => {
-    if (!plan) return 49;
+    if (!plan) return 0;
     if (plan.pricing?.monthly?.pricePerBed != null && Number(plan.pricing.monthly.pricePerBed) > 0) {
       return Number(plan.pricing.monthly.pricePerBed);
     }
@@ -193,7 +193,7 @@ export default function Plans() {
     }
     if (plan.pricePerBed != null && Number(plan.pricePerBed) > 0) return Number(plan.pricePerBed);
     if (plan.price != null && Number(plan.price) > 0) return Number(plan.price);
-    return 49;
+    return 0;
   };
 
   const getPlanYearlyRate = (plan: any) => {
@@ -239,11 +239,35 @@ export default function Plans() {
   const gstAmount = Math.round(subtotal * gstPercent) / 100;
   const planTotal = Math.round((subtotal + gstAmount) * 100) / 100;
 
-  const activeOfferBadge =
+  const rawOfferBadge =
     activePlan?.offer?.badge ||
     (activePlan?.offer?.enabled ? activePlan?.offer?.badge : null) ||
     (plansData as any)?.offer?.badge ||
     null;
+  // Do not display expired festival offer banners (e.g. Diwali)
+  const activeOfferBadge =
+    rawOfferBadge && /diwali/i.test(String(rawOfferBadge)) ? null : rawOfferBadge;
+
+  const normalizedPlanName = useMemo(() => {
+    const raw = activePlan?.displayName || activePlan?.name || "PG Ease Plan";
+    return /pro|lite/i.test(raw) ? "PG Ease Plan" : raw;
+  }, [activePlan]);
+
+  const sanitizedFeatures = useMemo(() => {
+    const list: string[] = Array.isArray(activePlan?.features) ? activePlan.features : [];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const f of list) {
+      const cleaned = String(f || "").trim().replace(/pgease\.in/gi, "pgease.com");
+      if (!cleaned) continue;
+      if (/police\s*verification/i.test(cleaned)) continue;
+      const key = cleaned.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(cleaned);
+    }
+    return out;
+  }, [activePlan]);
 
   const kycText = (() => {
     const status = kycStatus.toLowerCase();
@@ -472,12 +496,12 @@ export default function Plans() {
         <div>
           <p className="text-xs font-bold uppercase tracking-wide text-[#008080]">Step 1</p>
           <h2 className="mt-1 text-lg font-bold text-[#18212B]">
-            {plansList.length > 1 ? "Choose Your Plan" : (activePlan?.displayName || activePlan?.name || "Subscription Plan")}
+            {plansList.length > 1 ? "Choose Your Plan" : normalizedPlanName}
           </h2>
           <p className="mt-0.5 text-xs text-[#556270]">
             {plansList.length > 1
               ? "Select the plan that fits your PG's collection style."
-              : `${activePlan?.displayName || activePlan?.name || "PG Ease Pro"} is priced per bed. GST is added at checkout.`}
+              : `${normalizedPlanName} is priced per bed. GST is added at checkout.`}
           </p>
         </div>
 
@@ -549,36 +573,36 @@ export default function Plans() {
                   {activeOfferBadge}
                 </div>
               )}
-              <div className="flex items-start justify-between">
-                <div>
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0 flex-1">
                   <h3 className="text-lg font-bold text-[#18212B]">
-                    {activePlan.displayName || activePlan.name || "PG Ease Pro"}
+                    {normalizedPlanName}
                   </h3>
                   <p className="text-xs text-[#556270] mt-0.5">
                     {activePlan.description || "Complete PG management system with automated rent collection, KYC, and instant reminders."}
                   </p>
                 </div>
-                <div className="text-right">
-                  <div className="flex items-baseline justify-end gap-1.5">
+                <div className="text-right shrink-0 whitespace-nowrap">
+                  <div className="flex items-baseline justify-end gap-1.5 whitespace-nowrap">
                     {strikeRate && strikeRate > unitRate && (
-                      <span className="text-sm text-slate-400 line-through font-semibold">
+                      <span className="text-sm text-slate-400 line-through font-semibold tabular-nums">
                         ₹{strikeRate}
                       </span>
                     )}
-                    <span className="text-2xl font-extrabold text-[#18212B]">
+                    <span className="text-2xl font-extrabold text-[#18212B] tabular-nums">
                       ₹{unitRate}
                     </span>
                   </div>
-                  <span className="text-[11px] text-[#556270]">
+                  <span className="text-[11px] text-[#556270] block whitespace-nowrap">
                     per bed / {billingCycle === "annual" ? "year" : "month"}
                   </span>
                 </div>
               </div>
 
               {/* Dynamic Feature list from API */}
-              {Array.isArray(activePlan.features) && activePlan.features.length > 0 && (
+              {sanitizedFeatures.length > 0 && (
                 <div className="pt-2 border-t border-teal-600/15 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-700">
-                  {activePlan.features.map((feat: string, idx: number) => (
+                  {sanitizedFeatures.map((feat: string, idx: number) => (
                     <div key={idx} className="flex items-center gap-1.5">
                       <Check className="h-3.5 w-3.5 text-[#008080] shrink-0" />
                       <span>{feat}</span>
@@ -617,10 +641,15 @@ export default function Plans() {
                   value={bedInput}
                   onChange={(e) => {
                     const raw = e.target.value;
-                    setBedInput(raw);
+                    if (raw === "") {
+                      setBedInput("");
+                      return;
+                    }
                     const parsed = parseInt(raw, 10);
                     if (!Number.isNaN(parsed)) {
-                      setSelectedBeds(Math.min(1000, Math.max(1, parsed)));
+                      const clamped = Math.min(1000, Math.max(1, parsed));
+                      setSelectedBeds(clamped);
+                      setBedInput(String(clamped));
                     }
                   }}
                   onBlur={() => {
@@ -629,7 +658,9 @@ export default function Plans() {
                   }}
                   className="w-14 bg-transparent text-center text-sm font-bold text-[#18212B] outline-none tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
-                <span className="text-xs font-medium text-[#556270] pr-1 select-none">beds</span>
+                <span className="text-xs font-medium text-[#556270] pr-1 select-none">
+                  {selectedBeds === 1 ? "bed" : "beds"}
+                </span>
               </div>
               <button
                 type="button"

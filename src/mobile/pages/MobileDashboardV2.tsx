@@ -220,9 +220,27 @@ export function MobileDashboardV2() {
       <div className="ms-header-gradient px-4 pt-1 pb-7">
         <div className="flex items-center gap-2 overflow-x-auto ms-no-scrollbar">
           <StatusChip
-            tone={summary.kycPendingTenants > 0 ? "pending" : "success"}
-            icon={summary.kycPendingTenants > 0 ? <Clock className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
-            label={summary.kycPendingTenants > 0 ? `${summary.kycPendingTenants} KYC Pending` : "KYC Verified"}
+            tone={
+              summary.occupiedBeds <= 0
+                ? "neutral"
+                : summary.kycPendingTenants > 0
+                  ? "pending"
+                  : "success"
+            }
+            icon={
+              summary.occupiedBeds <= 0 || summary.kycPendingTenants > 0 ? (
+                <Clock className="h-3 w-3" />
+              ) : (
+                <CheckCircle2 className="h-3 w-3" />
+              )
+            }
+            label={
+              summary.occupiedBeds <= 0
+                ? "0 Tenants"
+                : summary.kycPendingTenants > 0
+                  ? `${summary.kycPendingTenants} KYC Pending`
+                  : "KYC Verified"
+            }
             onClick={() => navigate("/tenants/kyc")}
           />
           <StatusChip

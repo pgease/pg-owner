@@ -93,7 +93,7 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
             className="w-full sm:w-auto bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs h-9 px-5 rounded-xl shadow-sm gap-1.5"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            {isExpired ? "Choose a Plan" : "Upgrade to Pro (₹29/bed)"}
+            {isExpired ? "Choose a Plan" : "Subscribe Now"}
             <ArrowRight className="h-3.5 w-3.5" />
           </Button>
           <Button

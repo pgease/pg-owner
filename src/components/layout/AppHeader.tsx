@@ -148,11 +148,6 @@ const AppHeader = ({ onMenuToggle, onSidebarToggle, isSidebarCollapsed }: AppHea
 
 
 
-  useEffect(() => {
-    document.documentElement.classList.remove("dark");
-    localStorage.setItem("pgease_theme", "light");
-  }, []);
-
   const { items: notificationItems, unreadCount, markRead, markAllRead } = useOwnerNotifications();
 
   const handleLogout = () => {

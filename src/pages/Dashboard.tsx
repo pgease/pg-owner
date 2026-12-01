@@ -56,10 +56,11 @@ const Dashboard = () => {
     }
 
     // If logged in and properties finished loading, but owner has zero properties, redirect to onboarding
-    if (!isLoadingProperties && list.length === 0) {
+    const justOnboarded = Boolean((location.state as { justOnboarded?: boolean } | null)?.justOnboarded);
+    if (!isLoadingProperties && list.length === 0 && !justOnboarded) {
       navigate("/onboarding", { replace: true });
     }
-  }, [isLoadingProperties, list.length, navigate]);
+  }, [isLoadingProperties, list.length, location.state, navigate]);
 
   // Celebration dialog right after onboarding.
   useEffect(() => {
@@ -139,11 +140,7 @@ const Dashboard = () => {
 
   const { beds, tenants, complaints, rent, loading, isError } = data;
   const cheerful = !entitlements.isLoading && (entitlements.isTrial || entitlements.isPro) && !entitlements.isExpired;
-  const planLine = entitlements.isTrial
-    ? `Pro Trial · ${entitlements.daysRemaining} ${entitlements.daysRemaining === 1 ? "day" : "days"} left`
-    : entitlements.isPro
-      ? "Pro"
-      : "Lite";
+  const planLine = entitlements.isExpired ? "Plan Required" : "PG Ease Plan";
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const currentMonthName = MONTHS[rent.month - 1];
   const shortMonthName = currentMonthName.slice(0, 3);

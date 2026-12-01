@@ -28,6 +28,7 @@ import {
 import { authStorage, performLogout } from "@/api/http";
 import { useApp } from "@/context/AppContext";
 import { useEntitlements } from "@/hooks/useEntitlements";
+import { usePlansList } from "@/hooks/usePropertyOwnerQueries";
 import { usePropertySummary } from "@/mobile/hooks/usePropertySummary";
 import { useNetworkStatus } from "@/mobile/hooks/useNetworkStatus";
 import { tokens, type IconTone } from "@/mobile/tokens";
@@ -78,16 +79,30 @@ export default function MobileMenuV2() {
   const ownerPhone = rawPhone.length >= 10 ? `+91 ${rawPhone.slice(-10, -5)} ${rawPhone.slice(-5)}` : "";
   const isDeletionPending = Boolean((owner as any)?.deletionRequestedAt);
 
+  const { data: plansData } = usePlansList();
+  const dynamicBedPrice = (() => {
+    const first = Array.isArray((plansData as any)?.plans) ? (plansData as any).plans[0] : (plansData as any)?.catalog || plansData;
+    const p =
+      first?.pricing?.monthly?.pricePerBed ??
+      first?.cycles?.monthly?.pricePerBed ??
+      first?.pricePerBed ??
+      first?.price ??
+      null;
+    return p != null && Number(p) > 0 ? Number(p) : null;
+  })();
+
   const planTitle = entitlements.isExpired
     ? "Plan Required"
-    : entitlements.isTrial
-      ? `Access ends in ${Math.max(0, entitlements.daysRemaining)}d`
-      : entitlements.isPro
-        ? "Pro Plan"
-        : "Active Plan";
+    : entitlements.isPro
+      ? "PG Ease Plan"
+      : "Active Plan";
   const planSub = entitlements.isPro
-    ? "₹29/bed · Active subscription"
-    : "₹29/bed/month · Buy a plan to unlock all features";
+    ? dynamicBedPrice
+      ? `₹${dynamicBedPrice}/bed/month · Active subscription`
+      : "Active subscription"
+    : dynamicBedPrice
+      ? `₹${dynamicBedPrice}/bed/month · Subscribe to unlock all features`
+      : "Subscribe to unlock all features";
 
   const manageRows: Array<{ title: string; sub: string; tone: IconTone; icon: React.ReactNode; to: string; dangerIcon?: boolean }> = [
     { title: "Staff Management", sub: "Manage your team & roles", tone: "blue", icon: <UserCog className="h-5 w-5" />, to: "/team" },
@@ -230,10 +245,10 @@ export default function MobileMenuV2() {
               onClick={() => window.open("https://pgease.com/contact", "_blank", "noopener,noreferrer")}
             />
             <ListRow
-              tone="rose"
-              icon={<Shield className="h-5 w-5" />}
-              title="Delete Account"
-              onClick={() => window.open("https://pgease.com/delete-account", "_blank", "noopener,noreferrer")}
+              tone="indigo"
+              icon={<FileText className="h-5 w-5" />}
+              title="Terms of Service"
+              onClick={() => navigate("/terms-conditions")}
             />
             {import.meta.env.DEV && (
               <ListRow

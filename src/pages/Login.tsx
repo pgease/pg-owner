@@ -269,7 +269,7 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
   const [firstTimeOwnerName, setFirstTimeOwnerName] = useState("");
 
   const { secondsLeft, start, reset, canResend } = useResendTimer(30);
-  const phoneValid = phone.length === 10;
+  const phoneValid = /^[6-9]\d{9}$/.test(phone);
   const canSubmitPhone = phoneValid && (!isSignup || Boolean(firstTimeOwnerName.trim()));
 
   const T = TEXTS[lang];
@@ -341,10 +341,10 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
       return;
     }
     if (!phoneValid) {
-      setPhoneError("Please enter a valid 10-digit mobile number.");
+      setPhoneError("Please enter a valid 10-digit Indian mobile number (starting with 6–9).");
       toast({
         title: "Invalid phone number",
-        description: "Please enter a valid 10-digit mobile number.",
+        description: "Please enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.",
         variant: "destructive",
       });
       return;
