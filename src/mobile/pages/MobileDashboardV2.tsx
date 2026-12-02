@@ -27,6 +27,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { GlobalSearch } from "@/components/owner-ui";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { useMonthlyOwnerKpis } from "@/hooks/usePropertyOwnerQueries";
 import { usePropertySummary } from "@/mobile/hooks/usePropertySummary";
@@ -278,6 +279,14 @@ export function MobileDashboardV2() {
             onClick={() => navigate("/tenants/kyc?type=agreement")}
           />
         </div>
+        <button
+          type="button"
+          onClick={() => setSearchOpen(true)}
+          className="mt-3 w-full flex items-center gap-2.5 rounded-xl bg-white/15 hover:bg-white/20 border border-white/20 px-3.5 py-2.5 text-left text-xs text-white/90 transition-colors cursor-pointer"
+        >
+          <Search className="h-4 w-4 text-white/80 shrink-0" />
+          <span className="truncate">Search tenants, phone, rooms, actions...</span>
+        </button>
       </div>
       <div className="px-4 -mt-4 space-y-5">
         {isError ? (
@@ -695,6 +704,7 @@ export function MobileDashboardV2() {
           ))}
         </div>
       </BottomSheet>
+      <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
     </PageScaffold>
   );
 }

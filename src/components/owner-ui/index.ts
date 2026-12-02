@@ -5,3 +5,4 @@ export { SummaryStrip, type SummaryStripItem } from "./SummaryStrip";
 export { GroupHeaderPill } from "./GroupHeaderPill";
 export { FloatingActionPill } from "./FloatingActionPill";
 export { EntityEmptyState, type EntityEmptyStateProps } from "./EntityEmptyState";
+export { GlobalSearch, filterGlobalSearchResults, type GlobalSearchResult } from "./GlobalSearch";
