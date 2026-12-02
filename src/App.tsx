@@ -27,6 +27,9 @@ import Login from "./pages/Login";
 import { PublicAuthGate } from "./components/auth/PublicAuthGate";
 import { OfflineScreen } from "./components/layout/OfflineScreen";
 import OwnerUiShowcasePage from "./pages/OwnerUiShowcasePage";
+import MoneySectionPage from "./pages/sections/MoneySectionPage";
+import PeopleSectionPage from "./pages/sections/PeopleSectionPage";
+import PropertySectionPage from "./pages/sections/PropertySectionPage";
 import NotificationsPage from "./pages/NotificationsPage";
 import Onboarding from "./pages/Onboarding";
 import NotFound from "./pages/NotFound";
@@ -106,7 +109,11 @@ const AndroidBackManager = () => {
       }
 
       const tab = resolveActiveTab(location.pathname);
-      const isTabRoot = ["/dashboard", "/", "/kpis", "/my-pgs", "/tenants", "/rent-payments", "/menu"].includes(location.pathname);
+      const isTabRoot =
+        ["/dashboard", "/", "/kpis", "/my-pgs", "/tenants", "/rent-payments", "/menu", "/more"].includes(location.pathname) ||
+        location.pathname.startsWith("/money") ||
+        location.pathname.startsWith("/people") ||
+        location.pathname.startsWith("/property");
 
       // 2. Pushed screen -> pop
       if (!isTabRoot) {
@@ -114,8 +121,8 @@ const AndroidBackManager = () => {
         return "handled";
       }
 
-      // 3. Non-dashboard tab root -> go to Dashboard
-      if (tab !== "dashboard") {
+      // 3. Non-home tab root -> go to Home
+      if (tab !== "home") {
         navigate("/dashboard");
         return "handled";
       }
@@ -211,6 +218,13 @@ const App = () => {
                         <Route path="/" element={<Dashboard />} />
                         <Route path="/dashboard" element={<Dashboard />} />
                         <Route path="/menu" element={<MobileMenuV2 />} />
+                        <Route path="/more" element={<MobileMenuV2 />} />
+                        <Route path="/money" element={<Navigate to="/money/dues" replace />} />
+                        <Route path="/money/*" element={<MoneySectionPage />} />
+                        <Route path="/people" element={<Navigate to="/people/tenants" replace />} />
+                        <Route path="/people/*" element={<PeopleSectionPage />} />
+                        <Route path="/property" element={<Navigate to="/property/rooms" replace />} />
+                        <Route path="/property/*" element={<PropertySectionPage />} />
                         <Route path="/kpis" element={<Dashboard />} />
                         <Route path="/tenants/add" element={<AddTenantPage />} />
                         <Route path="/tenants/vacant-rooms" element={<Tenants />} />
@@ -251,7 +265,6 @@ const App = () => {
                         <Route path="/rent-payments/pending" element={<Navigate to="/rent-payments/dues" replace />} />
                         <Route path="/group-chat" element={<GroupChatPage />} />
                         <Route path="/chat" element={<GroupChatPage />} />
-                        <Route path="/property" element={<Navigate to="/my-pgs" replace />} />
                         <Route path="/operations" element={<Navigate to="/complaints" replace />} />
                         <Route path="/account" element={<Navigate to="/settings" replace />} />
                         <Route path="/staff/roles" element={<Staff />} />

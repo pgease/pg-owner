@@ -1,21 +1,46 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { BedDouble, IndianRupee, LayoutGrid, Menu, Users } from "lucide-react";
+import { Building2, Home, Sparkles, Users, Wallet } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { usePropertySummary } from "@/mobile/hooks/usePropertySummary";
 import { cn } from "@/lib/utils";
 import { shouldHideMobileTabBar } from "@/lib/mobileRoutes";
 
-export type PrimaryTabId = "dashboard" | "mypg" | "tenants" | "rent" | "menu";
+export type PrimaryTabId = "home" | "money" | "ai" | "people" | "property";
 
 export function resolveActiveTab(pathname: string): PrimaryTabId {
-  if (pathname === "/" || pathname === "/dashboard" || pathname === "/kpis") return "dashboard";
-  if (pathname.startsWith("/my-pgs") || pathname.startsWith("/post-pg") || pathname.startsWith("/food") || pathname.startsWith("/nightout")) {
-    return "mypg";
+  if (pathname === "/" || pathname === "/dashboard" || pathname === "/kpis") return "home";
+  if (
+    pathname.startsWith("/money") ||
+    pathname.startsWith("/rent-payments") ||
+    pathname.startsWith("/expenses") ||
+    pathname.startsWith("/reports") ||
+    pathname.startsWith("/bank") ||
+    pathname.startsWith("/my-pgs/bank")
+  ) {
+    return "money";
   }
-  if (pathname.startsWith("/tenants") || pathname.startsWith("/leads")) return "tenants";
-  if (pathname.startsWith("/rent-payments") || pathname.startsWith("/expenses")) return "rent";
-  return "menu";
+  if (
+    pathname.startsWith("/people") ||
+    pathname.startsWith("/tenants") ||
+    pathname.startsWith("/leads") ||
+    pathname.startsWith("/team") ||
+    pathname.startsWith("/staff")
+  ) {
+    return "people";
+  }
+  if (
+    pathname.startsWith("/property") ||
+    pathname.startsWith("/my-pgs") ||
+    pathname.startsWith("/post-pg") ||
+    pathname.startsWith("/public-listing") ||
+    pathname.startsWith("/complaints") ||
+    pathname.startsWith("/food") ||
+    pathname.startsWith("/nightout")
+  ) {
+    return "property";
+  }
+  return "home";
 }
 
 async function triggerLightHaptic() {
@@ -34,41 +59,70 @@ export function MobileBottomNavV2() {
   const navigate = useNavigate();
   const { selectedPgId } = useApp();
   const { summary } = usePropertySummary(selectedPgId);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
 
-  if (shouldHideMobileTabBar(location.pathname)) return null;
+  useEffect(() => {
+    const kb = (window as any).Capacitor?.Plugins?.Keyboard;
+    let showHandle: { remove?: () => void } | undefined;
+    let hideHandle: { remove?: () => void } | undefined;
+
+    if (kb?.addListener) {
+      void kb.addListener("keyboardWillShow", () => setKeyboardOpen(true)).then((h: any) => {
+        showHandle = h;
+      });
+      void kb.addListener("keyboardWillHide", () => setKeyboardOpen(false)).then((h: any) => {
+        hideHandle = h;
+      });
+    }
+
+    const vv = window.visualViewport;
+    const initialH = window.innerHeight;
+    const onResize = () => {
+      if (!vv) return;
+      setKeyboardOpen(vv.height < initialH * 0.75);
+    };
+    vv?.addEventListener("resize", onResize);
+
+    return () => {
+      showHandle?.remove?.();
+      hideHandle?.remove?.();
+      vv?.removeEventListener("resize", onResize);
+    };
+  }, []);
+
+  if (shouldHideMobileTabBar(location.pathname) || keyboardOpen) return null;
 
   const activeTab = resolveActiveTab(location.pathname);
 
-  const tabs: Array<{
-    id: PrimaryTabId;
+  const sideTabs: Array<{
+    id: Exclude<PrimaryTabId, "ai">;
     label: string;
     to: string;
     icon: React.ElementType;
     badgeCount?: number;
     badgeBg?: string;
   }> = [
-    { id: "dashboard", label: "Dashboard", to: "/dashboard", icon: LayoutGrid },
-    { id: "mypg", label: "My PG", to: "/my-pgs", icon: BedDouble },
+    { id: "home", label: "Home", to: "/dashboard", icon: Home },
     {
-      id: "tenants",
-      label: "Tenants",
-      to: "/tenants",
+      id: "money",
+      label: "Money",
+      to: "/money/dues",
+      icon: Wallet,
+      badgeCount: summary.unpaidTenantsCount > 0 ? summary.unpaidTenantsCount : undefined,
+      badgeBg: "bg-[var(--ms-error-icon)]",
+    },
+    {
+      id: "people",
+      label: "People",
+      to: "/people/tenants",
       icon: Users,
       badgeCount: summary.kycPendingTenants > 0 ? summary.kycPendingTenants : undefined,
       badgeBg: "bg-[var(--ms-pending-icon)]",
     },
-    {
-      id: "rent",
-      label: "Rent",
-      to: "/rent-payments",
-      icon: IndianRupee,
-      badgeCount: summary.unpaidTenantsCount > 0 ? summary.unpaidTenantsCount : undefined,
-      badgeBg: "bg-[var(--ms-error-icon)]",
-    },
-    { id: "menu", label: "Menu", to: "/menu", icon: Menu },
+    { id: "property", label: "Property", to: "/property/rooms", icon: Building2 },
   ];
 
-  const handleTap = (tab: (typeof tabs)[number]) => {
+  const handleTap = (tab: (typeof sideTabs)[number]) => {
     void triggerLightHaptic();
     if (activeTab === tab.id) {
       if (location.pathname !== tab.to) {
@@ -82,48 +136,77 @@ export function MobileBottomNavV2() {
     navigate(tab.to);
   };
 
+  const handleOpenAi = () => {
+    void triggerLightHaptic();
+    window.dispatchEvent(new CustomEvent("pgease:open-ai"));
+  };
+
+  const renderTab = (tab: (typeof sideTabs)[number]) => {
+    const Icon = tab.icon;
+    const active = activeTab === tab.id;
+    return (
+      <button
+        key={tab.id}
+        type="button"
+        onClick={() => handleTap(tab)}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "relative flex flex-col items-center justify-center gap-0.5 cursor-pointer min-w-[72px] min-h-[44px]",
+          active ? "text-[var(--brand-600)]" : "text-[var(--gray-500)]",
+        )}
+      >
+        <div className="relative">
+          <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.2 : 1.75} />
+          {tab.badgeCount !== undefined && (
+            <span
+              className={cn(
+                "absolute -top-1 -right-2 min-w-[16px] h-[16px] px-1 rounded-full text-[9.5px] font-bold text-white flex items-center justify-center tabular-nums",
+                tab.badgeBg || "bg-[var(--brand-600)]",
+              )}
+            >
+              {tab.badgeCount > 99 ? "99+" : tab.badgeCount}
+            </span>
+          )}
+        </div>
+        <span className={cn("text-[11px] leading-tight", active ? "font-semibold" : "font-medium")}>
+          {tab.label}
+        </span>
+        {active ? (
+          <span className="absolute bottom-1 h-0.5 w-6 rounded-full bg-[var(--brand-600)]" />
+        ) : null}
+      </button>
+    );
+  };
+
   return (
     <nav
       aria-label="Primary Bottom Navigation"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       className="md:hidden fixed inset-x-0 bottom-0 z-40 bg-[var(--ms-card)] border-t border-[var(--ms-border)] shadow-[0_-4px_16px_rgba(0,0,0,0.05)] ms-chrome-no-select"
     >
-      <div className="grid grid-cols-5 h-16">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => handleTap(tab)}
-              className={cn(
-                "relative flex flex-col items-center justify-center gap-1 min-h-[44px] transition-all duration-150 cursor-pointer",
-                active ? "text-[var(--ms-brand-text)]" : "text-[var(--ms-ink-3)]",
-              )}
-            >
-              {active && (
-                <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-[var(--ms-brand-600)]" />
-              )}
-              <div className="relative">
-                <Icon className={cn("h-5 w-5 transition-transform duration-150", active && "scale-105")} strokeWidth={active ? 2.3 : 1.8} />
-                {tab.badgeCount !== undefined && (
-                  <span
-                    className={cn(
-                      "absolute -top-1 -right-2 min-w-[14px] h-[14px] px-1 rounded-full text-white text-[9px] font-semibold flex items-center justify-center",
-                      tab.badgeBg || "bg-[var(--ms-brand-600)]",
-                    )}
-                  >
-                    {tab.badgeCount > 9 ? "9+" : tab.badgeCount}
-                  </span>
-                )}
-              </div>
-              <span className={cn("text-[11px] leading-none", active ? "font-semibold" : "font-medium")}>
-                {tab.label}
-              </span>
-            </button>
-          );
-        })}
+      <div className="grid grid-cols-5 h-16 items-center">
+        {renderTab(sideTabs[0])}
+        {renderTab(sideTabs[1])}
+
+        {/* Centre raised AI button */}
+        <div className="flex items-center justify-center">
+          <button
+            type="button"
+            onClick={handleOpenAi}
+            aria-label="Open Ease Buddy AI"
+            className="-mt-4 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--brand-600)] text-white shadow-lg border-4 border-[var(--ms-card)] active:scale-95 transition-transform">
+              <Sparkles className="h-5 w-5" />
+            </span>
+            <span className="text-[10.5px] font-semibold text-[var(--brand-600)] leading-none">
+              AI
+            </span>
+          </button>
+        </div>
+
+        {renderTab(sideTabs[2])}
+        {renderTab(sideTabs[3])}
       </div>
     </nav>
   );
