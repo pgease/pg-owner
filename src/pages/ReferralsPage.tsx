@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Gift,
   Users,
@@ -339,17 +340,16 @@ export default function ReferralsPage() {
                   </Button>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-muted/30 border-y border-border/60 text-muted-foreground font-semibold">
-                      <tr>
-                        <th className="py-3 px-5">Referee</th>
-                        <th className="py-3 px-4">Plan</th>
-                        <th className="py-3 px-4">Reward</th>
-                        <th className="py-3 px-4">Status</th>
-                        <th className="py-3 px-5 text-right">Date</th>
-                      </tr>
-                    </thead>
+                <Table className="text-left text-xs">
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="px-5">Referee</TableHead>
+                      <TableHead className="px-4">Plan</TableHead>
+                      <TableHead className="px-4">Reward</TableHead>
+                      <TableHead className="px-4">Status</TableHead>
+                      <TableHead className="px-5 text-right">Date</TableHead>
+                    </TableRow>
+                  </TableHeader>
                     <tbody className="divide-y divide-border/40">
                       {referees.map((ref) => (
                         <tr key={ref.id} className="hover:bg-muted/15 transition-colors">
@@ -380,8 +380,7 @@ export default function ReferralsPage() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
-                </div>
+                  </Table>
               )}
             </CardContent>
           </Card>

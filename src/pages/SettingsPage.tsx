@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Building2,
   Gift,
@@ -267,16 +268,16 @@ export default function SettingsPage() {
         <div className="bg-white rounded-[16px] md:rounded-md border border-[var(--gray-200)] p-5 space-y-3">
           <h2 className="text-base font-semibold text-[var(--gray-900)]">Alerts</h2>
           <p className="text-xs text-[var(--gray-600)]">Each event can be sent on WhatsApp, email, or the app. Saved for this PG when the server accepts it, and kept in this browser until then.</p>
-          <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs text-[var(--gray-600)]">
-                  <th className="py-2">Event</th>
-                  <th>WhatsApp</th>
-                  <th>Email</th>
-                  <th>App</th>
-                </tr>
-              </thead>
+          <div className="hidden md:block">
+            <Table className="text-sm">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Event</TableHead>
+                  <TableHead>WhatsApp</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>App</TableHead>
+                </TableRow>
+              </TableHeader>
               <tbody>
                 {([
                   ["Rent reminder", "payments"],
@@ -317,7 +318,7 @@ export default function SettingsPage() {
                   );
                 })}
               </tbody>
-            </table>
+            </Table>
           </div>
           <div className="md:hidden space-y-3">
             {([

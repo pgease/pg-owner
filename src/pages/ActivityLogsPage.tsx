@@ -1,3 +1,4 @@
+import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   ActivityLogsTimelineFeed,
   formatActivityLogToTimelineItem,
@@ -385,17 +386,16 @@ const getActorDisplay = (type: string, snapshot: any) => {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-muted/40 border-b text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                  <tr>
-                    <th className="py-3.5 px-4">When</th>
-                    <th className="py-3.5 px-4">Performed By</th>
-                    <th className="py-3.5 px-4">Action Summary</th>
-                    <th className="py-3.5 px-4">Category</th>
-                    <th className="py-3.5 px-4 text-right">View</th>
-                  </tr>
-                </thead>
+            <Table className="text-left text-xs">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="px-4">When</TableHead>
+                  <TableHead className="px-4">Performed By</TableHead>
+                  <TableHead className="px-4">Action Summary</TableHead>
+                  <TableHead className="px-4">Category</TableHead>
+                  <TableHead className="px-4 text-right">View</TableHead>
+                </TableRow>
+              </TableHeader>
                 <tbody className="divide-y divide-border/60">
                   {filteredLogs.map((item) => {
                     const parsedAction = getFriendlyActionDescription(item);
@@ -453,8 +453,7 @@ const getActorDisplay = (type: string, snapshot: any) => {
                     );
                   })}
                 </tbody>
-              </table>
-            </div>
+              </Table>
           )}
 
           {/* PAGINATION BAR */}

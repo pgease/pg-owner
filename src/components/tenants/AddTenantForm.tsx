@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -2508,16 +2509,16 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
                   );
                 })}
               </div>
-              <div className="hidden md:block rounded-lg border overflow-hidden">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-muted/50 border-b">
-                      <th className="p-3 text-left font-medium text-muted-foreground">Due Type</th>
-                      <th className="p-3 text-left font-medium text-muted-foreground">Due For</th>
-                      <th className="p-3 text-left font-medium text-muted-foreground">Due Amount (₹)</th>
-                      <th className="p-3 text-left font-medium text-muted-foreground">Collection (₹)</th>
-                    </tr>
-                  </thead>
+              <div className="hidden md:block">
+                <Table className="text-sm">
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="px-3">Due Type</TableHead>
+                      <TableHead className="px-3">Due For</TableHead>
+                      <TableHead className="px-3">Due Amount (₹)</TableHead>
+                      <TableHead className="px-3">Collection (₹)</TableHead>
+                    </TableRow>
+                  </TableHeader>
                   <tbody className="divide-y">
                     <tr>
                       <td className="p-3 font-medium text-foreground">{rentDueType}</td>
@@ -2577,7 +2578,7 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
                       </td>
                     </tr>
                   </tbody>
-                </table>
+                </Table>
               </div>
             </div>
 
