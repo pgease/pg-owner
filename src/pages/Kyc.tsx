@@ -584,13 +584,13 @@ export default function Kyc() {
 
 
         {/* Tabs Bar */}
-        <div className="flex flex-wrap items-center gap-1 border-b border-[var(--gray-200)] pb-2">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-[var(--gray-200)] pb-2">
           <button
             type="button"
             onClick={() => setActiveTab("kyc")}
-            className={`min-h-11 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+            className={`shrink-0 whitespace-nowrap min-h-10 px-3.5 py-1.5 text-sm font-medium rounded-lg transition-colors ${
               activeTab === "kyc"
-                ? "bg-[var(--brand-50)] text-[var(--brand-700)] font-semibold"
+                ? "bg-[var(--brand-50)] text-[var(--brand-700)] font-semibold border border-[var(--brand-200)]"
                 : "text-[var(--gray-600)] hover:text-[var(--gray-900)] hover:bg-[var(--gray-100)]"
             }`}
           >
@@ -599,9 +599,9 @@ export default function Kyc() {
           <button
             type="button"
             onClick={() => setActiveTab("agreements")}
-            className={`min-h-11 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+            className={`shrink-0 whitespace-nowrap min-h-10 px-3.5 py-1.5 text-sm font-medium rounded-lg transition-colors ${
               activeTab === "agreements"
-                ? "bg-[var(--brand-50)] text-[var(--brand-700)] font-semibold"
+                ? "bg-[var(--brand-50)] text-[var(--brand-700)] font-semibold border border-[var(--brand-200)]"
                 : "text-[var(--gray-600)] hover:text-[var(--gray-900)] hover:bg-[var(--gray-100)]"
             }`}
           >
@@ -610,21 +610,15 @@ export default function Kyc() {
           <button
             type="button"
             onClick={() => setActiveTab("credits")}
-            className={`min-h-11 px-3 py-1.5 text-sm font-medium rounded-md transition-colors flex items-center gap-1.5 ${
+            className={`shrink-0 whitespace-nowrap min-h-10 px-3.5 py-1.5 text-sm font-medium rounded-lg transition-colors flex items-center gap-1.5 ${
               activeTab === "credits"
-                ? "bg-[var(--brand-50)] text-[var(--brand-700)] font-semibold"
+                ? "bg-[var(--brand-50)] text-[var(--brand-700)] font-semibold border border-[var(--brand-200)]"
                 : "text-[var(--gray-600)] hover:text-[var(--gray-900)] hover:bg-[var(--gray-100)]"
             }`}
           >
             <span>Credits & Passbook</span>
-            <span
-              className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
-                activeTab === "credits"
-                ? "bg-[var(--brand-50)] text-[var(--brand-700)] font-semibold"
-                : "text-[var(--gray-600)] hover:text-[var(--gray-900)] hover:bg-[var(--gray-100)]"
-              }`}
-            >
-              ({totalCreditsAvailable})
+            <span className="px-1.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums bg-white/80">
+              {totalCreditsAvailable}
             </span>
           </button>
         </div>
@@ -653,8 +647,8 @@ export default function Kyc() {
                 }
               />
             ) : (
-              <div className="overflow-x-auto rounded border border-[var(--gray-200)]">
-                <Table>
+              <div className="overflow-x-auto rounded-lg border border-[var(--gray-200)]">
+                <Table className="min-w-[680px]">
                   <TableHeader className="bg-[var(--gray-100)] text-xs text-[var(--gray-600)]">
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="py-2.5 px-3">Tenant Details</TableHead>
@@ -790,8 +784,8 @@ export default function Kyc() {
                 }
               />
             ) : (
-              <div className="overflow-x-auto rounded border border-[var(--gray-200)]">
-                <Table>
+              <div className="overflow-x-auto rounded-lg border border-[var(--gray-200)]">
+                <Table className="min-w-[680px]">
                   <TableHeader className="bg-[var(--gray-100)] text-xs text-[var(--gray-600)]">
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="py-2.5 px-3">Tenant & Room</TableHead>
@@ -993,8 +987,8 @@ export default function Kyc() {
                   description="Transactions will appear here when verification credits are granted, purchased, or consumed."
                 />
               ) : (
-                <div className="overflow-x-auto rounded border border-[var(--gray-200)]">
-                  <Table>
+                <div className="overflow-x-auto rounded-lg border border-[var(--gray-200)]">
+                  <Table className="min-w-[680px]">
                     <TableHeader className="bg-[var(--gray-100)] text-xs text-[var(--gray-600)]">
                       <TableRow className="hover:bg-transparent">
                         <TableHead className="py-2.5 px-3">Date & Time</TableHead>

@@ -158,10 +158,9 @@ export function MobileMyPgV2() {
     { title: "Staff Management", sub: "Manage your staff and team", tone: "blue", icon: <UserCog className="h-5 w-5" />, to: "/team" },
     { title: "Payment Details", sub: "Bank accounts, UPI & online payouts", tone: "green", icon: <Landmark className="h-5 w-5" />, to: "/my-pgs/bank" },
     { title: "Wi-Fi Information", sub: "Manage Wi-Fi details & passwords", tone: "sky", icon: <Wifi className="h-5 w-5" />, to: "/my-pgs/wifi" },
-    { title: "Photos & Videos", sub: "Manage your PG media gallery", tone: "rose", icon: <ImageIcon className="h-5 w-5" />, to: "/post-pg" },
     { title: "KYC & Agreements", sub: "Manage tenant KYC & agreements", tone: "amber", icon: <FileCheck2 className="h-5 w-5" />, to: "/tenants/kyc" },
     { title: "Gate Requests & Night Out", sub: "Night out passes & visitor logs", tone: "indigo", icon: <Moon className="h-5 w-5" />, to: "/nightout" },
-    { title: "Public Listing", sub: "Publish your PG to attract tenants", tone: "emerald", icon: <Globe className="h-5 w-5" />, to: "/post-pg" },
+    { title: "Public Listing & Media", sub: "Photos, videos, pricing & public PG listing", tone: "emerald", icon: <Globe className="h-5 w-5" />, to: "/post-pg" },
   ];
 
   const facilityItems: Array<{ title: string; sub: string; tone: IconTone; icon: React.ReactNode; to: string }> = [
@@ -184,47 +183,21 @@ export function MobileMyPgV2() {
       header={<MobileAppHeader title="My Property" />}
     >
       <div className="px-4 pt-3 space-y-5">
-        {/* B.1: Single Compact Property Card (<= 220px, no duplicated PG name/photo) */}
+        {/* B.1: Single Compact Property Card */}
         <MobileCard className="p-3.5 space-y-3">
-          {/* Row 1: Status + Copyable ID + Edit PG */}
+          {/* Row 1: PG Name + Edit PG */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <StatusChip
-                label={
-                  entitlements.isExpired
-                    ? "Plan Required"
-                    : String((selectedPg as any)?.status || "").toLowerCase() === "onboarding"
-                      ? "Setup Pending"
-                      : "Active"
-                }
-                tone={
-                  entitlements.isExpired
-                    ? "error"
-                    : String((selectedPg as any)?.status || "").toLowerCase() === "onboarding"
-                      ? "pending"
-                      : "success"
-                }
-              />
-              {selectedPg?.id && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(selectedPg.id);
-                    toast({ title: "Copied", description: `PG ID #${selectedPg.id.slice(0, 8)} copied.` });
-                  }}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--ms-page)] border border-[var(--ms-border)] text-[11px] font-medium text-[var(--ms-ink-2)] cursor-pointer active:scale-95"
-                >
-                  <span>#{selectedPg.id.slice(0, 8)}</span>
-                  <Copy className="h-3 w-3 text-[var(--ms-ink-3)]" />
-                </button>
-              )}
+            <div className="min-w-0">
+              <h2 className="text-[15px] font-bold text-[var(--ms-ink)] truncate">
+                {selectedPg?.name || "My Property"}
+              </h2>
             </div>
             <button
               type="button"
               onClick={() => setEditOpen(true)}
-              className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-[var(--ms-border)] bg-[var(--ms-page)] text-[var(--ms-ink)] text-[11.5px] font-semibold shrink-0 cursor-pointer active:scale-95 transition-transform"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--ms-border)] bg-[var(--ms-page)] text-[var(--ms-ink)] text-[12px] font-semibold shrink-0 cursor-pointer active:scale-95 transition-transform"
             >
-              <Pencil className="h-3 w-3 text-[var(--ms-brand-text)]" />
+              <Pencil className="h-3.5 w-3.5 text-[var(--ms-brand-text)]" />
               <span>Edit PG</span>
             </button>
           </div>
@@ -325,12 +298,11 @@ export function MobileMyPgV2() {
         </section>
       </div>
 
-      {/* B.2 & C: Full-height Edit PG Bottom Sheet with Structured Address */}
+      {/* Edit PG Bottom Sheet */}
       <BottomSheet
         open={editOpen}
         onClose={() => setEditOpen(false)}
         title="Edit Property Details"
-        fullHeight
         footer={
           <div className="grid grid-cols-2 gap-3">
             <OutlineButton type="button" onClick={() => setEditOpen(false)}>
@@ -346,38 +318,44 @@ export function MobileMyPgV2() {
           </div>
         }
       >
-        <div className="space-y-3.5 pb-4">
-          <div>
-            <div className="flex items-center justify-between">
-              <label className="text-[12px] font-medium text-[var(--ms-ink-2)]">PG Name *</label>
-              <span className="text-[11px] text-[var(--ms-ink-3)] tabular-nums">{pgName.length}/100</span>
+        <div className="space-y-4 pb-2">
+          <div className="rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-page)]/60 p-3.5 space-y-3">
+            <div>
+              <div className="flex items-center justify-between">
+                <label className="text-[12px] font-semibold text-[var(--ms-ink-2)]">PG Name *</label>
+                <span className="text-[11px] text-[var(--ms-ink-3)] tabular-nums">{pgName.length}/100</span>
+              </div>
+              <input
+                type="text"
+                maxLength={100}
+                value={pgName}
+                onChange={(e) => setPgName(e.target.value.slice(0, 100))}
+                placeholder="e.g. Shivam PG"
+                className="mt-1.5 w-full h-11 rounded-xl border border-[var(--ms-border)] bg-white px-3 text-[14px] text-[var(--ms-ink)] focus:border-[#008080] focus:outline-none"
+              />
+              {formErrors.pgName && <p className="mt-1 text-[11px] text-[var(--ms-error)]">{formErrors.pgName}</p>}
             </div>
-            <input
-              type="text"
-              maxLength={100}
-              value={pgName}
-              onChange={(e) => setPgName(e.target.value.slice(0, 100))}
-              className="mt-1 w-full h-11 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-page)] px-3 text-[14px] text-[var(--ms-ink)]"
-            />
-            {formErrors.pgName && <p className="mt-1 text-[11px] text-[var(--ms-error)]">{formErrors.pgName}</p>}
+
+            <div>
+              <label className="text-[12px] font-semibold text-[var(--ms-ink-2)]">Total Bed Capacity Range</label>
+              <input
+                type="text"
+                maxLength={30}
+                value={pgBedRange}
+                onChange={(e) => setPgBedRange(e.target.value)}
+                placeholder="e.g. 50-100"
+                className="mt-1.5 w-full h-11 rounded-xl border border-[var(--ms-border)] bg-white px-3 text-[14px] text-[var(--ms-ink)] focus:border-[#008080] focus:outline-none"
+              />
+            </div>
           </div>
 
-          <AddressFields
-            value={addrValue}
-            onChange={setAddrValue}
-            pinConflictHint={pinConflictHint}
-            errors={formErrors}
-          />
-
-          <div>
-            <label className="text-[12px] font-medium text-[var(--ms-ink-2)]">Bed Range</label>
-            <input
-              type="text"
-              maxLength={30}
-              value={pgBedRange}
-              onChange={(e) => setPgBedRange(e.target.value)}
-              placeholder="e.g. 50-100"
-              className="mt-1 w-full h-11 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-page)] px-3 text-[14px] text-[var(--ms-ink)]"
+          <div className="rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-page)]/60 p-3.5">
+            <p className="text-[12px] font-semibold text-[var(--ms-ink-2)] mb-2.5">Property Address</p>
+            <AddressFields
+              value={addrValue}
+              onChange={setAddrValue}
+              pinConflictHint={pinConflictHint}
+              errors={formErrors}
             />
           </div>
         </div>

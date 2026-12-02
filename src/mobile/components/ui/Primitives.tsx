@@ -595,7 +595,7 @@ export function BottomSheet({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[rgba(15,23,32,0.55)]"
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-[rgba(15,23,32,0.55)]"
       onClick={onClose}
     >
       <div
