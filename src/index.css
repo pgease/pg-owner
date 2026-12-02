@@ -382,11 +382,11 @@ html.pgease-native [data-website-chrome] {
   color-scheme: dark;
 }
 
-/* Tables inside dialogs/sheets should size to their dialog/sheet container rather than viewport cap */
+/* Tables inside dialogs/sheets should size to their dialog/sheet container rather than inline viewport cap */
 [role="dialog"] .pgease-table-scroll,
 [role="alertdialog"] .pgease-table-scroll {
-  max-height: none;
-  overflow-y: visible;
+  max-height: none !important;
+  overflow-y: visible !important;
 }
 
 /* Print registers in full without nested scroll clipping */

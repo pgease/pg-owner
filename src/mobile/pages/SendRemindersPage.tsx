@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Check, CheckCircle2, Send } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useRentCollectionDashboard } from "@/hooks/usePropertyOwnerQueries";
@@ -29,6 +29,17 @@ export default function SendRemindersPage() {
   const [sending, setSending] = useState(false);
   const [sentIds, setSentIds] = useState<Set<string>>(new Set());
   const [results, setResults] = useState<{ sent: number; failed: number; lastError?: string } | null>(null);
+
+  useEffect(() => {
+    setSentIds(new Set());
+    setSelectedIds([]);
+    setResults(null);
+  }, [selectedPgId]);
+
+  const pendingSelectedIds = useMemo(
+    () => selectedIds.filter((id) => !sentIds.has(id)),
+    [selectedIds, sentIds],
+  );
 
   const duesList = useMemo(() => {
     return unpaidRaw
@@ -213,7 +224,7 @@ export default function SendRemindersPage() {
         <div className="sticky top-2 z-20">
           <PrimaryButton
             type="button"
-            disabled={selectedIds.length === 0 || sending}
+            disabled={pendingSelectedIds.length === 0 || sending}
             onClick={() => setConfirmOpen(true)}
             className="w-full shadow-md"
           >
@@ -221,9 +232,9 @@ export default function SendRemindersPage() {
             <span>
               {sending
                 ? "Sending via WhatsApp..."
-                : selectedIds.length === 0
+                : pendingSelectedIds.length === 0
                   ? "Select tenant(s) below to send"
-                  : `Send WhatsApp to ${selectedIds.length} tenant${selectedIds.length === 1 ? "" : "s"}`}
+                  : `Send WhatsApp to ${pendingSelectedIds.length} tenant${pendingSelectedIds.length === 1 ? "" : "s"}`}
             </span>
           </PrimaryButton>
         </div>
@@ -233,7 +244,7 @@ export default function SendRemindersPage() {
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title="Send WhatsApp Reminders?"
-        description={`Send WhatsApp rent reminder to ${selectedIds.length} selected resident(s)?`}
+        description={`Send WhatsApp rent reminder to ${pendingSelectedIds.length} pending resident(s)?`}
         confirmLabel="Send"
         onConfirm={() => void handleSend()}
       />

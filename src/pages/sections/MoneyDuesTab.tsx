@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { IndianRupee, Loader2, MessageCircle, Search } from "lucide-react";
 import { useApp } from "@/context/AppContext";
@@ -93,6 +93,10 @@ export default function MoneyDuesTab() {
   const [bulkSentKeys, setBulkSentKeys] = useState<Set<string>>(new Set());
   const [reminding, setReminding] = useState(false);
 
+  useEffect(() => {
+    setBulkSentKeys(new Set());
+  }, [selectedPgId]);
+
   const rows: DueRow[] = useMemo(() => {
     const seen = new Set<string>();
     return unpaidRaw
@@ -155,6 +159,11 @@ export default function MoneyDuesTab() {
     }
     return Array.from(map.entries());
   }, [filtered]);
+
+  const pendingBulkRemind = useMemo(
+    () => getPendingReminderItems(filtered, bulkSentKeys),
+    [filtered, bulkSentKeys],
+  );
 
   const openRecordDialog = (item: DueRow) => {
     setRecordTarget(item);
@@ -276,12 +285,12 @@ export default function MoneyDuesTab() {
         <Button
           type="button"
           size="sm"
-          disabled={filtered.length === 0}
+          disabled={pendingBulkRemind.length === 0}
           onClick={() => setBulkRemindOpen(true)}
           className="bg-[var(--success-text)] hover:opacity-90 text-white gap-1.5 text-xs"
         >
           <MessageCircle className="h-3.5 w-3.5" />
-          WhatsApp Remind ({filtered.length})
+          WhatsApp Remind ({pendingBulkRemind.length})
         </Button>
       </div>
 
@@ -471,24 +480,24 @@ export default function MoneyDuesTab() {
       <Dialog open={bulkRemindOpen} onOpenChange={setBulkRemindOpen}>
         <DialogContent className="pgease-sheet sm:max-w-md max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Send WhatsApp Reminders ({filtered.length})</DialogTitle>
+            <DialogTitle>Send WhatsApp Reminders ({pendingBulkRemind.length})</DialogTitle>
             <DialogDescription>
-              Review recipients and sample message before sending.
+              Review pending recipients and sample message before sending.
             </DialogDescription>
           </DialogHeader>
-          {filtered[0] ? (
+          {pendingBulkRemind[0] ? (
             <div className="rounded-xl border border-[var(--table-border)] bg-[var(--table-header-bg)] p-3 text-xs leading-relaxed text-[var(--gray-700)]">
               {getRentReminderText({
-                tenantName: filtered[0].name,
+                tenantName: pendingBulkRemind[0].name,
                 pgName,
-                amount: filtered[0].amount,
-                dueDate: filtered[0].dueDate,
-                room: filtered[0].room,
+                amount: pendingBulkRemind[0].amount,
+                dueDate: pendingBulkRemind[0].dueDate,
+                room: pendingBulkRemind[0].room,
               })}
             </div>
           ) : null}
           <div className="max-h-48 overflow-y-auto space-y-1.5 text-xs">
-            {filtered.map((item) => (
+            {pendingBulkRemind.map((item) => (
               <div key={item.key} className="flex items-center justify-between rounded-lg border border-[var(--table-border)] px-2.5 py-1.5">
                 <span className="font-medium text-[var(--gray-900)]">{item.name} · Room {item.room}</span>
                 <span className="font-semibold text-[var(--error-text)] tabular-nums">{formatINR(item.amount)}</span>
@@ -497,9 +506,9 @@ export default function MoneyDuesTab() {
           </div>
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setBulkRemindOpen(false)}>Cancel</Button>
-            <Button type="button" size="sm" disabled={reminding || filtered.length === 0} onClick={() => void handleConfirmBulkRemind()} className="bg-[var(--success-text)] text-white">
+            <Button type="button" size="sm" disabled={reminding || pendingBulkRemind.length === 0} onClick={() => void handleConfirmBulkRemind()} className="bg-[var(--success-text)] text-white">
               {reminding ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
-              Send to {filtered.length} Tenant{filtered.length === 1 ? "" : "s"}
+              Send to {pendingBulkRemind.length} Tenant{pendingBulkRemind.length === 1 ? "" : "s"}
             </Button>
           </DialogFooter>
         </DialogContent>
