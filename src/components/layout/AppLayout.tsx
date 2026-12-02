@@ -16,6 +16,7 @@ import { PgSwitcherSheet } from "@/components/common/PgSwitcherSheet";
 import { OwnerDrawer } from "./OwnerDrawer";
 import { InAppNotificationManager } from "@/components/notifications/InAppNotificationManager";
 import { useApp } from "@/context/AppContext";
+import { GlobalSearch } from "@/components/owner-ui/GlobalSearch";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -42,6 +43,7 @@ function readCollapsed(): boolean {
 const AppLayout = ({ children }: AppLayoutProps) => {
   const [collapsed, setCollapsed] = useState<boolean>(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const location = useLocation();
   const { isExpired, isLoading } = useEntitlements();
   const { isPgSwitcherOpen, setIsPgSwitcherOpen, isOwnerDrawerOpen, setIsOwnerDrawerOpen } = useApp();
@@ -149,6 +151,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
         onClose={() => setIsOwnerDrawerOpen(false)}
         onOpenSwitcher={() => setIsPgSwitcherOpen(true)}
       />
+      <GlobalSearch open={globalSearchOpen} onOpenChange={setGlobalSearchOpen} />
     </div>
   );
 };

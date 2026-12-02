@@ -80,7 +80,7 @@ export function filterGlobalSearchResults(params: {
     }
   }
 
-  if (params.can("multi_pg")) {
+  if (params.can("room_view")) {
     for (const r of params.rooms) {
       const rn = String(r.roomNumber || r.name || "");
       if (rn.toLowerCase().includes(q)) {
@@ -96,7 +96,7 @@ export function filterGlobalSearchResults(params: {
     }
   }
 
-  if (params.can("complaint_view")) {
+  if (params.can("complaint_view_all")) {
     for (const c of params.complaints) {
       const hay = `${c.subject || c.title || ""} ${c.tenantName || ""} ${c.roomNumber || ""}`.toLowerCase();
       if (hay.includes(q)) {
@@ -163,8 +163,13 @@ export const GlobalSearch: React.FC<{
         onOpenChange(true);
       }
     };
+    const onOpenEvent = () => onOpenChange(true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("pgease:open-search", onOpenEvent);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pgease:open-search", onOpenEvent);
+    };
   }, [onOpenChange]);
 
   const tenantsQuery = usePropertyTenants(open ? selectedPgId : null);

@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { CheckCircle2, Clock, Download, LayoutList, MoreHorizontal, MoreVertical, Plus, Search, Users } from "lucide-react";
+import { CheckCircle2, Clock, Download, IndianRupee, LayoutList, MessageCircle, MoreHorizontal, MoreVertical, Phone, Plus, Search, Users } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { isTenantKycVerified, isTenantOnNotice, usePropertySummary } from "@/mobile/hooks/usePropertySummary";
 import { tenantStayStatus } from "@/lib/tenantDisplay";
+import { CapsuleCard, StatusPill } from "@/components/owner-ui";
 import { useNetworkStatus } from "@/mobile/hooks/useNetworkStatus";
 import { formatCount, formatINR } from "@/mobile/utils/formatters";
 import { MobileAppHeader } from "@/mobile/components/ui/MobileHeaders";
@@ -216,53 +217,78 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
               const roomNum = t.roomNumber ?? t.room?.roomNumber ?? "—";
               const bedNum = t.bedNumber ?? t.bed?.bedNumber;
               const rentAmt = t.monthlyRent ?? t.rentAmount ?? t.rent ?? 0;
+              const phone = String(t.phone ?? t.mobileContactNumber ?? "").replace(/\D/g, "");
+              const waPhone = phone.length === 10 ? `91${phone}` : phone;
 
               return (
-                <MobileCard
+                <CapsuleCard
                   key={t.id}
                   onClick={() => navigate(`/tenants/${t.id}`)}
-                  className={compact ? "p-3" : "p-3.5"}
-                >
-                  <div className="flex items-center gap-3">
-                    <Avatar name={t.name || "Tenant"} src={t.photoUrl} size={compact ? 38 : 44} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[14px] font-semibold text-[var(--ms-ink)] truncate">
-                          {t.name || "Resident"}
-                        </span>
-                        <span className="text-[14px] font-semibold text-[var(--ms-brand-text)] tabular-nums whitespace-nowrap shrink-0">
-                          {formatINR(rentAmt)}
-                        </span>
+                  avatar={<Avatar name={t.name || "Tenant"} src={t.photoUrl} size={compact ? 38 : 44} />}
+                  title={t.name || "Resident"}
+                  subtitle={`Room ${roomNum}${bedNum ? ` · Bed ${bedNum}` : ""}`}
+                  badge={
+                    !compact ? (
+                      <div className="flex flex-wrap gap-1">
+                        <StatusPill
+                          label={verified ? "KYC Verified" : "KYC Pending"}
+                          tone={verified ? "success" : "warning"}
+                        />
+                        {onNotice ? <StatusPill label="On Notice" tone="warning" /> : null}
                       </div>
-                      <div className="text-[12px] text-[var(--ms-ink-3)] mt-0.5 truncate">
-                        Room {roomNum}
-                        {bedNum ? ` · Bed ${bedNum}` : ""}
-                      </div>
-                      {!compact && (
-                        <div className="flex flex-wrap gap-1.5 mt-2">
-                          <StatusChip label="Occupied" tone="success" />
-                          <StatusChip
-                            label={verified ? "KYC Verified" : "KYC Pending"}
-                            tone={verified ? "success" : "pending"}
-                            icon={verified ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
-                          />
-                          {onNotice && <StatusChip label="On Notice" tone="pending" />}
-                        </div>
-                      )}
+                    ) : undefined
+                  }
+                  meta={
+                    <span className="font-semibold text-[var(--ms-brand-text)] tabular-nums">
+                      {formatINR(rentAmt)}/mo
+                    </span>
+                  }
+                  actions={
+                    <div className="flex items-center gap-2 w-full">
+                      {phone ? (
+                        <a
+                          href={`tel:${phone}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--table-border)] px-2.5 h-8 text-xs font-medium text-[var(--gray-700)]"
+                        >
+                          <Phone className="h-3.5 w-3.5" /> Call
+                        </a>
+                      ) : null}
+                      {waPhone.length >= 10 ? (
+                        <a
+                          href={`https://wa.me/${waPhone}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--table-border)] px-2.5 h-8 text-xs font-medium text-[var(--success-text)]"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                        </a>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/money/dues`);
+                        }}
+                        className="ml-auto inline-flex items-center justify-center gap-1 rounded-lg bg-[var(--brand-600)] px-2.5 h-8 text-xs font-semibold text-white"
+                      >
+                        <IndianRupee className="h-3.5 w-3.5" /> +Dues
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActionTenant(t);
+                        }}
+                        className="h-8 w-8 rounded-lg flex items-center justify-center text-[var(--ms-ink-3)] hover:bg-[var(--ms-page)] shrink-0"
+                        aria-label="Tenant actions"
+                      >
+                        <MoreVertical className="h-4 w-4" />
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActionTenant(t);
-                      }}
-                      className="h-10 w-10 rounded-xl flex items-center justify-center text-[var(--ms-ink-3)] hover:bg-[var(--ms-page)] shrink-0 cursor-pointer"
-                      aria-label="Tenant actions"
-                    >
-                      <MoreVertical className="h-4 w-4" />
-                    </button>
-                  </div>
-                </MobileCard>
+                  }
+                />
               );
             })}
           </div>

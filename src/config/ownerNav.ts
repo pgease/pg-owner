@@ -192,7 +192,7 @@ export const OWNER_NAV_ITEMS: OwnerNavItem[] = [
     icon: BedDouble,
     route: "/property/rooms",
     section: "property",
-    permissionKey: "multi_pg",
+    permissionKey: "room_view",
     keywords: ["room", "bed", "block", "floor", "structure", "layout"],
     aliases: ["/property", "/my-pgs/structure", "/my-pgs/rooms"],
   },
@@ -202,7 +202,7 @@ export const OWNER_NAV_ITEMS: OwnerNavItem[] = [
     icon: Globe,
     route: "/property/listing",
     section: "property",
-    permissionKey: "multi_pg",
+    permissionKey: "room_view",
     keywords: ["listing", "public page", "post pg", "website", "qr"],
     aliases: ["/post-pg", "/public-listing", "/my-pgs/public-listing"],
   },
@@ -212,7 +212,7 @@ export const OWNER_NAV_ITEMS: OwnerNavItem[] = [
     icon: MessageSquareWarning,
     route: "/property/complaints",
     section: "property",
-    permissionKey: "complaint_view",
+    permissionKey: "complaint_view_all",
     keywords: ["complaint", "ticket", "issue", "maintenance"],
     aliases: ["/complaints", "/operations"],
   },
@@ -222,7 +222,7 @@ export const OWNER_NAV_ITEMS: OwnerNavItem[] = [
     icon: Utensils,
     route: "/property/food",
     section: "property",
-    permissionKey: "food_view",
+    permissionKey: "food_view_edit",
     keywords: ["food", "dining", "menu", "breakfast", "lunch", "dinner"],
     aliases: ["/food", "/food-menu", "/dining"],
   },
@@ -415,4 +415,78 @@ export const OWNER_NAV_ITEMS: OwnerNavItem[] = [
 
 export function getSectionItems(section: OwnerSection): OwnerNavItem[] {
   return OWNER_NAV_ITEMS.filter((item) => item.section === section);
+}
+
+export interface SidebarGroupChild {
+  title: string;
+  url: string;
+  aliases?: string[];
+  permissionKey?: string;
+  featureKey?: string;
+  ownerOnly?: boolean;
+  badge?: string;
+  isExternal?: boolean;
+}
+
+export interface SidebarGroupItem {
+  title: string;
+  url: string;
+  icon: LucideIcon;
+  permissionKey?: string;
+  featureKey?: string;
+  ownerOnly?: boolean;
+  badge?: string;
+  section?: string;
+  aliases?: string[];
+  children?: SidebarGroupChild[];
+}
+
+function toSidebarChildren(items: OwnerNavItem[]): SidebarGroupChild[] {
+  return items.map((item) => ({
+    title: item.label,
+    url: item.route,
+    aliases: item.aliases,
+    permissionKey: item.permissionKey,
+    featureKey: item.featureKey,
+    ownerOnly: item.ownerOnly,
+    badge: item.badge,
+  }));
+}
+
+/** Single-source desktop sidebar items matching the 5-tab mobile architecture + More. */
+export function getDesktopSidebarNav(): SidebarGroupItem[] {
+  const home = OWNER_NAV_ITEMS.find((i) => i.id === "home");
+  return [
+    {
+      title: home?.label || "Home",
+      url: home?.route || "/dashboard",
+      icon: home?.icon || Home,
+      permissionKey: home?.permissionKey,
+      aliases: home?.aliases,
+    },
+    {
+      title: "Money",
+      url: "/money/dues",
+      icon: Wallet,
+      children: toSidebarChildren(getSectionItems("money")),
+    },
+    {
+      title: "People",
+      url: "/people/tenants",
+      icon: Users,
+      children: toSidebarChildren(getSectionItems("people")),
+    },
+    {
+      title: "Property",
+      url: "/property/rooms",
+      icon: Building2,
+      children: toSidebarChildren(getSectionItems("property")),
+    },
+    {
+      title: "More",
+      url: "/more",
+      icon: Award,
+      children: toSidebarChildren(getSectionItems("more").filter((i) => i.id !== "more-more")),
+    },
+  ];
 }

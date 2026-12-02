@@ -20,7 +20,9 @@ import {
   Pencil,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { dedupeRoomsById } from "@/lib/roomUtils";
+import { dedupeRoomsById, sharePublicUrl } from "@/lib/roomUtils";
+import { publicListingUrl } from "@/config/links";
+import { Share2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useApp } from "@/context/AppContext";
 import {
@@ -491,6 +493,24 @@ export default function Structure() {
           </div>
 
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 shrink-0">
+            {currentPropertyId ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="gap-1.5 text-xs h-8"
+                onClick={() => {
+                  const url = publicListingUrl(currentPropertyId);
+                  void sharePublicUrl({ title: activeProperty?.name || "PG Ease Property", url }).then((res) => {
+                    if (res === "copied") {
+                      toast({ title: "Public link copied", description: url });
+                    }
+                  });
+                }}
+              >
+                <Share2 className="h-3.5 w-3.5" /> Share
+              </Button>
+            ) : null}
             {/* View Mode Toggle: Bed Grid vs Table */}
             <div className="hidden sm:flex rounded-md border border-[var(--gray-300)] p-0.5 bg-white shrink-0">
               <button

@@ -21,9 +21,9 @@ import { formatDate } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/components/mobile/MobileUi";
 
-type StatusTab = "all" | "open" | "in_progress" | "resolved";
+type StatusTab = "all" | "open" | "in_progress" | "closed_inactive";
 
-const STATUS_OPTIONS: { value: Exclude<StatusTab, "all">; label: string }[] = [
+const STATUS_OPTIONS: { value: "open" | "in_progress" | "resolved"; label: string }[] = [
   { value: "open", label: "Open" },
   { value: "in_progress", label: "In progress" },
   { value: "resolved", label: "Resolved" },
@@ -102,14 +102,21 @@ const Complaints = () => {
     return {
       open: rawComplaints.filter((complaint) => norm(complaint.status) === "open").length,
       in_progress: rawComplaints.filter((complaint) => norm(complaint.status) === "in_progress").length,
-      resolved: rawComplaints.filter((complaint) => norm(complaint.status) === "resolved").length,
+      closed_inactive: rawComplaints.filter((complaint) => {
+        const st = norm(complaint.status);
+        return st === "resolved" || st === "closed";
+      }).length,
     };
   }, [rawComplaints]);
 
   const filteredComplaints = useMemo(() => {
     return rawComplaints.filter((complaint) => {
       const status = norm(complaint.status);
-      if (activeTab !== "all" && status !== activeTab) return false;
+      if (activeTab === "closed_inactive") {
+        if (status !== "resolved" && status !== "closed") return false;
+      } else if (activeTab !== "all" && status !== activeTab) {
+        return false;
+      }
       if (priorityFilter !== "all" && norm(complaint.priority) !== priorityFilter) return false;
       const query = searchQuery.trim().toLowerCase();
       if (!query) return true;
@@ -212,12 +219,12 @@ const Complaints = () => {
                 onClick={() => setActiveTab((tab) => (tab === "in_progress" ? "all" : "in_progress"))}
               />
               <StatCard
-                label="Resolved"
-                value={isLoading ? "—" : counts.resolved}
+                label="Closed / Inactive"
+                value={isLoading ? "—" : counts.closed_inactive}
                 tone="success"
                 icon={<Check className="h-4 w-4" />}
-                hint="Closed"
-                onClick={() => setActiveTab((tab) => (tab === "resolved" ? "all" : "resolved"))}
+                hint="Resolved & closed"
+                onClick={() => setActiveTab((tab) => (tab === "closed_inactive" ? "all" : "closed_inactive"))}
               />
             </div>
 
@@ -237,7 +244,7 @@ const Complaints = () => {
                 className="h-9 w-full sm:max-w-xs"
               />
               <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
-                {(["all", "open", "in_progress", "resolved"] as const).map((status) => (
+                {(["all", "open", "in_progress", "closed_inactive"] as const).map((status) => (
                   <Button
                     key={status}
                     type="button"
@@ -245,7 +252,7 @@ const Complaints = () => {
                     variant={activeTab === status ? "default" : "outline"}
                     onClick={() => setActiveTab(status)}
                   >
-                    {status === "all" ? "All" : status === "in_progress" ? "In progress" : statusLabel(status)}
+                    {status === "all" ? "All" : status === "closed_inactive" ? "Closed/Inactive" : statusLabel(status)}
                   </Button>
                 ))}
               </div>

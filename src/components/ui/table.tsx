@@ -9,13 +9,13 @@ export interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> 
 }
 
 const Table = React.forwardRef<HTMLTableElement, TableProps>(
-  ({ className, wrapperClassName, maxHeight, stickyOffset, ariaLabel, style, ...props }, ref) => {
+  ({ className, wrapperClassName, maxHeight = "calc(100dvh - 220px)", stickyOffset, ariaLabel, style, ...props }, ref) => {
     const resolvedOffset =
       typeof stickyOffset === "number" ? `${stickyOffset}px` : stickyOffset;
     const wrapperStyle: React.CSSProperties = {
-      ...(maxHeight ? { maxHeight, overflowY: "auto" } : {}),
-      ...(resolvedOffset ? ({ "--table-sticky-top": resolvedOffset } as React.CSSProperties) : {}),
-    };
+      ...(maxHeight && maxHeight !== "none" ? { maxHeight, overflowY: "auto" } : {}),
+      "--table-sticky-top": resolvedOffset ?? "0px",
+    } as React.CSSProperties;
 
     return (
       <div

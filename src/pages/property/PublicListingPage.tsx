@@ -1,4 +1,6 @@
 import { publicListingUrl } from "@/config/links";
+import { sharePublicUrl } from "@/lib/roomUtils";
+import { Copy } from "lucide-react";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -741,6 +743,13 @@ export default function PublicListingPage() {
   }, [propertyName, address]);
 
   const publicWebsiteUrl = publicListingUrl(selectedPgId);
+  const listedCount = useMemo(() => {
+    const list = Array.isArray(properties) ? properties : [];
+    return list.filter((p: any) =>
+      p.id === selectedPgId ? isPublished : Boolean(p.isPublicListed ?? p.isPublished ?? p.publicListed),
+    ).length;
+  }, [properties, selectedPgId, isPublished]);
+  const unlistedCount = Math.max(0, (Array.isArray(properties) ? properties.length : 0) - listedCount);
   const addressPin = (address.match(/\b\d{6}\b/) || [])[0] || "";
   const enteredPin = String(locationPin || "").replace(/\D/g, "");
   const pinMismatch = Boolean(addressPin && enteredPin && addressPin !== enteredPin);
@@ -785,6 +794,47 @@ export default function PublicListingPage() {
             <p className="text-xs text-muted-foreground mt-0.5">
               Photos, rent, food, map pin, and the phone number people see when they search.
             </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+              <Badge variant="outline" className="font-semibold">
+                {listedCount} Listed · {unlistedCount} Unlisted
+              </Badge>
+              <code className="rounded bg-muted px-2 py-0.5 text-[11px] font-mono truncate max-w-[240px]">
+                {publicWebsiteUrl}
+              </code>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 px-2 text-[11px] gap-1"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(publicWebsiteUrl);
+                  toast({ title: "Public link copied" });
+                }}
+              >
+                <Copy className="h-3 w-3" /> Copy
+              </Button>
+              <a
+                href={publicWebsiteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-md border px-2 h-7 text-[11px] font-medium hover:bg-muted"
+              >
+                <ExternalLink className="h-3 w-3" /> Open
+              </a>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 px-2 text-[11px] gap-1"
+                onClick={() => {
+                  void sharePublicUrl({ title: propertyName || "PG Listing", url: publicWebsiteUrl }).then((res) => {
+                    if (res === "copied") toast({ title: "Public link copied" });
+                  });
+                }}
+              >
+                <Share2 className="h-3 w-3" /> Share
+              </Button>
+            </div>
           </div>
         </div>
 

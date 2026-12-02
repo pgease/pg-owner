@@ -10,6 +10,19 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 
+export interface BulkDueResult {
+  status: "ok" | "failed";
+  error?: string;
+}
+
+/** Return only ids that have not succeeded yet so retries never double-charge. */
+export function getPendingRetryIds(
+  selectedIds: string[],
+  results: Record<string, BulkDueResult>,
+): string[] {
+  return selectedIds.filter((id) => results[id]?.status !== "ok");
+}
+
 export const BulkPickerSheet: React.FC<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -27,6 +40,7 @@ export const BulkPickerSheet: React.FC<{
   const [dueDate, setDueDate] = useState<string>(() => new Date().toISOString().split("T")[0]);
   const [step, setStep] = useState<"pick" | "review">("pick");
   const [submitting, setSubmitting] = useState(false);
+  const [results, setResults] = useState<Record<string, BulkDueResult>>({});
 
   const tenants = useMemo(() => {
     const raw = Array.isArray(tenantsQuery.data) ? tenantsQuery.data : [];
@@ -88,12 +102,13 @@ export const BulkPickerSheet: React.FC<{
       toast({ title: "Enter a valid positive amount", variant: "destructive" });
       return;
     }
-    const ids = Array.from(selectedRtIds);
+    const ids = getPendingRetryIds(Array.from(selectedRtIds), results);
     if (ids.length === 0) return;
 
     setSubmitting(true);
     let ok = 0;
     let failed = 0;
+    const nextResults: Record<string, BulkDueResult> = { ...results };
     for (const rtId of ids) {
       try {
         await createTenantDue(
@@ -106,23 +121,38 @@ export const BulkPickerSheet: React.FC<{
           },
           selectedPgId,
         );
+        nextResults[rtId] = { status: "ok" };
         ok++;
-      } catch {
+      } catch (err: any) {
+        nextResults[rtId] = { status: "failed", error: err?.message || "Failed" };
         failed++;
       }
+      setResults({ ...nextResults });
     }
     setSubmitting(false);
     toast({
       title: `Dues added for ${ok} tenant${ok === 1 ? "" : "s"}`,
-      description: failed > 0 ? `${failed} failed — you can retry.` : "No tenant was notified automatically.",
+      description: failed > 0 ? `${failed} failed — retry will only process failed tenants.` : "No tenant was notified automatically.",
       variant: failed > 0 && ok === 0 ? "destructive" : "default",
     });
     if (failed === 0) {
+      setResults({});
       setStep("pick");
       setSelectedRtIds(new Set());
       onOpenChange(false);
     }
   };
+
+  const selectedArray = useMemo(() => Array.from(selectedRtIds), [selectedRtIds]);
+  const failedCount = selectedArray.filter((id) => results[id]?.status === "failed").length;
+  const tenantByRtId = useMemo(() => {
+    const map = new Map<string, any>();
+    for (const t of tenants) {
+      const id = getRtId(t);
+      if (id) map.set(id, t);
+    }
+    return map;
+  }, [tenants]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -285,8 +315,36 @@ export const BulkPickerSheet: React.FC<{
               </div>
             )}
 
+            {Object.keys(results).length > 0 && (
+              <div className="max-h-36 overflow-y-auto space-y-1 rounded-xl border border-[var(--table-border)] p-2">
+                {selectedArray.map((rtId) => {
+                  const res = results[rtId];
+                  if (!res) return null;
+                  const t = tenantByRtId.get(rtId);
+                  return (
+                    <div key={rtId} className="flex items-center justify-between text-[11px]">
+                      <span className="truncate font-medium text-[var(--gray-800)]">
+                        {t ? `${tenantDisplayName(t)} (Room ${tenantRoomNo(t)})` : rtId}
+                      </span>
+                      <span className={res.status === "ok" ? "font-semibold text-[var(--success-text)]" : "font-semibold text-[var(--error-text)]"}>
+                        {res.status === "ok" ? "Added" : `Failed${res.error ? `: ${res.error}` : ""}`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             <div className="flex gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setStep("pick")} className="flex-1">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setResults({});
+                  setStep("pick");
+                }}
+                className="flex-1"
+              >
                 Back
               </Button>
               <Button
@@ -296,7 +354,7 @@ export const BulkPickerSheet: React.FC<{
                 className="flex-1 bg-[var(--brand-600)] text-white"
               >
                 {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
-                Confirm &amp; Add Dues
+                {failedCount > 0 ? `Retry Failed (${failedCount})` : "Confirm & Add Dues"}
               </Button>
             </div>
           </div>
