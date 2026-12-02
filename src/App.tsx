@@ -189,6 +189,7 @@ const App = () => {
           {import.meta.env.DEV && <Route path="/__gallery" element={<GalleryPage />} />}
           {import.meta.env.DEV && <Route path="/__ui" element={<OwnerUiShowcasePage />} />}
           <Route path="/" element={<PublicAuthGate><Login /></PublicAuthGate>} />
+          <Route path="/index.html" element={<Navigate to="/" replace />} />
           <Route path="/login" element={<PublicAuthGate><Login /></PublicAuthGate>} />
           <Route path="/signup" element={<PublicAuthGate><Login initialMode="signup" /></PublicAuthGate>} />
           <Route path="/wa/*" element={<WhatsAppRedirectPage />} />

@@ -57,11 +57,6 @@ const AppLayout = ({ children }: AppLayoutProps) => {
     location.pathname === "/rent-payments" ||
     location.pathname === "/menu";
 
-  // If user is staff and the owner's subscription has expired, enforce full operational lockout.
-  if (!isLoading && isExpired && isStaff) {
-    return <StaffExpiredLockout />;
-  }
-
   // Auto-collapse sidebar on tablet width on resize
   useEffect(() => {
     const handleResize = () => {
@@ -92,9 +87,18 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   const mainRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    mainRef.current?.scrollTo({ top: 0, behavior: "auto" });
-    if (typeof window !== "undefined") window.scrollTo(0, 0);
+    if (typeof mainRef.current?.scrollTo === "function") {
+      mainRef.current.scrollTo({ top: 0, behavior: "auto" });
+    }
+    if (typeof window !== "undefined" && typeof window.scrollTo === "function") {
+      window.scrollTo(0, 0);
+    }
   }, [location.pathname]);
+
+  // If user is staff and the owner's subscription has expired, enforce full operational lockout.
+  if (!isLoading && isExpired && isStaff) {
+    return <StaffExpiredLockout />;
+  }
 
   return (
     <div className="h-dvh w-full overflow-hidden overflow-x-hidden flex bg-gradient-to-b from-[#005555] via-[#005050] to-[#003d3d]">
