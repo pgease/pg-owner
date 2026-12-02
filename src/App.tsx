@@ -26,6 +26,7 @@ import ContactUsPage from "./pages/ContactUsPage";
 import Login from "./pages/Login";
 import { PublicAuthGate } from "./components/auth/PublicAuthGate";
 import { OfflineScreen } from "./components/layout/OfflineScreen";
+import OwnerUiShowcasePage from "./pages/OwnerUiShowcasePage";
 import NotificationsPage from "./pages/NotificationsPage";
 import Onboarding from "./pages/Onboarding";
 import NotFound from "./pages/NotFound";
@@ -179,6 +180,7 @@ const App = () => {
         <Routes>
           {/* Auth routes (no layout) — logged-in users go to dashboard; app shell shows splash first */}
           {import.meta.env.DEV && <Route path="/__gallery" element={<GalleryPage />} />}
+          {import.meta.env.DEV && <Route path="/__ui" element={<OwnerUiShowcasePage />} />}
           <Route path="/" element={<PublicAuthGate><Login /></PublicAuthGate>} />
           <Route path="/login" element={<PublicAuthGate><Login /></PublicAuthGate>} />
           <Route path="/signup" element={<PublicAuthGate><Login initialMode="signup" /></PublicAuthGate>} />
