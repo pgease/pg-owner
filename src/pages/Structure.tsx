@@ -20,6 +20,7 @@ import {
   Pencil,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { dedupeRoomsById } from "@/lib/roomUtils";
 import { Badge } from "@/components/ui/badge";
 import { useApp } from "@/context/AppContext";
 import {
@@ -232,7 +233,7 @@ export default function Structure() {
 
   // Query all rooms across property without requiring strict block/floor IDs
   const allRoomsQuery = useRoomsList(currentPropertyId, undefined, undefined, { requireBlockAndFloor: false });
-  const allRooms = allRoomsQuery.data ?? [];
+  const allRooms = useMemo(() => dedupeRoomsById(allRoomsQuery.data ?? []), [allRoomsQuery.data]);
 
   // P0 Bug 4: If blocks table is empty but rooms exist, synthesize blocks from room data
   const blocks = useMemo(() => {

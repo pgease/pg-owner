@@ -124,7 +124,12 @@ const Tenants = () => {
   const [selectedBlockId, setSelectedBlockId] = useState<string>("");
   const [selectedFloorId, setSelectedFloorId] = useState<string>("");
   const [selectedRoomId, setSelectedRoomId] = useState<string>("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "notice" | "moved_out">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "notice" | "moved_out">(() =>
+    location.pathname.startsWith("/people/old-tenants") ? "moved_out" : "all",
+  );
+  useEffect(() => {
+    setStatusFilter(location.pathname.startsWith("/people/old-tenants") ? "moved_out" : "all");
+  }, [location.pathname]);
   const [density, setDensity] = useState<"default" | "compact">("default");
 
   // Drawer inspection state

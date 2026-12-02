@@ -61,10 +61,15 @@ function priorityTone(priority?: string): "error" | "warning" | "neutral" {
   return "neutral";
 }
 
-function roomLine(tenant?: PropertyTenant) {
-  if (!tenant) return "Room not linked";
-  const room = tenant.roomNumber ? `Room ${tenant.roomNumber}` : "Room not set";
-  return tenant.bedNumber ? `${room} · Bed ${tenant.bedNumber}` : room;
+function roomLine(complaint?: Complaint, tenant?: PropertyTenant) {
+  const roomNo = complaint?.roomNumber || tenant?.roomNumber;
+  const parts = [
+    complaint?.block,
+    complaint?.floor,
+    roomNo ? `Room ${roomNo}` : undefined,
+    tenant?.bedNumber ? `Bed ${tenant.bedNumber}` : undefined,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(" · ") : "Room not linked";
 }
 
 const Complaints = () => {
@@ -109,7 +114,18 @@ const Complaints = () => {
       const query = searchQuery.trim().toLowerCase();
       if (!query) return true;
       const tenant = complaint.tenantId ? tenantMap.get(complaint.tenantId) : undefined;
-      const haystack = [tenant?.name, complaint.subject, complaint.description, complaint.category, complaint.id]
+      const haystack = [
+        complaint.tenantName,
+        tenant?.name,
+        complaint.roomNumber,
+        tenant?.roomNumber,
+        complaint.floor,
+        complaint.block,
+        complaint.subject,
+        complaint.description,
+        complaint.category,
+        complaint.id,
+      ]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
@@ -293,7 +309,7 @@ const Complaints = () => {
                               <p className="mt-1 line-clamp-2 text-sm text-[var(--gray-700)]">{complaint.description}</p>
                             ) : null}
                             <p className="mt-1 text-xs text-[var(--gray-500)]">
-                              {tenant?.name || "Tenant"} · {roomLine(tenant)} · {complaint.category?.trim() || "General"} · {complaint.createdAt ? formatDate(complaint.createdAt) : "—"}
+                              {complaint.tenantName || tenant?.name || "Tenant"} · {roomLine(complaint, tenant)} · {complaint.category?.trim() || "General"} · {complaint.createdAt ? formatDate(complaint.createdAt) : "—"}
                             </p>
                           </button>
                           <CanAccess permission="complaint_edit_assign">
@@ -350,12 +366,17 @@ const Complaints = () => {
                 <p className="text-xs font-medium uppercase tracking-wide text-[var(--gray-500)]">Tenant</p>
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-medium text-[var(--gray-900)]">{selectedTenant?.name || "Tenant"}</p>
-                    <p className="text-xs text-[var(--gray-600)]">{roomLine(selectedTenant)}</p>
+                    <p className="text-sm font-medium text-[var(--gray-900)]">
+                      {selectedComplaint?.tenantName || selectedTenant?.name || "Tenant"}
+                    </p>
+                    <p className="text-xs text-[var(--gray-600)]">{roomLine(selectedComplaint ?? undefined, selectedTenant)}</p>
                   </div>
-                  {selectedTenant?.phone ? (
-                    <a href={`tel:${selectedTenant.phone}`} className="text-xs font-medium text-[var(--brand-700)] hover:underline">
-                      {selectedTenant.phone}
+                  {(selectedComplaint?.tenantPhone || selectedTenant?.phone) ? (
+                    <a
+                      href={`tel:${selectedComplaint?.tenantPhone || selectedTenant?.phone}`}
+                      className="text-xs font-medium text-[var(--brand-700)] hover:underline"
+                    >
+                      {selectedComplaint?.tenantPhone || selectedTenant?.phone}
                     </a>
                   ) : null}
                 </div>

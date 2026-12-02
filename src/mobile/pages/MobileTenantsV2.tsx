@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { CheckCircle2, Clock, Download, LayoutList, MoreHorizontal, MoreVertical, Plus, Search, Users } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { isTenantKycVerified, isTenantOnNotice, usePropertySummary } from "@/mobile/hooks/usePropertySummary";
+import { tenantStayStatus } from "@/lib/tenantDisplay";
 import { useNetworkStatus } from "@/mobile/hooks/useNetworkStatus";
 import { formatCount, formatINR } from "@/mobile/utils/formatters";
 import { MobileAppHeader } from "@/mobile/components/ui/MobileHeaders";
@@ -26,7 +27,9 @@ import { MascotEmptyState, MascotErrorState } from "@/mobile/components/ui/Masco
 import { toast } from "@/components/ui/use-toast";
 
 export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
+  const location = useLocation();
   const navigate = useNavigate();
+  const isOldTenants = location.pathname.startsWith("/people/old-tenants");
   const { selectedPgId } = useApp();
   const { summary, tenants, isLoading, tenantsError, refetchAll, refetchTenants } = usePropertySummary(selectedPgId);
   const { isOffline, lastUpdated } = useNetworkStatus();
@@ -47,7 +50,11 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return tenants.filter((t: any) => {
-      if (tab === "notice" && !isTenantOnNotice(t)) return false;
+      if (isOldTenants) {
+        if (tenantStayStatus(t) !== "MOVED_OUT") return false;
+      } else if (tab === "notice" && !isTenantOnNotice(t)) {
+        return false;
+      }
       if (kycFilter === "pending" && isTenantKycVerified(t)) return false;
       if (kycFilter === "verified" && !isTenantKycVerified(t)) return false;
       if (!q) return true;
@@ -56,7 +63,7 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
       const room = String(t.roomNumber ?? t.room?.roomNumber ?? "").toLowerCase();
       return name.includes(q) || phone.includes(q) || room.includes(q);
     });
-  }, [tenants, tab, kycFilter, search]);
+  }, [tenants, isOldTenants, tab, kycFilter, search]);
 
   const handleAddTenant = () => {
     if (isOffline) {
