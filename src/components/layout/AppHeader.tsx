@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Menu,
@@ -14,8 +14,14 @@ import {
   Sparkles,
   ShieldCheck,
   Search,
+  X,
+  ArrowRight,
   Bell,
   Command,
+  LayoutDashboard,
+  Users,
+  IndianRupee,
+  Wrench,
   HelpCircle,
 } from "lucide-react";
 import {
@@ -45,6 +51,27 @@ interface AppHeaderProps {
   isSidebarCollapsed?: boolean;
 }
 
+const SEARCH_COMMANDS = [
+  { title: "Dashboard", category: "Overview", icon: LayoutDashboard, url: "/dashboard", keywords: "home summary stats overview" },
+  { title: "All Tenants", category: "Tenants", icon: Users, url: "/tenants", keywords: "tenant resident occupant customer find list" },
+  { title: "Rent Collection & Dues", category: "Finance", icon: IndianRupee, url: "/rent-payments", keywords: "payment rent collect dues pending overdue unpaid defaulter" },
+  { title: "Payment History", category: "Finance", icon: IndianRupee, url: "/rent-payments/history", keywords: "transactions receipts ledger history" },
+  { title: "Expenses Tracker", category: "Finance", icon: IndianRupee, url: "/expenses", keywords: "bills electricity maintenance spend cost" },
+  { title: "Rooms & Structure", category: "Property", icon: Building2, url: "/my-pgs/structure", keywords: "rooms beds floors building layout" },
+  { title: "Facilities", category: "Property", icon: Building2, url: "/my-pgs/amenities", keywords: "facilities amenities ac geyser laundry gym ro water" },
+  { title: "Restrictions", category: "Property", icon: Building2, url: "/my-pgs/restrictions", keywords: "restrictions house rules gate timing curfew smoking policy rules" },
+  { title: "WiFi Settings", category: "Property", icon: Building2, url: "/my-pgs/wifi", keywords: "internet router password wifi ssid" },
+  { title: "Notice Board", category: "Property", icon: Building2, url: "/my-pgs/notices", keywords: "announcement circular broadcast notice" },
+  { title: "Complaints & Maintenance", category: "Operations", icon: Wrench, url: "/complaints", keywords: "issues repair ticket plumber electrician" },
+  { title: "Guest Requests & Check-in", category: "Operations", icon: Users, url: "/tenants/guests", keywords: "guest visitor checkin arrival visitor log stay" },
+  { title: "Night Out Logs & Permissions", category: "Operations", icon: Wrench, url: "/nightout", keywords: "night out permission inform late night leave curfew" },
+  { title: "Food & Meal Timings", category: "Operations", icon: Sparkles, url: "/food", keywords: "mess breakfast lunch dinner menu kitchen" },
+  { title: "Staff & Permissions", category: "Management", icon: User, url: "/team", keywords: "manager warden security cook team staff roles" },
+  { title: "Financial Reports", category: "Reports", icon: Building2, url: "/reports", keywords: "profit loss report analytics revenue" },
+  { title: "Account Settings", category: "Settings", icon: User, url: "/settings", keywords: "profile bank details password account" },
+  { title: "Plans & Subscription", category: "Settings", icon: Sparkles, url: "/plans", keywords: "upgrade renew billing pro lite plan" },
+];
+
 const AppHeader = ({ onMenuToggle, onSidebarToggle, isSidebarCollapsed }: AppHeaderProps) => {
   const { properties, selectedPgId, setSelectedPgId, language, setLanguage, setIsPgSwitcherOpen } = useApp();
   const navigate = useNavigate();
@@ -54,9 +81,9 @@ const AppHeader = ({ onMenuToggle, onSidebarToggle, isSidebarCollapsed }: AppHea
   const { isDark, setIsDark } = useThemeMode();
   const [trialExpiredOpen, setTrialExpiredOpen] = useState(false);
 
-  const openGlobalSearch = () => {
-    window.dispatchEvent(new CustomEvent("pgease:open-search"));
-  };
+  const [searchModalOpen, setSearchModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const list = properties;
   const selectedPg = useMemo(
@@ -83,6 +110,43 @@ const AppHeader = ({ onMenuToggle, onSidebarToggle, isSidebarCollapsed }: AppHea
       window.removeEventListener("open-edit-profile", handleOpenEditProfile);
     };
   }, []);
+
+  // Global Cmd+K / Ctrl+K keyboard shortcut
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchModalOpen((prev) => !prev);
+      }
+      if (e.key === "Escape") {
+        setSearchModalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (searchModalOpen) {
+      setTimeout(() => searchInputRef.current?.focus(), 50);
+    } else {
+      setSearchQuery("");
+    }
+  }, [searchModalOpen]);
+
+  const filteredCommands = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return SEARCH_COMMANDS.slice(0, 8);
+    return SEARCH_COMMANDS.filter(
+      (cmd) =>
+        cmd.title.toLowerCase().includes(q) ||
+        cmd.category.toLowerCase().includes(q) ||
+        cmd.keywords.toLowerCase().includes(q) ||
+        cmd.url.toLowerCase().includes(q)
+    );
+  }, [searchQuery]);
+
+
 
   const { items: notificationItems, unreadCount, markRead, markAllRead } = useOwnerNotifications();
 
@@ -184,9 +248,9 @@ const AppHeader = ({ onMenuToggle, onSidebarToggle, isSidebarCollapsed }: AppHea
           <div className="hidden sm:flex flex-1 max-w-md mx-2 sm:mx-6 justify-center min-w-0">
             <button
               type="button"
-              onClick={openGlobalSearch}
+              onClick={() => setSearchModalOpen(true)}
               className="group flex items-center justify-between gap-2.5 bg-black/25 hover:bg-black/35 focus:bg-black/45 border border-white/20 hover:border-teal-300 rounded-full px-4 py-2 w-full text-xs text-white shadow-inner transition-all ring-1 ring-teal-400/25 hover:ring-teal-400/50 cursor-pointer text-left min-w-0"
-              title="Click or press ⌘K to open global search"
+              title="Click or press ⌘K to open command palette"
             >
               <div className="flex items-center gap-2.5 text-teal-100/80 group-hover:text-white transition-colors truncate min-w-0">
                 <Search className="h-3.5 w-3.5 text-teal-200 shrink-0" />
@@ -203,7 +267,7 @@ const AppHeader = ({ onMenuToggle, onSidebarToggle, isSidebarCollapsed }: AppHea
             {/* Mobile-only Quick Search Button */}
             <button
               type="button"
-              onClick={openGlobalSearch}
+              onClick={() => setSearchModalOpen(true)}
               className="sm:hidden h-8 w-8 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center justify-center transition-all shadow-xs cursor-pointer shrink-0"
               aria-label="Open search"
               title="Search"
@@ -517,6 +581,142 @@ const AppHeader = ({ onMenuToggle, onSidebarToggle, isSidebarCollapsed }: AppHea
           </div>
         </div>
       </header>
+
+
+
+      {/* Quick Command Palette Modal Dialog */}
+      {searchModalOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center pt-10 sm:pt-24 px-3 sm:px-4 bg-black/65 backdrop-blur-xs animate-in fade-in duration-150"
+          onClick={() => setSearchModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-xl bg-slate-900 border border-slate-700/80 text-white rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col max-h-[85vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Search Input Bar */}
+            <div className="flex items-center gap-3 px-4 py-3.5 border-b border-slate-800 bg-slate-900/90">
+              <Search className="h-5 w-5 text-teal-400 shrink-0" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    if (filteredCommands.length > 0) {
+                      navigate(filteredCommands[0].url);
+                      setSearchModalOpen(false);
+                    } else if (searchQuery.trim()) {
+                      navigate(`/tenants?search=${encodeURIComponent(searchQuery.trim())}`);
+                      setSearchModalOpen(false);
+                    }
+                  }
+                }}
+                placeholder="Search commands, pages, rooms, dues... (Press Enter)"
+                className="w-full bg-transparent text-sm text-white placeholder:text-slate-400 outline-none"
+              />
+              {searchQuery ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="text-slate-400 hover:text-white transition-colors"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              ) : null}
+              <kbd
+                onClick={() => setSearchModalOpen(false)}
+                className="hidden sm:inline-flex items-center rounded-md bg-slate-800 border border-slate-700 px-2 py-0.5 text-[10px] font-bold text-slate-400 hover:text-white cursor-pointer"
+              >
+                ESC
+              </kbd>
+            </div>
+
+            {/* Results / Navigation List */}
+            <div className="flex-1 overflow-y-auto p-2 space-y-1 max-h-[380px] scrollbar-thin">
+              {filteredCommands.length > 0 ? (
+                filteredCommands.map((cmd, idx) => (
+                  <button
+                    key={cmd.title}
+                    type="button"
+                    onClick={() => {
+                      navigate(cmd.url);
+                      setSearchModalOpen(false);
+                    }}
+                    className={cn(
+                      "w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer group",
+                      idx === 0 ? "bg-teal-500/15 text-white" : "hover:bg-slate-800/80 text-slate-200 hover:text-white"
+                    )}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="h-8 w-8 rounded-lg bg-slate-800 border border-slate-700/60 flex items-center justify-center text-teal-400 group-hover:bg-teal-500/20 group-hover:text-teal-300 transition-colors shrink-0">
+                        <cmd.icon className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[13.5px] font-semibold truncate leading-tight group-hover:text-white">
+                          {cmd.title}
+                        </p>
+                        <p className="text-[11px] text-slate-400 truncate leading-tight mt-0.5">
+                          {cmd.category} · {cmd.url}
+                        </p>
+                      </div>
+                    </div>
+                    <ArrowRight className="h-4 w-4 text-slate-500 group-hover:text-teal-300 transition-colors shrink-0 opacity-0 group-hover:opacity-100" />
+                  </button>
+                ))
+              ) : searchQuery.trim() ? (
+                <div className="p-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigate(`/tenants?search=${encodeURIComponent(searchQuery.trim())}`);
+                      setSearchModalOpen(false);
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-teal-500/15 text-white text-left"
+                  >
+                    <Search className="h-4 w-4 text-teal-300" />
+                    <span className="text-[13.5px] font-semibold">Search tenants for "{searchQuery.trim()}"</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="p-6 text-center">
+                  <p className="text-sm font-semibold text-slate-300">
+                    No direct command found for "{searchQuery}"
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Press <span className="text-teal-400 font-bold">Enter</span> to search directly in Tenants & Records.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigate(`/tenants?search=${encodeURIComponent(searchQuery.trim())}`);
+                      setSearchModalOpen(false);
+                    }}
+                    className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    <Search className="h-3.5 w-3.5" />
+                    <span>Search Tenants for "{searchQuery}"</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="px-4 py-2.5 bg-slate-950/60 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400 select-none">
+              <div className="flex items-center gap-3">
+                <span className="flex items-center gap-1">
+                  <kbd className="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 text-[10px] text-slate-300">↵</kbd> Select
+                </span>
+                <span className="flex items-center gap-1">
+                  <kbd className="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 text-[10px] text-slate-300">ESC</kbd> Close
+                </span>
+              </div>
+              <span className="text-teal-400 font-medium">Quick Command Palette</span>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <TrialExpiredGateModal
         open={trialExpiredOpen}

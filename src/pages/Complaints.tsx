@@ -21,9 +21,9 @@ import { formatDate } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/components/mobile/MobileUi";
 
-type StatusTab = "all" | "open" | "in_progress" | "closed_inactive";
+type StatusTab = "all" | "open" | "in_progress" | "resolved";
 
-const STATUS_OPTIONS: { value: "open" | "in_progress" | "resolved"; label: string }[] = [
+const STATUS_OPTIONS: { value: Exclude<StatusTab, "all">; label: string }[] = [
   { value: "open", label: "Open" },
   { value: "in_progress", label: "In progress" },
   { value: "resolved", label: "Resolved" },
@@ -61,15 +61,10 @@ function priorityTone(priority?: string): "error" | "warning" | "neutral" {
   return "neutral";
 }
 
-function roomLine(complaint?: Complaint, tenant?: PropertyTenant) {
-  const roomNo = complaint?.roomNumber || tenant?.roomNumber;
-  const parts = [
-    complaint?.block,
-    complaint?.floor,
-    roomNo ? `Room ${roomNo}` : undefined,
-    tenant?.bedNumber ? `Bed ${tenant.bedNumber}` : undefined,
-  ].filter(Boolean);
-  return parts.length > 0 ? parts.join(" · ") : "Room not linked";
+function roomLine(tenant?: PropertyTenant) {
+  if (!tenant) return "Room not linked";
+  const room = tenant.roomNumber ? `Room ${tenant.roomNumber}` : "Room not set";
+  return tenant.bedNumber ? `${room} · Bed ${tenant.bedNumber}` : room;
 }
 
 const Complaints = () => {
@@ -102,37 +97,19 @@ const Complaints = () => {
     return {
       open: rawComplaints.filter((complaint) => norm(complaint.status) === "open").length,
       in_progress: rawComplaints.filter((complaint) => norm(complaint.status) === "in_progress").length,
-      closed_inactive: rawComplaints.filter((complaint) => {
-        const st = norm(complaint.status);
-        return st === "resolved" || st === "closed";
-      }).length,
+      resolved: rawComplaints.filter((complaint) => norm(complaint.status) === "resolved").length,
     };
   }, [rawComplaints]);
 
   const filteredComplaints = useMemo(() => {
     return rawComplaints.filter((complaint) => {
       const status = norm(complaint.status);
-      if (activeTab === "closed_inactive") {
-        if (status !== "resolved" && status !== "closed") return false;
-      } else if (activeTab !== "all" && status !== activeTab) {
-        return false;
-      }
+      if (activeTab !== "all" && status !== activeTab) return false;
       if (priorityFilter !== "all" && norm(complaint.priority) !== priorityFilter) return false;
       const query = searchQuery.trim().toLowerCase();
       if (!query) return true;
       const tenant = complaint.tenantId ? tenantMap.get(complaint.tenantId) : undefined;
-      const haystack = [
-        complaint.tenantName,
-        tenant?.name,
-        complaint.roomNumber,
-        tenant?.roomNumber,
-        complaint.floor,
-        complaint.block,
-        complaint.subject,
-        complaint.description,
-        complaint.category,
-        complaint.id,
-      ]
+      const haystack = [tenant?.name, complaint.subject, complaint.description, complaint.category, complaint.id]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
@@ -219,12 +196,12 @@ const Complaints = () => {
                 onClick={() => setActiveTab((tab) => (tab === "in_progress" ? "all" : "in_progress"))}
               />
               <StatCard
-                label="Closed / Inactive"
-                value={isLoading ? "—" : counts.closed_inactive}
+                label="Resolved"
+                value={isLoading ? "—" : counts.resolved}
                 tone="success"
                 icon={<Check className="h-4 w-4" />}
-                hint="Resolved & closed"
-                onClick={() => setActiveTab((tab) => (tab === "closed_inactive" ? "all" : "closed_inactive"))}
+                hint="Closed"
+                onClick={() => setActiveTab((tab) => (tab === "resolved" ? "all" : "resolved"))}
               />
             </div>
 
@@ -244,7 +221,7 @@ const Complaints = () => {
                 className="h-9 w-full sm:max-w-xs"
               />
               <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
-                {(["all", "open", "in_progress", "closed_inactive"] as const).map((status) => (
+                {(["all", "open", "in_progress", "resolved"] as const).map((status) => (
                   <Button
                     key={status}
                     type="button"
@@ -252,7 +229,7 @@ const Complaints = () => {
                     variant={activeTab === status ? "default" : "outline"}
                     onClick={() => setActiveTab(status)}
                   >
-                    {status === "all" ? "All" : status === "closed_inactive" ? "Closed/Inactive" : statusLabel(status)}
+                    {status === "all" ? "All" : status === "in_progress" ? "In progress" : statusLabel(status)}
                   </Button>
                 ))}
               </div>
@@ -316,7 +293,7 @@ const Complaints = () => {
                               <p className="mt-1 line-clamp-2 text-sm text-[var(--gray-700)]">{complaint.description}</p>
                             ) : null}
                             <p className="mt-1 text-xs text-[var(--gray-500)]">
-                              {complaint.tenantName || tenant?.name || "Tenant"} · {roomLine(complaint, tenant)} · {complaint.category?.trim() || "General"} · {complaint.createdAt ? formatDate(complaint.createdAt) : "—"}
+                              {tenant?.name || "Tenant"} · {roomLine(tenant)} · {complaint.category?.trim() || "General"} · {complaint.createdAt ? formatDate(complaint.createdAt) : "—"}
                             </p>
                           </button>
                           <CanAccess permission="complaint_edit_assign">
@@ -373,17 +350,12 @@ const Complaints = () => {
                 <p className="text-xs font-medium uppercase tracking-wide text-[var(--gray-500)]">Tenant</p>
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-medium text-[var(--gray-900)]">
-                      {selectedComplaint?.tenantName || selectedTenant?.name || "Tenant"}
-                    </p>
-                    <p className="text-xs text-[var(--gray-600)]">{roomLine(selectedComplaint ?? undefined, selectedTenant)}</p>
+                    <p className="text-sm font-medium text-[var(--gray-900)]">{selectedTenant?.name || "Tenant"}</p>
+                    <p className="text-xs text-[var(--gray-600)]">{roomLine(selectedTenant)}</p>
                   </div>
-                  {(selectedComplaint?.tenantPhone || selectedTenant?.phone) ? (
-                    <a
-                      href={`tel:${selectedComplaint?.tenantPhone || selectedTenant?.phone}`}
-                      className="text-xs font-medium text-[var(--brand-700)] hover:underline"
-                    >
-                      {selectedComplaint?.tenantPhone || selectedTenant?.phone}
+                  {selectedTenant?.phone ? (
+                    <a href={`tel:${selectedTenant.phone}`} className="text-xs font-medium text-[var(--brand-700)] hover:underline">
+                      {selectedTenant.phone}
                     </a>
                   ) : null}
                 </div>

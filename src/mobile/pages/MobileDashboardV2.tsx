@@ -32,6 +32,7 @@ import { useMonthlyOwnerKpis } from "@/hooks/usePropertyOwnerQueries";
 import { usePropertySummary } from "@/mobile/hooks/usePropertySummary";
 import { useNetworkStatus } from "@/mobile/hooks/useNetworkStatus";
 import { formatCount } from "@/mobile/utils/formatters";
+import { NAV_REGISTRY, searchNavRegistry } from "@/mobile/navRegistry";
 import { tokens, type IconTone } from "@/mobile/tokens";
 import { MobileAppHeader } from "@/mobile/components/ui/MobileHeaders";
 import { PageScaffold } from "@/mobile/components/ui/PageScaffold";
@@ -69,12 +70,10 @@ export function MobileDashboardV2() {
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const kpis = useMonthlyOwnerKpis(selectedPgId, selectedMonth, selectedYear);
 
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [moreActionsOpen, setMoreActionsOpen] = useState(false);
   const [countInfoOpen, setCountInfoOpen] = useState(false);
-
-  const openGlobalSearch = () => {
-    window.dispatchEvent(new CustomEvent("pgease:open-search"));
-  };
 
   const list = Array.isArray(properties) ? properties : [];
   const headline = kpis.data?.headlineNumbers;
@@ -108,6 +107,25 @@ export function MobileDashboardV2() {
     }
     fn();
   };
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim();
+    if (!q) return NAV_REGISTRY.slice(0, 8);
+    return searchNavRegistry(q);
+  }, [searchQuery]);
+
+  const matchingTenants = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (q.length < 2) return [];
+    return tenants
+      .filter(
+        (t) =>
+          String(t.name ?? "").toLowerCase().includes(q) ||
+          String((t as any).roomNumber ?? "").toLowerCase().includes(q) ||
+          String((t as any).phone ?? "").includes(q),
+      )
+      .slice(0, 5);
+  }, [searchQuery, tenants]);
 
   const quickActions: Array<{
     id: string;
@@ -260,14 +278,6 @@ export function MobileDashboardV2() {
             onClick={() => navigate("/tenants/kyc?type=agreement")}
           />
         </div>
-        <button
-          type="button"
-          onClick={openGlobalSearch}
-          className="mt-3 w-full flex items-center gap-2.5 rounded-xl bg-white/15 hover:bg-white/20 border border-white/20 px-3.5 py-2.5 text-left text-xs text-white/90 transition-colors cursor-pointer"
-        >
-          <Search className="h-4 w-4 text-white/80 shrink-0" />
-          <span className="truncate">Search tenants, phone, rooms, actions...</span>
-        </button>
       </div>
       <div className="px-4 -mt-4 space-y-5">
         {isError ? (
@@ -357,7 +367,7 @@ export function MobileDashboardV2() {
             {/* Search Actions Bar */}
             <button
               type="button"
-              onClick={openGlobalSearch}
+              onClick={() => setSearchOpen(true)}
               className="w-full ms-tile px-4 h-12 flex items-center gap-3 text-left text-[13px] text-[var(--ms-placeholder)] cursor-pointer"
             >
               <Search className="h-4 w-4 text-[var(--ms-ink-3)] shrink-0" />
@@ -600,6 +610,70 @@ export function MobileDashboardV2() {
           <PrimaryButton type="button" className="w-full mt-2" onClick={() => setCountInfoOpen(false)}>
             Got it
           </PrimaryButton>
+        </div>
+      </BottomSheet>
+
+      {/* Search Actions & Tenants Sheet */}
+      <BottomSheet open={searchOpen} onClose={() => setSearchOpen(false)} title="Search Actions & Tenants">
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-page)] px-3 h-11">
+            <Search className="h-4 w-4 text-[var(--ms-ink-3)]" />
+            <input
+              autoFocus
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search rent, kiraya, tenant, wifi, complaint..."
+              className="w-full bg-transparent text-[14px] text-[var(--ms-ink)] placeholder:text-[var(--ms-placeholder)] focus:outline-none"
+            />
+          </div>
+
+          {matchingTenants.length > 0 && (
+            <div className="space-y-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ms-ink-3)] px-1">
+                Tenants
+              </div>
+              <div className="divide-y divide-[var(--ms-divider)] rounded-2xl border border-[var(--ms-border)] overflow-hidden">
+                {matchingTenants.map((t) => (
+                  <ListRow
+                    key={t.id}
+                    tone="teal"
+                    icon={<Users className="h-5 w-5" />}
+                    title={t.name || "Tenant"}
+                    subtitle={`Room ${(t as any).roomNumber ?? "—"}`}
+                    onClick={() => {
+                      setSearchOpen(false);
+                      navigate(`/tenants/${t.id}`);
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ms-ink-3)] px-1">
+              Screens & Actions
+            </div>
+            <div className="divide-y divide-[var(--ms-divider)] rounded-2xl border border-[var(--ms-border)] overflow-hidden">
+              {searchResults.map((item) => (
+                <ListRow
+                  key={item.id}
+                  tone="blue"
+                  icon={<MoreHorizontal className="h-5 w-5" />}
+                  title={item.label}
+                  subtitle={item.subtitle}
+                  onClick={() => {
+                    setSearchOpen(false);
+                    navigate(item.route);
+                  }}
+                />
+              ))}
+              {searchResults.length === 0 && (
+                <div className="p-4 text-center text-[13px] text-[var(--ms-ink-3)]">No matching actions found</div>
+              )}
+            </div>
+          </div>
         </div>
       </BottomSheet>
 

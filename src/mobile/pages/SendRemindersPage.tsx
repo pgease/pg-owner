@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Check, CheckCircle2, Send } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useRentCollectionDashboard } from "@/hooks/usePropertyOwnerQueries";
@@ -27,19 +27,7 @@ export default function SendRemindersPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [sending, setSending] = useState(false);
-  const [sentIds, setSentIds] = useState<Set<string>>(new Set());
   const [results, setResults] = useState<{ sent: number; failed: number; lastError?: string } | null>(null);
-
-  useEffect(() => {
-    setSentIds(new Set());
-    setSelectedIds([]);
-    setResults(null);
-  }, [selectedPgId]);
-
-  const pendingSelectedIds = useMemo(
-    () => selectedIds.filter((id) => !sentIds.has(id)),
-    [selectedIds, sentIds],
-  );
 
   const duesList = useMemo(() => {
     return unpaidRaw
@@ -76,14 +64,12 @@ export default function SendRemindersPage() {
   };
 
   const handleSend = async () => {
-    const pendingIds = selectedIds.filter((id) => !sentIds.has(id));
-    if (!pendingIds.length || !selectedPgId) return;
+    if (!selectedIds.length || !selectedPgId) return;
     setSending(true);
     let sent = 0;
     let failed = 0;
     let lastError: string | undefined;
-    const nextSent = new Set(sentIds);
-    for (const id of pendingIds) {
+    for (const id of selectedIds) {
       const item = duesList.find((d) => d.id === id);
       if (!item?.roomTenantId) {
         failed++;
@@ -92,8 +78,6 @@ export default function SendRemindersPage() {
       }
       try {
         await sendWhatsAppRentReminder(selectedPgId, item.roomTenantId);
-        nextSent.add(id);
-        setSentIds(new Set(nextSent));
         sent++;
       } catch (err: any) {
         failed++;
@@ -104,7 +88,7 @@ export default function SendRemindersPage() {
     setResults({ sent, failed, lastError });
     toast({
       title: `Reminders sent: ${sent}`,
-      description: failed > 0 ? `${failed} failed${lastError ? ` (${lastError})` : " — retry will skip already-sent residents."}` : "All selected residents notified on WhatsApp.",
+      description: failed > 0 ? `${failed} failed${lastError ? ` (${lastError})` : " — you can retry."}` : "All selected residents notified on WhatsApp.",
       variant: failed > 0 && sent === 0 ? "destructive" : "default",
     });
   };
@@ -224,7 +208,7 @@ export default function SendRemindersPage() {
         <div className="sticky top-2 z-20">
           <PrimaryButton
             type="button"
-            disabled={pendingSelectedIds.length === 0 || sending}
+            disabled={selectedIds.length === 0 || sending}
             onClick={() => setConfirmOpen(true)}
             className="w-full shadow-md"
           >
@@ -232,9 +216,9 @@ export default function SendRemindersPage() {
             <span>
               {sending
                 ? "Sending via WhatsApp..."
-                : pendingSelectedIds.length === 0
+                : selectedIds.length === 0
                   ? "Select tenant(s) below to send"
-                  : `Send WhatsApp to ${pendingSelectedIds.length} tenant${pendingSelectedIds.length === 1 ? "" : "s"}`}
+                  : `Send WhatsApp to ${selectedIds.length} tenant${selectedIds.length === 1 ? "" : "s"}`}
             </span>
           </PrimaryButton>
         </div>
@@ -244,7 +228,7 @@ export default function SendRemindersPage() {
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title="Send WhatsApp Reminders?"
-        description={`Send WhatsApp rent reminder to ${pendingSelectedIds.length} pending resident(s)?`}
+        description={`Send WhatsApp rent reminder to ${selectedIds.length} selected resident(s)?`}
         confirmLabel="Send"
         onConfirm={() => void handleSend()}
       />

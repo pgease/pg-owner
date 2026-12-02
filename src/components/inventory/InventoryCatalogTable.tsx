@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Plus, Edit2, CheckCircle2, XCircle, Search, Tag, DollarSign, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -162,17 +161,17 @@ export const InventoryCatalogTable = ({ pgId, catalog, onRefresh }: InventoryCat
       {/* Catalog Items Table */}
       <div className="rounded-xl border border-border/80 bg-white overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <Table className="text-xs text-left">
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="px-4">Item Name</TableHead>
-                <TableHead className="px-4">Category</TableHead>
-                <TableHead className="px-4">Level</TableHead>
-                <TableHead className="px-4 text-right">Replacement Value (₹)</TableHead>
-                <TableHead className="px-4 text-center">Status</TableHead>
-                <TableHead className="px-4 text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
+          <table className="w-full text-xs text-left">
+            <thead className="bg-slate-50 border-b border-border/70 text-muted-foreground font-semibold uppercase tracking-wider text-[11px]">
+              <tr>
+                <th className="py-3 px-4">Item Name</th>
+                <th className="py-3 px-4">Category</th>
+                <th className="py-3 px-4">Level</th>
+                <th className="py-3 px-4 text-right">Replacement Value (₹)</th>
+                <th className="py-3 px-4 text-center">Status</th>
+                <th className="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
             <tbody className="divide-y divide-border/50">
               {filteredItems.length === 0 ? (
                 <tr>
@@ -249,7 +248,7 @@ export const InventoryCatalogTable = ({ pgId, catalog, onRefresh }: InventoryCat
                 ))
               )}
             </tbody>
-          </Table>
+          </table>
         </div>
       </div>
 

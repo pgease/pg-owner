@@ -42,7 +42,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { TrialExpiredGateModal } from "@/components/common/TrialExpiredGateModal";
-import { getDesktopSidebarNav, type SidebarGroupChild as NavChild, type SidebarGroupItem as NavItem } from "@/config/ownerNav";
+import { NAV_ITEMS, type NavChild, type NavItem } from "@/lib/ownerNav";
 
 interface AppSidebarProps {
   collapsed: boolean;
@@ -180,19 +180,13 @@ const SidebarContent = ({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
     return false;
   };
 
-  const navItems = useMemo(() => getDesktopSidebarNav(), []);
-
-  const matchesRoute = (route: string, aliases?: string[]) => {
-    const check = (r: string) => location.pathname === r || (r !== "/" && location.pathname.startsWith(r));
-    if (check(route)) return true;
-    return aliases?.some(check) ?? false;
-  };
-
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
-    getDesktopSidebarNav().forEach((item) => {
+    NAV_ITEMS.forEach((item) => {
       if (item.children) {
-        const matches = item.children.some((c) => matchesRoute(c.url, c.aliases));
+        const matches = item.children.some(
+          (c) => location.pathname === c.url || (c.url !== "/" && location.pathname.startsWith(c.url)),
+        );
         if (matches) initial[item.title] = true;
       }
     });
@@ -205,11 +199,13 @@ const SidebarContent = ({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
   };
 
   const isGroupActive = (item: NavItem): boolean => {
-    if (matchesRoute(item.url, item.aliases)) return true;
+    if (location.pathname === item.url) return true;
     if (item.children) {
-      return item.children.some((c) => matchesRoute(c.url, c.aliases));
+      return item.children.some(
+        (c) => location.pathname === c.url || (c.url !== "/" && location.pathname.startsWith(c.url)),
+      );
     }
-    return false;
+    return item.url !== "/" && location.pathname.startsWith(item.url);
   };
 
   const isGroupOpen = (item: NavItem): boolean => {
@@ -678,7 +674,7 @@ const SidebarContent = ({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
         aria-label="Main"
         className="flex-1 overflow-y-auto overscroll-contain px-2 py-2.5 space-y-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-teal-800/40 hover:[&::-webkit-scrollbar-thumb]:bg-teal-700/60 [&::-webkit-scrollbar-thumb]:rounded-full"
       >
-        {navItems.map((item, index) => {
+        {NAV_ITEMS.map((item, index) => {
           const showSection = !collapsed && item.section;
           return (
             <div key={item.title}>

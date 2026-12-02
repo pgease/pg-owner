@@ -1409,11 +1409,6 @@ export interface Complaint {
   id: string;
   propertyId: string;
   tenantId?: string;
-  tenantName?: string;
-  tenantPhone?: string;
-  roomNumber?: string;
-  floor?: string;
-  block?: string;
   subject?: string;
   description?: string;
   category?: string;

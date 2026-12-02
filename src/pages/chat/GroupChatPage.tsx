@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   BadgeCheck,
   BellRing,
@@ -324,14 +323,15 @@ export default function GroupChatPage() {
           </p>
         </div>
 
-        <Table className="text-left text-xs sm:text-sm">
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="px-4">Feature / Capability</TableHead>
-              <TableHead className="px-4 text-emerald-700 dark:text-emerald-400">PG Ease Verified Hub</TableHead>
-              <TableHead className="px-4 text-[var(--gray-500)]">Scattered WhatsApp Groups</TableHead>
-            </TableRow>
-          </TableHeader>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs sm:text-sm">
+            <thead>
+              <tr className="border-b border-border bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 font-bold">
+                <th className="py-3 px-4">Feature / Capability</th>
+                <th className="py-3 px-4 text-emerald-700 dark:text-emerald-400">PG Ease Verified Hub</th>
+                <th className="py-3 px-4 text-slate-500">Scattered WhatsApp Groups</th>
+              </tr>
+            </thead>
             <tbody className="divide-y divide-border">
               <tr>
                 <td className="py-3 px-4 font-semibold text-slate-900 dark:text-slate-100">
@@ -389,7 +389,8 @@ export default function GroupChatPage() {
                 </td>
               </tr>
             </tbody>
-        </Table>
+          </table>
+        </div>
       </div>
 
       {/* Early Access / Ready Tools Footer Banner */}

@@ -6,21 +6,19 @@ export function shouldHideMobileTabBar(pathname: string): boolean {
 
 export function isMobileTabRoot(pathname: string): boolean {
   if (pathname === "/" || pathname === "/dashboard" || pathname === "/kpis") return true;
-  if (pathname.startsWith("/money")) return true;
-  if (pathname.startsWith("/people")) return true;
-  if (pathname.startsWith("/property")) return true;
-  if (pathname === "/tenants" || pathname === "/rent-payments" || pathname === "/my-pgs" || pathname === "/more") return true;
+  if (pathname === "/tenants") return true;
+  if (pathname === "/rent-payments") return true;
+  if (pathname === "/my-pgs") return true;
   return false;
 }
 
 export function getParentRoute(pathname: string): string {
-  if (pathname.startsWith("/tenants/")) return "/people/tenants";
-  if (pathname.startsWith("/rent-payments/")) return "/money/dues";
-  if (pathname.startsWith("/my-pgs/")) return "/property/rooms";
-  if (pathname.startsWith("/post-pg") || pathname.startsWith("/public-listing")) return "/property/listing";
-  if (pathname === "/bank") return "/money/bank";
+  if (pathname.startsWith("/tenants/")) return "/tenants";
+  if (pathname.startsWith("/rent-payments/")) return "/rent-payments";
+  if (pathname.startsWith("/my-pgs/")) return "/my-pgs";
+  if (pathname.startsWith("/post-pg") || pathname.startsWith("/public-listing") || pathname === "/bank") return "/my-pgs";
   if (pathname.startsWith("/inventory") || pathname.startsWith("/settings/inventory")) return "/settings";
-  if (pathname.startsWith("/team/")) return "/people/team";
+  if (pathname.startsWith("/team/")) return "/team";
   if (pathname.startsWith("/settings")) return "/settings";
   return "/dashboard";
 }
@@ -28,23 +26,6 @@ export function getParentRoute(pathname: string): string {
 const TITLE_RULES: { test: (path: string) => boolean; title: string }[] = [
   { test: (p) => p === "/notifications", title: "Notifications" },
   { test: (p) => p === "/dashboard" || p === "/kpis" || p === "/", title: "Home" },
-  { test: (p) => p === "/more" || p === "/menu", title: "More" },
-  { test: (p) => p.startsWith("/money/packages"), title: "Dues Package" },
-  { test: (p) => p.startsWith("/money/dues"), title: "Dues" },
-  { test: (p) => p.startsWith("/money/collection"), title: "Collection" },
-  { test: (p) => p.startsWith("/money/expenses"), title: "Expense" },
-  { test: (p) => p.startsWith("/money/reports"), title: "Report" },
-  { test: (p) => p.startsWith("/money/bank"), title: "Bank" },
-  { test: (p) => p.startsWith("/money"), title: "Money" },
-  { test: (p) => p.startsWith("/people/leads"), title: "Lead" },
-  { test: (p) => p.startsWith("/people/old-tenants"), title: "Old Tenant" },
-  { test: (p) => p.startsWith("/people/team"), title: "Team" },
-  { test: (p) => p.startsWith("/people"), title: "People" },
-  { test: (p) => p.startsWith("/property/rooms"), title: "Room" },
-  { test: (p) => p.startsWith("/property/listing"), title: "Listing" },
-  { test: (p) => p.startsWith("/property/complaints"), title: "Complaint" },
-  { test: (p) => p.startsWith("/property/food"), title: "Food" },
-  { test: (p) => p.startsWith("/property"), title: "Property" },
   { test: (p) => p === "/tenants/add", title: "Add tenant" },
   { test: (p) => p === "/tenants/kyc", title: "KYC" },
   { test: (p) => p.startsWith("/tenants/notice"), title: "Notice period" },
@@ -82,4 +63,12 @@ const TITLE_RULES: { test: (path: string) => boolean; title: string }[] = [
 export function getMobilePageTitle(pathname: string): string {
   const match = TITLE_RULES.find((rule) => rule.test(pathname));
   return match?.title ?? "PG Ease";
+}
+
+export function getActiveMobileTab(pathname: string): "home" | "tenants" | "rent" | "mypg" | "menu" {
+  if (pathname === "/dashboard" || pathname === "/kpis" || pathname === "/") return "home";
+  if (pathname.startsWith("/tenants") || pathname.startsWith("/leads")) return "tenants";
+  if (pathname.startsWith("/rent-payments")) return "rent";
+  if (pathname.startsWith("/my-pgs") || pathname.startsWith("/post-pg")) return "mypg";
+  return "menu";
 }

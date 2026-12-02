@@ -1,11 +1,10 @@
-import { Link, useNavigate } from "react-router-dom";
-import { Plus, Loader2, Shield, User, Phone, MessageCircle } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Plus, Loader2, Pencil, Shield, User, Phone, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/common/ErrorState";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/common/PageHeader";
-import { CapsuleCard, StatusPill } from "@/components/owner-ui";
-import { Avatar } from "@/mobile/components/ui/Primitives";
 import { usePermissions } from "@/context/PermissionContext";
 import { CanAccessPage } from "@/components/PermissionGuard";
 import { useApp } from "@/context/AppContext";
@@ -21,7 +20,6 @@ const ROLE_BADGE_STYLES: Record<string, string> = {
 };
 
 function TeamIndexInner() {
-  const navigate = useNavigate();
   const { isOwner } = usePermissions();
   const { selectedPgId } = useApp();
   const pgId = selectedPgId ?? undefined;
@@ -111,57 +109,55 @@ function TeamIndexInner() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-3">
+        <div className="grid grid-cols-1 gap-3.5">
           {rows.map((s) => {
-            const digits = String(s.phone || "").replace(/\D/g, "");
-            const waPhone = digits.length === 10 ? `91${digits}` : digits;
+            const badgeStyle =
+              ROLE_BADGE_STYLES[s.roleKey] ||
+              "border-border bg-muted/40 text-muted-foreground";
 
             return (
-              <CapsuleCard
-                key={s.id}
-                onClick={isOwner ? () => navigate(`/team/${s.id}/permissions`) : undefined}
-                avatar={<Avatar name={s.name || "Staff"} size={42} />}
-                title={s.name}
-                subtitle={s.phone || "No phone"}
-                badge={<StatusPill tone={s.active ? "brand" : "neutral"} label={s.role} />}
-                meta={
-                  <span className="inline-flex items-center gap-1 text-xs text-[var(--gray-600)]">
-                    <Shield className="h-3.5 w-3.5 text-[var(--success-text)]" />
-                    {s.permissions?.length ?? 0} privileges
-                  </span>
-                }
-                actions={
-                  <div className="flex items-center gap-2 w-full">
-                    {digits ? (
-                      <a
-                        href={`tel:${digits}`}
-                        onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--table-border)] px-2.5 h-8 text-xs font-medium text-[var(--gray-700)]"
-                      >
-                        <Phone className="h-3.5 w-3.5" /> Call
-                      </a>
-                    ) : null}
-                    {waPhone.length >= 10 ? (
-                      <a
-                        href={`https://wa.me/${waPhone}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--table-border)] px-2.5 h-8 text-xs font-medium text-[var(--success-text)]"
-                      >
-                        <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
-                      </a>
-                    ) : null}
-                    {isOwner ? (
-                      <Button size="sm" variant="outline" className="ml-auto gap-1.5 text-xs h-8" asChild>
-                        <Link to={`/team/${s.id}/permissions`} onClick={(e) => e.stopPropagation()}>
-                          <Shield className="h-3.5 w-3.5" /> Manage Access
+              <Card key={s.id} className="border-border/60 hover:border-primary/40 transition-all shadow-sm">
+                <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5">
+                  <div className="flex items-center gap-3.5">
+                    <div className="h-11 w-11 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center text-sm border border-primary/20 shrink-0">
+                      {(s.name || "S")
+                        .split(" ")
+                        .map((n: string) => n[0])
+                        .join("")
+                        .slice(0, 2)
+                        .toUpperCase()}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="font-bold text-sm text-foreground">{s.name}</p>
+                        <Badge variant="outline" className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 ${badgeStyle}`}>
+                          {s.role}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5">
+                        <Phone className="h-3 w-3 text-muted-foreground/70" /> {s.phone || "No phone"}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground/80 mt-1 flex items-center gap-1">
+                        <Shield className="h-3 w-3 text-emerald-600" />
+                        <span className="font-semibold text-foreground">
+                          {s.permissions?.length ?? 0}
+                        </span>{" "}
+                        active privileges
+                      </p>
+                    </div>
+                  </div>
+
+                  {isOwner ? (
+                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                      <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" asChild>
+                        <Link to={`/team/${s.id}/permissions`}>
+                          <Pencil className="h-3.5 w-3.5" /> Edit role & permissions
                         </Link>
                       </Button>
-                    ) : null}
-                  </div>
-                }
-              />
+                    </div>
+                  ) : null}
+                </CardContent>
+              </Card>
             );
           })}
         </div>

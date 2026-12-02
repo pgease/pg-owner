@@ -1,6 +1,5 @@
 import { useMemo, useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { MobileRentHeaderSection, type RentMobileSubTab } from "@/mobile/pages/MobileRentV2";
 import {
   IndianRupee,
@@ -1458,20 +1457,21 @@ export const RentPayments = () => {
                     </div>
 
                     {/* Desktop Table View for Verification Desk */}
-                    <div className="hidden md:block">
-                        <Table className="text-left text-xs">
-                          <TableHeader>
-                            <TableRow className="hover:bg-transparent">
-                              <TableHead className="px-4">Tenant</TableHead>
-                              <TableHead className="px-4">Room / Bed</TableHead>
-                              <TableHead className="px-4">Mode</TableHead>
-                              <TableHead className="px-4">UTR / Reference</TableHead>
-                              <TableHead className="px-4 text-right">Claimed Amount</TableHead>
-                              <TableHead className="px-4">Submitted Date</TableHead>
-                              <TableHead className="px-4 text-center">Receipt Proof</TableHead>
-                              <TableHead className="px-4 text-right">Actions</TableHead>
-                            </TableRow>
-                          </TableHeader>
+                    <div className="hidden md:block bg-white border border-[var(--gray-200)] rounded-xl overflow-hidden shadow-sm">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-[var(--gray-50)] border-b border-[var(--gray-200)] text-[var(--gray-600)] uppercase font-semibold text-[11px] tracking-wider">
+                            <tr>
+                              <th className="py-3 px-4">Tenant</th>
+                              <th className="py-3 px-4">Room / Bed</th>
+                              <th className="py-3 px-4">Mode</th>
+                              <th className="py-3 px-4">UTR / Reference</th>
+                              <th className="py-3 px-4 text-right">Claimed Amount</th>
+                              <th className="py-3 px-4">Submitted Date</th>
+                              <th className="py-3 px-4 text-center">Receipt Proof</th>
+                              <th className="py-3 px-4 text-right">Actions</th>
+                            </tr>
+                          </thead>
                           <tbody className="divide-y divide-[var(--gray-100)] text-[var(--gray-800)]">
                             {filteredVerifications.map((item) => {
                               const isCash =
@@ -1612,7 +1612,8 @@ export const RentPayments = () => {
                               );
                             })}
                           </tbody>
-                        </Table>
+                        </table>
+                      </div>
                     </div>
                   </>
                 )}

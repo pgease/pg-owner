@@ -16,7 +16,6 @@ import { PgSwitcherSheet } from "@/components/common/PgSwitcherSheet";
 import { OwnerDrawer } from "./OwnerDrawer";
 import { InAppNotificationManager } from "@/components/notifications/InAppNotificationManager";
 import { useApp } from "@/context/AppContext";
-import { GlobalSearch } from "@/components/owner-ui/GlobalSearch";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -43,7 +42,6 @@ function readCollapsed(): boolean {
 const AppLayout = ({ children }: AppLayoutProps) => {
   const [collapsed, setCollapsed] = useState<boolean>(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const location = useLocation();
   const { isExpired, isLoading } = useEntitlements();
   const { isPgSwitcherOpen, setIsPgSwitcherOpen, isOwnerDrawerOpen, setIsOwnerDrawerOpen } = useApp();
@@ -56,6 +54,11 @@ const AppLayout = ({ children }: AppLayoutProps) => {
     location.pathname === "/tenants" ||
     location.pathname === "/rent-payments" ||
     location.pathname === "/menu";
+
+  // If user is staff and the owner's subscription has expired, enforce full operational lockout.
+  if (!isLoading && isExpired && isStaff) {
+    return <StaffExpiredLockout />;
+  }
 
   // Auto-collapse sidebar on tablet width on resize
   useEffect(() => {
@@ -87,18 +90,9 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   const mainRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (typeof mainRef.current?.scrollTo === "function") {
-      mainRef.current.scrollTo({ top: 0, behavior: "auto" });
-    }
-    if (typeof window !== "undefined" && typeof window.scrollTo === "function") {
-      window.scrollTo(0, 0);
-    }
+    mainRef.current?.scrollTo({ top: 0, behavior: "auto" });
+    if (typeof window !== "undefined") window.scrollTo(0, 0);
   }, [location.pathname]);
-
-  // If user is staff and the owner's subscription has expired, enforce full operational lockout.
-  if (!isLoading && isExpired && isStaff) {
-    return <StaffExpiredLockout />;
-  }
 
   return (
     <div className="h-dvh w-full overflow-hidden overflow-x-hidden flex bg-gradient-to-b from-[#005555] via-[#005050] to-[#003d3d]">
@@ -155,7 +149,6 @@ const AppLayout = ({ children }: AppLayoutProps) => {
         onClose={() => setIsOwnerDrawerOpen(false)}
         onOpenSwitcher={() => setIsPgSwitcherOpen(true)}
       />
-      <GlobalSearch open={globalSearchOpen} onOpenChange={setGlobalSearchOpen} />
     </div>
   );
 };

@@ -24,7 +24,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error(error.message, errorInfo.componentStack);
+    console.error("[PG Ease] Uncaught runtime error:", error, errorInfo);
   }
 
   private handleReload = () => {
@@ -63,15 +63,16 @@ export class GlobalErrorBoundary extends Component<Props, State> {
               We encountered an unexpected display issue. Please reload the page or return to setup.
             </p>
 
-            {(import.meta.env.DEV ||
-              (typeof window !== "undefined" &&
-                (window.location.hostname === "localhost" ||
-                  Boolean((window as any).Capacitor?.isNativePlatform?.())))) &&
-              this.state.error?.message && (
-                <p className="mb-4 text-[11px] font-mono text-gray-400 break-words">
+            {import.meta.env.DEV && this.state.error?.message && (
+              <details className="mb-6 rounded-xl bg-gray-50 border border-gray-200 p-3 text-left">
+                <summary className="text-[11px] font-semibold text-gray-700 cursor-pointer">
+                  Technical details (dev only)
+                </summary>
+                <p className="mt-2 text-[11px] font-mono text-gray-600 break-words">
                   {this.state.error.message}
                 </p>
-              )}
+              </details>
+            )}
 
             <div className="flex flex-col gap-2.5">
               <Button

@@ -26,10 +26,6 @@ import ContactUsPage from "./pages/ContactUsPage";
 import Login from "./pages/Login";
 import { PublicAuthGate } from "./components/auth/PublicAuthGate";
 import { OfflineScreen } from "./components/layout/OfflineScreen";
-import OwnerUiShowcasePage from "./pages/OwnerUiShowcasePage";
-import MoneySectionPage from "./pages/sections/MoneySectionPage";
-import PeopleSectionPage from "./pages/sections/PeopleSectionPage";
-import PropertySectionPage from "./pages/sections/PropertySectionPage";
 import NotificationsPage from "./pages/NotificationsPage";
 import Onboarding from "./pages/Onboarding";
 import NotFound from "./pages/NotFound";
@@ -66,7 +62,6 @@ import { TutorialProvider } from "./context/TutorialContext";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { setAppStatusBar } from "@/utils/statusBar";
-import { safeAddCapacitorListener } from "@/lib/appShell";
 import { hydrateTheme } from "@/utils/theme";
 import { hydrateAuthStorage, initPersistentAuthLifecycle } from "@/api/http";
 import { resolveActiveTab } from "@/mobile/components/ui/MobileBottomNavV2";
@@ -110,11 +105,7 @@ const AndroidBackManager = () => {
       }
 
       const tab = resolveActiveTab(location.pathname);
-      const isTabRoot =
-        ["/dashboard", "/", "/kpis", "/my-pgs", "/tenants", "/rent-payments", "/menu", "/more"].includes(location.pathname) ||
-        location.pathname.startsWith("/money") ||
-        location.pathname.startsWith("/people") ||
-        location.pathname.startsWith("/property");
+      const isTabRoot = ["/dashboard", "/", "/kpis", "/my-pgs", "/tenants", "/rent-payments", "/menu"].includes(location.pathname);
 
       // 2. Pushed screen -> pop
       if (!isTabRoot) {
@@ -122,8 +113,8 @@ const AndroidBackManager = () => {
         return "handled";
       }
 
-      // 3. Non-home tab root -> go to Home
-      if (tab !== "home") {
+      // 3. Non-dashboard tab root -> go to Dashboard
+      if (tab !== "dashboard") {
         navigate("/dashboard");
         return "handled";
       }
@@ -136,32 +127,22 @@ const AndroidBackManager = () => {
     (window as any).__pgeaseHandleBack = handleBack;
 
     const capApp = (window as any).Capacitor?.Plugins?.App;
-    let cancelled = false;
-    let handle: { remove?: () => void } | null = null;
+    if (!capApp?.addListener) return;
 
-    (async () => {
-      const h = await safeAddCapacitorListener(capApp, "backButton", () => {
-        handleBack();
-      });
-      if (cancelled) h?.remove?.();
-      else handle = h;
-    })();
+    const listener = capApp.addListener("backButton", () => {
+      handleBack();
+    });
 
     return () => {
-      cancelled = true;
       delete (window as any).__pgeaseHandleBack;
-      handle?.remove?.();
+      void listener?.then?.((h: { remove: () => void }) => h.remove());
     };
   }, [location.pathname, navigate]);
 
   const handleConfirmExit = () => {
-    try {
-      const capApp = (window as any).Capacitor?.Plugins?.App;
-      if (capApp?.exitApp) {
-        void capApp.exitApp();
-      }
-    } catch {
-      /* ignore */
+    const capApp = (window as any).Capacitor?.Plugins?.App;
+    if (capApp?.exitApp) {
+      void capApp.exitApp();
     }
   };
 
@@ -198,9 +179,7 @@ const App = () => {
         <Routes>
           {/* Auth routes (no layout) — logged-in users go to dashboard; app shell shows splash first */}
           {import.meta.env.DEV && <Route path="/__gallery" element={<GalleryPage />} />}
-          {import.meta.env.DEV && <Route path="/__ui" element={<OwnerUiShowcasePage />} />}
           <Route path="/" element={<PublicAuthGate><Login /></PublicAuthGate>} />
-          <Route path="/index.html" element={<Navigate to="/" replace />} />
           <Route path="/login" element={<PublicAuthGate><Login /></PublicAuthGate>} />
           <Route path="/signup" element={<PublicAuthGate><Login initialMode="signup" /></PublicAuthGate>} />
           <Route path="/wa/*" element={<WhatsAppRedirectPage />} />
@@ -230,13 +209,6 @@ const App = () => {
                         <Route path="/" element={<Dashboard />} />
                         <Route path="/dashboard" element={<Dashboard />} />
                         <Route path="/menu" element={<MobileMenuV2 />} />
-                        <Route path="/more" element={<MobileMenuV2 />} />
-                        <Route path="/money" element={<Navigate to="/money/dues" replace />} />
-                        <Route path="/money/*" element={<MoneySectionPage />} />
-                        <Route path="/people" element={<Navigate to="/people/tenants" replace />} />
-                        <Route path="/people/*" element={<PeopleSectionPage />} />
-                        <Route path="/property" element={<Navigate to="/property/rooms" replace />} />
-                        <Route path="/property/*" element={<PropertySectionPage />} />
                         <Route path="/kpis" element={<Dashboard />} />
                         <Route path="/tenants/add" element={<AddTenantPage />} />
                         <Route path="/tenants/vacant-rooms" element={<Tenants />} />
@@ -277,6 +249,7 @@ const App = () => {
                         <Route path="/rent-payments/pending" element={<Navigate to="/rent-payments/dues" replace />} />
                         <Route path="/group-chat" element={<GroupChatPage />} />
                         <Route path="/chat" element={<GroupChatPage />} />
+                        <Route path="/property" element={<Navigate to="/my-pgs" replace />} />
                         <Route path="/operations" element={<Navigate to="/complaints" replace />} />
                         <Route path="/account" element={<Navigate to="/settings" replace />} />
                         <Route path="/staff/roles" element={<Staff />} />

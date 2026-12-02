@@ -82,11 +82,7 @@ export const EaseBuddyAI: React.FC<{
   useEffect(() => {
     const handleOpenEvent = () => setIsOpen(true);
     window.addEventListener("open-ease-buddy", handleOpenEvent);
-    window.addEventListener("pgease:open-ai", handleOpenEvent);
-    return () => {
-      window.removeEventListener("open-ease-buddy", handleOpenEvent);
-      window.removeEventListener("pgease:open-ai", handleOpenEvent);
-    };
+    return () => window.removeEventListener("open-ease-buddy", handleOpenEvent);
   }, []);
 
   useOverlayHistory(isOpen, () => setIsOpen(false));

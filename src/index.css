@@ -317,18 +317,16 @@
     -webkit-overflow-scrolling: touch;
   }
 
-  /* Wide registers scroll inside their own table region without breaking table layout or sticky headers. */
-  .pgease-app-main .pgease-table-scroll {
+  /* Wide registers scroll inside their card instead of widening the page. */
+  .pgease-app-main :is(div):has(> table) {
     max-width: 100%;
     overflow-x: auto;
-    overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
   }
 
-  .pgease-app-main .table-compact button,
-  .pgease-app-main .table-compact select,
-  .pgease-app-main .table-compact input {
-    min-height: 28px;
+  .pgease-app-main table {
+    width: max-content;
+    min-width: 100%;
   }
 
   .pgease-app-main img,
@@ -380,19 +378,4 @@ html.pgease-native [data-website-chrome] {
 .dark input,
 .dark textarea {
   color-scheme: dark;
-}
-
-/* Tables inside dialogs/sheets should size to their dialog/sheet container rather than inline viewport cap */
-[role="dialog"] .pgease-table-scroll,
-[role="alertdialog"] .pgease-table-scroll {
-  max-height: none !important;
-  overflow-y: visible !important;
-}
-
-/* Print registers in full without nested scroll clipping */
-@media print {
-  .pgease-table-scroll {
-    max-height: none !important;
-    overflow: visible !important;
-  }
 }

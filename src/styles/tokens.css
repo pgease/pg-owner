@@ -107,16 +107,6 @@
   --sidebar-border: 210 14% 90%;
   --sidebar-ring: 180 100% 25%;
   --sidebar-muted: 214 11% 47%;
-
-  /* Table & SectionTabs tokens */
-  --section-tabs-h: 0px;
-  --table-sticky-top: var(--section-tabs-h, 0px);
-  --table-bg: #FFFFFF;
-  --table-header-bg: #EEF1F3;
-  --table-header-text: #556270;
-  --table-border: #E2E6EA;
-  --table-row-hover: #F6F7F8;
-  --table-row-selected: #E8F4F4;
 }
 
 .dark {
@@ -156,12 +146,4 @@
   --sidebar-border: 215 20% 22%;
   --sidebar-ring: 180 100% 32%;
   --sidebar-muted: 215 15% 65%;
-
-  /* Table & SectionTabs dark tokens */
-  --table-bg: #111827;
-  --table-header-bg: #1A2332;
-  --table-header-text: #CBD5E1;
-  --table-border: #243044;
-  --table-row-hover: #172130;
-  --table-row-selected: rgba(0, 128, 128, 0.22);
 }
