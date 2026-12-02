@@ -7,6 +7,8 @@ import RentPayments from "@/pages/RentPayments";
 import Expenses from "@/pages/Expenses";
 import Reports from "@/pages/Reports";
 import BankAccountPage from "@/pages/property/BankAccountPage";
+import MoneyDuesTab from "./MoneyDuesTab";
+import MoneyPackagesTab from "./MoneyPackagesTab";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,23 +26,14 @@ export default function MoneySectionPage() {
       label: "Dues Package",
       route: "/money/packages",
       hidden: !can("account_view_dues"),
-      render: () => (
-        <div className="p-4 space-y-3">
-          <div className="rounded-2xl border border-[var(--table-border)] bg-[var(--table-bg)] p-5 text-sm text-[var(--gray-600)]">
-            <p className="font-semibold text-[var(--gray-900)]">Dues Packages</p>
-            <p className="mt-1 text-xs">
-              Standard rent, deposit, electricity, mess, WiFi, and custom fee packages. Open any tenant or use Rent &amp; Dues to apply charges.
-            </p>
-          </div>
-        </div>
-      ),
+      render: () => <MoneyPackagesTab />,
     },
     {
       id: "money-dues",
       label: "Dues",
       route: "/money/dues",
       hidden: !can("account_view_dues"),
-      render: () => <RentPayments />,
+      render: () => <MoneyDuesTab />,
     },
     {
       id: "money-collection",
