@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import AppSidebar from "./AppSidebar";
 import AppHeader from "./AppHeader";
@@ -88,11 +88,30 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   }, [location.pathname]);
 
   const mainRef = useRef<HTMLElement | null>(null);
+  const navigationType = useNavigationType();
+  const scrollPositionsRef = useRef<Record<string, number>>({});
 
   useEffect(() => {
-    mainRef.current?.scrollTo({ top: 0, behavior: "auto" });
-    if (typeof window !== "undefined") window.scrollTo(0, 0);
+    const el = mainRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      scrollPositionsRef.current[location.pathname] = el.scrollTop;
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (navigationType === "POP") {
+      const saved = scrollPositionsRef.current[location.pathname] ?? 0;
+      requestAnimationFrame(() => {
+        mainRef.current?.scrollTo({ top: saved, behavior: "auto" });
+      });
+    } else {
+      mainRef.current?.scrollTo({ top: 0, behavior: "auto" });
+      if (typeof window !== "undefined") window.scrollTo(0, 0);
+    }
+  }, [location.pathname, navigationType]);
 
   return (
     <div className="h-dvh w-full overflow-hidden overflow-x-hidden flex bg-gradient-to-b from-[#005555] via-[#005050] to-[#003d3d]">

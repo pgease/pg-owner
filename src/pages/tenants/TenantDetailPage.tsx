@@ -1160,10 +1160,6 @@ function TenantDetailContent() {
     "—";
   const photo = tenantPhotoUrl(tenant);
 
-  useEffect(() => {
-    setPhotoError(false);
-  }, [photo]);
-
   const handleOwnerPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !currentPropertyId || !tenantId) return;

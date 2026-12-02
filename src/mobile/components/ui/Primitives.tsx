@@ -292,7 +292,6 @@ export function SwipeTabs<T extends string>({
     lock: "horizontal" | "vertical" | null;
     edgeSkip: boolean;
   } | null>(null);
-  const [dragOffset, setDragOffset] = useState(0);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (!children || tabs.length <= 1 || e.touches.length !== 1) return;
@@ -312,28 +311,25 @@ export function SwipeTabs<T extends string>({
     const dx = t.clientX - g.startX;
     const dy = t.clientY - g.startY;
     if (!g.lock) {
-      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx) * 1.15) {
         g.lock = "vertical";
         return;
       }
-      if (Math.abs(dx) > 16 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.1) {
         g.lock = "horizontal";
       }
-    }
-    if (g.lock === "horizontal") {
-      setDragOffset(Math.max(-44, Math.min(44, dx * 0.35)));
     }
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
     const g = gestureRef.current;
     gestureRef.current = null;
-    setDragOffset(0);
-    if (!g || g.edgeSkip || g.lock !== "horizontal") return;
+    if (!g || g.edgeSkip || g.lock === "vertical") return;
     const t = e.changedTouches[0];
     if (!t) return;
     const dx = t.clientX - g.startX;
-    if (Math.abs(dx) < 48) return;
+    const dy = t.clientY - g.startY;
+    if (Math.abs(dx) < 36 || Math.abs(dx) <= Math.abs(dy)) return;
     if (dx < 0 && activeIndex < tabs.length - 1) {
       onChange(tabs[activeIndex + 1].id);
     } else if (dx > 0 && activeIndex > 0) {
@@ -399,11 +395,11 @@ export function SwipeTabs<T extends string>({
 
       {children !== undefined && (
         <div
-          className={cn("transition-transform duration-150 ease-out", contentClassName)}
-          style={dragOffset ? { transform: `translateX(${dragOffset}px)` } : undefined}
+          className={cn(contentClassName)}
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
+          onTouchCancel={handleTouchEnd}
         >
           {children}
         </div>
