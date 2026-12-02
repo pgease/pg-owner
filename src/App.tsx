@@ -66,6 +66,7 @@ import { TutorialProvider } from "./context/TutorialContext";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { setAppStatusBar } from "@/utils/statusBar";
+import { safeAddCapacitorListener } from "@/lib/appShell";
 import { hydrateTheme } from "@/utils/theme";
 import { hydrateAuthStorage, initPersistentAuthLifecycle } from "@/api/http";
 import { resolveActiveTab } from "@/mobile/components/ui/MobileBottomNavV2";
@@ -135,22 +136,32 @@ const AndroidBackManager = () => {
     (window as any).__pgeaseHandleBack = handleBack;
 
     const capApp = (window as any).Capacitor?.Plugins?.App;
-    if (!capApp?.addListener) return;
+    let cancelled = false;
+    let handle: { remove?: () => void } | null = null;
 
-    const listener = capApp.addListener("backButton", () => {
-      handleBack();
-    });
+    (async () => {
+      const h = await safeAddCapacitorListener(capApp, "backButton", () => {
+        handleBack();
+      });
+      if (cancelled) h?.remove?.();
+      else handle = h;
+    })();
 
     return () => {
+      cancelled = true;
       delete (window as any).__pgeaseHandleBack;
-      void listener?.then?.((h: { remove: () => void }) => h.remove());
+      handle?.remove?.();
     };
   }, [location.pathname, navigate]);
 
   const handleConfirmExit = () => {
-    const capApp = (window as any).Capacitor?.Plugins?.App;
-    if (capApp?.exitApp) {
-      void capApp.exitApp();
+    try {
+      const capApp = (window as any).Capacitor?.Plugins?.App;
+      if (capApp?.exitApp) {
+        void capApp.exitApp();
+      }
+    } catch {
+      /* ignore */
     }
   };
 

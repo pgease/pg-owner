@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { safeAddCapacitorListener } from "@/lib/appShell";
 import { useToast } from "@/hooks/use-toast";
 import { ToastCard } from "./toast";
 
@@ -29,31 +30,36 @@ export function Toaster() {
 
     // 2. Capacitor Keyboard events if running native
     const keyboardPlugin = (window as any).Capacitor?.Plugins?.Keyboard;
-    let kbShowHandle: any = null;
-    let kbHideHandle: any = null;
+    let cancelled = false;
+    let kbShowHandle: { remove?: () => void } | null = null;
+    let kbHideHandle: { remove?: () => void } | null = null;
 
-    if (keyboardPlugin?.addListener) {
-      try {
-        kbShowHandle = keyboardPlugin.addListener("keyboardWillShow", (info: { keyboardHeight: number }) => {
-          if (info?.keyboardHeight) {
-            setKeyboardOffset(info.keyboardHeight);
-          }
-        });
-        kbHideHandle = keyboardPlugin.addListener("keyboardWillHide", () => {
-          setKeyboardOffset(0);
-        });
-      } catch {
-        /* ignore */
-      }
-    }
+    (async () => {
+      const s = await safeAddCapacitorListener(
+        keyboardPlugin,
+        "keyboardWillShow",
+        (info: { keyboardHeight?: number }) => {
+          if (info?.keyboardHeight) setKeyboardOffset(info.keyboardHeight);
+        },
+      );
+      if (cancelled) s?.remove?.();
+      else kbShowHandle = s;
+
+      const h = await safeAddCapacitorListener(keyboardPlugin, "keyboardWillHide", () => {
+        setKeyboardOffset(0);
+      });
+      if (cancelled) h?.remove?.();
+      else kbHideHandle = h;
+    })();
 
     return () => {
+      cancelled = true;
       if (window.visualViewport) {
         window.visualViewport.removeEventListener("resize", handleViewportChange);
         window.visualViewport.removeEventListener("scroll", handleViewportChange);
       }
-      if (kbShowHandle?.remove) kbShowHandle.remove();
-      if (kbHideHandle?.remove) kbHideHandle.remove();
+      kbShowHandle?.remove?.();
+      kbHideHandle?.remove?.();
     };
   }, []);
 

@@ -301,11 +301,17 @@ export function initPersistentAuthLifecycle() {
     if (document.visibilityState === "visible") maybeProactiveRefresh();
   });
 
-  const capApp = (window as any).Capacitor?.Plugins?.App;
-  if (capApp?.addListener) {
-    capApp.addListener("appStateChange", (state: { isActive: boolean }) => {
-      if (state.isActive) maybeProactiveRefresh();
-    });
+  try {
+    const capApp = (window as any).Capacitor?.Plugins?.App;
+    if (capApp?.addListener) {
+      void Promise.resolve(
+        capApp.addListener("appStateChange", (state: { isActive: boolean }) => {
+          if (state?.isActive) maybeProactiveRefresh();
+        }),
+      ).catch(() => {});
+    }
+  } catch {
+    /* ignore */
   }
 }
 

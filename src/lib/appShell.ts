@@ -92,4 +92,22 @@ export async function hideSplashScreen(): Promise<void> {
   }
 }
 
+/**
+ * Safely attaches a Capacitor plugin listener whether `addListener` returns
+ * a Promise or a synchronous handle, and never throws if the plugin is absent.
+ */
+export async function safeAddCapacitorListener(
+  plugin: any,
+  event: string,
+  cb: (payload: any) => void,
+): Promise<{ remove?: () => void } | null> {
+  try {
+    if (!plugin || typeof plugin.addListener !== "function") return null;
+    const handle = await Promise.resolve(plugin.addListener(event, cb));
+    return handle ?? null;
+  } catch {
+    return null;
+  }
+}
+
 

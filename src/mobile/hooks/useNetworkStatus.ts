@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { safeAddCapacitorListener } from "@/lib/appShell";
 import { toast } from "@/components/ui/use-toast";
 
 export function useNetworkStatus() {
@@ -36,26 +37,35 @@ export function useNetworkStatus() {
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
 
-    let capCleanup: (() => void) | null = null;
+    let cancelled = false;
+    let capHandle: { remove?: () => void } | null = null;
     const capNet = (window as any).Capacitor?.Plugins?.Network;
     if (capNet) {
-      void capNet.getStatus().then((status: { connected: boolean }) => {
-        if (!status.connected) handleOffline();
-      }).catch(() => {});
+      try {
+        void Promise.resolve(capNet.getStatus?.())
+          .then((status: { connected?: boolean } | undefined) => {
+            if (!cancelled && status && status.connected === false) handleOffline();
+          })
+          .catch(() => {});
+      } catch {
+        /* ignore */
+      }
 
-      const listener = capNet.addListener("networkStatusChange", (status: { connected: boolean }) => {
-        if (status.connected) handleOnline();
-        else handleOffline();
-      });
-      capCleanup = () => {
-        void listener?.then?.((h: { remove: () => void }) => h.remove());
-      };
+      (async () => {
+        const h = await safeAddCapacitorListener(capNet, "networkStatusChange", (status: { connected: boolean }) => {
+          if (status?.connected) handleOnline();
+          else handleOffline();
+        });
+        if (cancelled) h?.remove?.();
+        else capHandle = h;
+      })();
     }
 
     return () => {
+      cancelled = true;
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
-      capCleanup?.();
+      capHandle?.remove?.();
     };
   }, [queryClient]);
 

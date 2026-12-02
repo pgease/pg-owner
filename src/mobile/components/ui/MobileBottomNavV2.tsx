@@ -5,6 +5,7 @@ import { useApp } from "@/context/AppContext";
 import { usePropertySummary } from "@/mobile/hooks/usePropertySummary";
 import { cn } from "@/lib/utils";
 import { shouldHideMobileTabBar } from "@/lib/mobileRoutes";
+import { safeAddCapacitorListener } from "@/lib/appShell";
 
 export type PrimaryTabId = "home" | "money" | "ai" | "people" | "property";
 
@@ -63,17 +64,19 @@ export function MobileBottomNavV2() {
 
   useEffect(() => {
     const kb = (window as any).Capacitor?.Plugins?.Keyboard;
-    let showHandle: { remove?: () => void } | undefined;
-    let hideHandle: { remove?: () => void } | undefined;
+    let cancelled = false;
+    let showHandle: { remove?: () => void } | null = null;
+    let hideHandle: { remove?: () => void } | null = null;
 
-    if (kb?.addListener) {
-      void kb.addListener("keyboardWillShow", () => setKeyboardOpen(true)).then((h: any) => {
-        showHandle = h;
-      });
-      void kb.addListener("keyboardWillHide", () => setKeyboardOpen(false)).then((h: any) => {
-        hideHandle = h;
-      });
-    }
+    (async () => {
+      const s = await safeAddCapacitorListener(kb, "keyboardWillShow", () => setKeyboardOpen(true));
+      if (cancelled) s?.remove?.();
+      else showHandle = s;
+
+      const h = await safeAddCapacitorListener(kb, "keyboardWillHide", () => setKeyboardOpen(false));
+      if (cancelled) h?.remove?.();
+      else hideHandle = h;
+    })();
 
     const vv = window.visualViewport;
     const initialH = window.innerHeight;
@@ -84,6 +87,7 @@ export function MobileBottomNavV2() {
     vv?.addEventListener("resize", onResize);
 
     return () => {
+      cancelled = true;
       showHandle?.remove?.();
       hideHandle?.remove?.();
       vv?.removeEventListener("resize", onResize);

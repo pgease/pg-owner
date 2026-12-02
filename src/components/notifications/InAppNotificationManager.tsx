@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { authStorage } from "@/api/http";
+import { safeAddCapacitorListener } from "@/lib/appShell";
 import { useApp } from "@/context/AppContext";
 import { registerOwnerNotificationToken } from "@/api/propertyOwner";
 import { useOwnerNotifications } from "@/hooks/useOwnerNotifications";
@@ -140,14 +141,20 @@ export function InAppNotificationManager() {
   // 2. Refresh notifications feed when Capacitor app returns to foreground
   useEffect(() => {
     const capApp = (window as any).Capacitor?.Plugins?.App;
-    if (!capApp?.addListener) return;
-    const listenerPromise = capApp.addListener("appStateChange", ({ isActive }: { isActive: boolean }) => {
-      if (isActive && authStorage.isLoggedIn()) {
-        void qc.invalidateQueries({ queryKey: ["owner-notifications"] });
-      }
-    });
+    let cancelled = false;
+    let handle: { remove?: () => void } | null = null;
+    (async () => {
+      const h = await safeAddCapacitorListener(capApp, "appStateChange", ({ isActive }: { isActive: boolean }) => {
+        if (isActive && authStorage.isLoggedIn()) {
+          void qc.invalidateQueries({ queryKey: ["owner-notifications"] });
+        }
+      });
+      if (cancelled) h?.remove?.();
+      else handle = h;
+    })();
     return () => {
-      void listenerPromise?.then?.((h: { remove: () => void }) => h.remove());
+      cancelled = true;
+      handle?.remove?.();
     };
   }, [qc]);
 

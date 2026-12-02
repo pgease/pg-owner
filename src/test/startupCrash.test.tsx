@@ -14,7 +14,18 @@ describe("Owner App local-bundle startup", () => {
     (window as any).Capacitor = {
       isNativePlatform: () => true,
       getPlatform: () => "android",
-      Plugins: {},
+      Plugins: {
+        Keyboard: { addListener: () => ({ remove: () => {} }) },
+        App: { addListener: () => ({ remove: () => {} }) },
+        Network: {
+          getStatus: () => Promise.resolve({ connected: true }),
+          addListener: () => ({ remove: () => {} }),
+        },
+        StatusBar: {
+          setStyle: () => Promise.resolve(),
+          setBackgroundColor: () => Promise.resolve(),
+        },
+      },
     };
     window.history.pushState({}, "", "/");
   });

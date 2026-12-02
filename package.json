@@ -18,8 +18,8 @@
     "verify:all": "npm run verify:inventory && npm run check:tokens && npm run typecheck && npm run build"
   },
   "dependencies": {
-    "@capacitor/browser": "^6.0.6",
-    "@capacitor/core": "^6.2.3",
+    "@capacitor/browser": "^8.0.5",
+    "@capacitor/core": "^8.6.2",
     "@hookform/resolvers": "^3.10.0",
     "@radix-ui/react-accordion": "^1.2.11",
     "@radix-ui/react-alert-dialog": "^1.1.14",
