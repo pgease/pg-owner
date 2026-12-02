@@ -8,22 +8,32 @@
  * - Dates: Consistent DD MMM YYYY or DD MMM
  */
 
-const inrFormatter = new Intl.NumberFormat("en-IN", {
+const inrFormatterWhole = new Intl.NumberFormat("en-IN", {
   style: "currency",
   currency: "INR",
   maximumFractionDigits: 0,
+});
+
+const inrFormatterDecimal = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
 });
 
 const inrRawFormatter = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 0,
 });
 
-/** Formats a numeric value into Indian currency string, e.g. ₹1,77,000 */
+/** Formats a numeric value into Indian currency string, preserving paise when non-zero (e.g. ₹1,770 or ₹106.20) */
 export function formatINR(val?: number | string | null): string {
   if (val === undefined || val === null || val === "") return "₹0";
   const num = typeof val === "number" ? val : Number(val);
   if (!Number.isFinite(num)) return "₹0";
-  return inrFormatter.format(num);
+  const rounded = Math.round(num * 100) / 100;
+  return Number.isInteger(rounded)
+    ? inrFormatterWhole.format(rounded)
+    : inrFormatterDecimal.format(rounded);
 }
 
 /** Formats a raw number with Indian comma grouping without currency symbol, e.g. 1,77,000 */
