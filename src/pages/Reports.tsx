@@ -635,7 +635,7 @@ export default function Reports() {
               </div>
 
               <div className="max-h-[380px] overflow-y-auto rounded border border-[var(--gray-200)]">
-                <Table>
+                <Table maxHeight="none">
                   <TableHeader className="bg-[var(--gray-100)] text-xs text-[var(--gray-600)] sticky top-0">
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="py-2 px-3">Tenant</TableHead>

@@ -27,6 +27,7 @@ export default function SendRemindersPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [sending, setSending] = useState(false);
+  const [sentIds, setSentIds] = useState<Set<string>>(new Set());
   const [results, setResults] = useState<{ sent: number; failed: number; lastError?: string } | null>(null);
 
   const duesList = useMemo(() => {
@@ -64,12 +65,14 @@ export default function SendRemindersPage() {
   };
 
   const handleSend = async () => {
-    if (!selectedIds.length || !selectedPgId) return;
+    const pendingIds = selectedIds.filter((id) => !sentIds.has(id));
+    if (!pendingIds.length || !selectedPgId) return;
     setSending(true);
     let sent = 0;
     let failed = 0;
     let lastError: string | undefined;
-    for (const id of selectedIds) {
+    const nextSent = new Set(sentIds);
+    for (const id of pendingIds) {
       const item = duesList.find((d) => d.id === id);
       if (!item?.roomTenantId) {
         failed++;
@@ -78,6 +81,8 @@ export default function SendRemindersPage() {
       }
       try {
         await sendWhatsAppRentReminder(selectedPgId, item.roomTenantId);
+        nextSent.add(id);
+        setSentIds(new Set(nextSent));
         sent++;
       } catch (err: any) {
         failed++;
@@ -88,7 +93,7 @@ export default function SendRemindersPage() {
     setResults({ sent, failed, lastError });
     toast({
       title: `Reminders sent: ${sent}`,
-      description: failed > 0 ? `${failed} failed${lastError ? ` (${lastError})` : " — you can retry."}` : "All selected residents notified on WhatsApp.",
+      description: failed > 0 ? `${failed} failed${lastError ? ` (${lastError})` : " — retry will skip already-sent residents."}` : "All selected residents notified on WhatsApp.",
       variant: failed > 0 && sent === 0 ? "destructive" : "default",
     });
   };

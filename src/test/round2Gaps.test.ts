@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getDesktopSidebarNav } from "@/config/ownerNav";
 import { getPendingRetryIds } from "@/components/owner-ui/BulkPickerSheet";
-import { getRentReminderText } from "@/pages/sections/MoneyDuesTab";
+import { getPendingReminderItems, getRentReminderText } from "@/pages/sections/MoneyDuesTab";
 
 describe("Round 2 owner redesign gaps", () => {
   it("builds desktop sidebar from single ownerNav config with aligned permission keys", () => {
@@ -36,5 +36,11 @@ describe("Round 2 owner redesign gaps", () => {
     expect(text).toContain("Sunrise PG");
     expect(text).toContain("Room 101");
     expect(text).toContain("8,500");
+  });
+
+  it("getPendingReminderItems skips already-sent keys on bulk remind retry", () => {
+    const items = [{ key: "rt1::2026-12-05" }, { key: "rt2::2026-12-05" }];
+    const pending = getPendingReminderItems(items, new Set(["rt1::2026-12-05"]));
+    expect(pending).toEqual([{ key: "rt2::2026-12-05" }]);
   });
 });

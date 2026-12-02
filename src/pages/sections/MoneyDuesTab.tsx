@@ -44,6 +44,14 @@ export function getRentReminderText(params: {
   return `Hi ${params.tenantName}${roomPart}, this is a gentle reminder from ${params.pgName} that your rent due of ${formatINR(params.amount)} (${params.dueDate}) is pending. Please pay at your earliest convenience. Thank you!`;
 }
 
+/** Return only items not yet sent in the current bulk-remind session. */
+export function getPendingReminderItems<T extends { key: string }>(
+  items: T[],
+  sentKeys: Set<string>,
+): T[] {
+  return items.filter((item) => !sentKeys.has(item.key));
+}
+
 interface DueRow {
   key: string;
   rtId: string;
@@ -82,6 +90,7 @@ export default function MoneyDuesTab() {
   // Per-tenant & bulk remind preview dialog state
   const [remindTarget, setRemindTarget] = useState<DueRow | null>(null);
   const [bulkRemindOpen, setBulkRemindOpen] = useState(false);
+  const [bulkSentKeys, setBulkSentKeys] = useState<Set<string>>(new Set());
   const [reminding, setReminding] = useState(false);
 
   const rows: DueRow[] = useMemo(() => {
@@ -163,6 +172,11 @@ export default function MoneyDuesTab() {
       toast({ title: "Enter a valid positive amount", variant: "destructive" });
       return;
     }
+    const parsedDate = paymentDate ? Date.parse(`${paymentDate}T12:00:00`) : NaN;
+    if (!paymentDate || !Number.isFinite(parsedDate)) {
+      toast({ title: "Select a valid payment date", variant: "destructive" });
+      return;
+    }
     try {
       await manualMut.mutateAsync({
         roomTenantId: recordTarget.rtId,
@@ -172,7 +186,7 @@ export default function MoneyDuesTab() {
         amountPaid: amt,
         paymentMethod: paymentMode,
         reference: paymentReference.trim() || undefined,
-        paidAt: paymentDate ? new Date(`${paymentDate}T12:00:00`).toISOString() : undefined,
+        paidAt: new Date(parsedDate).toISOString(),
         notes: paymentNote.trim() || undefined,
       });
       toast({
@@ -215,16 +229,20 @@ export default function MoneyDuesTab() {
   };
 
   const handleConfirmBulkRemind = async () => {
-    if (!selectedPgId || filtered.length === 0 || reminding) return;
+    const pending = getPendingReminderItems(filtered, bulkSentKeys);
+    if (!selectedPgId || pending.length === 0 || reminding) return;
     setReminding(true);
     let sent = 0;
     let failed = 0;
-    for (const item of filtered) {
+    const nextSent = new Set(bulkSentKeys);
+    for (const item of pending) {
       try {
         await sendWhatsAppRentReminder(selectedPgId, item.rtId, {
           customAmount: item.amount,
           dueDate: item.dueDate,
         });
+        nextSent.add(item.key);
+        setBulkSentKeys(new Set(nextSent));
         sent++;
       } catch {
         failed++;
@@ -233,10 +251,13 @@ export default function MoneyDuesTab() {
     setReminding(false);
     toast({
       title: `Reminders sent: ${sent}`,
-      description: failed > 0 ? `${failed} failed.` : "All listed tenants notified on WhatsApp.",
+      description: failed > 0 ? `${failed} failed — retry will skip already-sent tenants.` : "All listed tenants notified on WhatsApp.",
       variant: failed > 0 && sent === 0 ? "destructive" : "default",
     });
-    if (failed === 0) setBulkRemindOpen(false);
+    if (failed === 0) {
+      setBulkSentKeys(new Set());
+      setBulkRemindOpen(false);
+    }
   };
 
   return (
