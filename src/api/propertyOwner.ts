@@ -336,7 +336,7 @@ export async function getMe() {
 
 export interface UpdatePropertyOwnerPayload {
   name?: string;
-  email?: string;
+  email?: string | null;
   mobileContactNumber?: string;
   phone?: string;
   countryCode?: string;

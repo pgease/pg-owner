@@ -330,6 +330,10 @@ const Onboarding = () => {
   const [locating, setLocating] = useState(false);
   const [propertyTypes, setPropertyTypes] = useState<PropertyType[]>([]);
   const [ownerName, setOwnerName] = useState("");
+  const [ownerEmail, setOwnerEmail] = useState(() => {
+    const stored = authStorage.getPropertyOwner() as { email?: string } | null;
+    return stored?.email && !stored.email.endsWith(".local") ? stored.email : "";
+  });
   const [pgName, setPgName] = useState("");
 
   // Structured address fields
@@ -527,7 +531,10 @@ const Onboarding = () => {
 
       if (ownerName.trim()) {
         try {
-          const updatedOwner = await updateMe({ name: ownerName.trim() });
+          const updatedOwner = await updateMe({
+            name: ownerName.trim(),
+            email: ownerEmail.trim() || undefined,
+          });
           authStorage.setPropertyOwner(updatedOwner);
         } catch (nameErr) {
           console.warn("[Onboarding] Could not update owner profile name:", nameErr);
@@ -793,6 +800,22 @@ const Onboarding = () => {
                       placeholder={T.ownerNamePlaceholder}
                       autoComplete="off"
                       data-lpignore="true"
+                      className="h-12 rounded-xl border-gray-200 bg-[#F9FAFB] focus:bg-white focus:border-[#008080] focus:ring-2 focus:ring-[#008080]/15 text-sm font-medium text-gray-900 px-4 transition-all"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label htmlFor="owner-email" className="text-xs sm:text-[13px] font-semibold text-gray-800 flex items-center gap-1.5">
+                      <span>{lang === "en" ? "Owner Email (for receipts & Easebuzz KYC)" : "मालिक ईमेल (रसीद और Easebuzz के लिए)"}</span>
+                    </Label>
+                    <Input
+                      id="owner-email"
+                      type="email"
+                      value={ownerEmail}
+                      maxLength={150}
+                      onChange={(e) => setOwnerEmail(e.target.value)}
+                      placeholder="owner@example.com"
+                      autoComplete="email"
                       className="h-12 rounded-xl border-gray-200 bg-[#F9FAFB] focus:bg-white focus:border-[#008080] focus:ring-2 focus:ring-[#008080]/15 text-sm font-medium text-gray-900 px-4 transition-all"
                     />
                   </div>

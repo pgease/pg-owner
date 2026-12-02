@@ -41,7 +41,7 @@ export function EditProfileModal({ open, onOpenChange, onSuccess }: EditProfileM
   useEffect(() => {
     if (open) {
       setName(me?.name || "");
-      setEmail(me?.email || "");
+      setEmail(me?.email && !String(me.email).endsWith(".local") ? me.email : "");
       setPhone(me?.mobileContactNumber || "");
       setErrors({});
     }
@@ -73,7 +73,7 @@ export function EditProfileModal({ open, onOpenChange, onSuccess }: EditProfileM
     try {
       const updated = await updateMeMut.mutateAsync({
         name: name.trim(),
-        email: email.trim() || undefined,
+        email: email.trim() || null,
       });
 
       if (updated) {

@@ -497,7 +497,7 @@ const AppHeader = ({ onMenuToggle, onSidebarToggle, isSidebarCollapsed }: AppHea
                           {formattedPhone}
                         </p>
                       )}
-                      {owner?.email ? (
+                      {owner?.email && !String(owner.email).endsWith(".local") ? (
                         <p className="truncate text-[10.5px] text-slate-500 leading-tight mt-0.5">
                           {owner.email}
                         </p>

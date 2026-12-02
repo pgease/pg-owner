@@ -186,7 +186,7 @@ export default function SettingsPage() {
     try {
       const updated = await updateMeMut.mutateAsync({
         name: ownerName.trim(),
-        email: ownerEmail.trim() || undefined,
+        email: ownerEmail.trim() || null,
         mobileContactNumber: ownerPhone.trim() || undefined,
         countryCode: ownerCountryCode.trim() || undefined,
         language: ownerLanguage,

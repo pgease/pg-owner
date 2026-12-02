@@ -257,6 +257,7 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
   const [otp, setOtp] = useState("");
   const [otpError, setOtpError] = useState("");
   const [nameError, setNameError] = useState("");
+  const [firstTimeOwnerEmail, setFirstTimeOwnerEmail] = useState("");
   const [phoneError, setPhoneError] = useState("");
   const [shaking, setShaking] = useState(false);
 
@@ -540,10 +541,13 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
         });
       }
 
-      // 2. Sync name with backend profile API (only for owners)
+      // 2. Sync name & email with backend profile API (only for owners)
       if (!authStorage.isStaff()) {
         try {
-          const updated = await updateMe({ name: trimmed });
+          const updated = await updateMe({
+            name: trimmed,
+            email: firstTimeOwnerEmail.trim() || undefined,
+          });
           if (updated?.name) {
             authStorage.setPropertyOwner({
               ...(verifiedAuthData?.propertyOwner || {}),
@@ -834,6 +838,23 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
                     <span className={`font-mono tabular-nums ${firstTimeOwnerName.length >= 100 ? "text-red-500 font-semibold" : "text-gray-400"}`}>
                       {firstTimeOwnerName.length}/100
                     </span>
+                  </div>
+                </div>
+
+                <div className="space-y-1 pt-1">
+                  <label className="text-[11px] font-bold text-gray-600 uppercase tracking-wider flex items-center gap-1.5">
+                    <span>Email Address (Optional · for receipts &amp; Easebuzz)</span>
+                  </label>
+                  <div className="flex rounded-lg border border-gray-300 bg-white overflow-hidden focus-within:border-[#008080] focus-within:ring-2 focus-within:ring-[#CCE6E6] h-11 sm:h-12 transition-all">
+                    <input
+                      type="email"
+                      maxLength={150}
+                      value={firstTimeOwnerEmail}
+                      onChange={(e) => setFirstTimeOwnerEmail(e.target.value)}
+                      placeholder="owner@example.com"
+                      autoComplete="email"
+                      className="flex-1 h-full px-3 text-sm font-semibold text-gray-900 placeholder:text-gray-400 outline-none"
+                    />
                   </div>
                 </div>
 
