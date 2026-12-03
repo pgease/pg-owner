@@ -2487,6 +2487,9 @@ export interface EasebuzzSubmerchantDetails {
   bankName?: string;
   ifsc?: string;
   onlinePaymentsEnabled: boolean;
+  easebuzzStatus?: 'ACTIVE' | 'BLOCKED' | 'PENDING' | 'UNKNOWN' | string | null;
+  easebuzzStatusMessage?: string | null;
+  easebuzzCheckedAt?: string | null;
 }
 
 export interface PaymentSettings {
@@ -2620,6 +2623,9 @@ export async function syncEasebuzzStatus(): Promise<{
   success: boolean;
   status: string;
   submerchantId: string;
+  easebuzzStatus?: string;
+  easebuzzStatusMessage?: string;
+  easebuzzCheckedAt?: string;
   kycUrl?: string;
   kycDashboardUrl?: string;
   message?: string;

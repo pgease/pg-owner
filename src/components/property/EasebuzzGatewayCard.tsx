@@ -320,8 +320,8 @@ export const EasebuzzGatewayCard = () => {
         });
       } else {
         toast({
-          title: "Status Checked",
-          description: "Easebuzz verification is still pending. Please complete KYC on the Easebuzz portal.",
+          title: `Easebuzz Status: ${res.easebuzzStatus || res.status || "PENDING"}`,
+          description: res.easebuzzStatusMessage || "Easebuzz verification is still pending. Please complete KYC on the Easebuzz portal.",
         });
       }
       await fetchSettings();
@@ -724,6 +724,40 @@ export const EasebuzzGatewayCard = () => {
                   {sub?.bankLast4 || accountNumber.slice(-4) ? `•••• ${sub?.bankLast4 || accountNumber.slice(-4)}` : "Not added"}{sub?.bankName || bankName ? ` (${sub?.bankName || bankName})` : ""}
                 </span>
               </div>
+
+              {sub?.submerchantId && (
+                <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-xl border border-border/70 shadow-2xs">
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted-foreground font-medium">Easebuzz Live Status</span>
+                    <Badge
+                      variant="outline"
+                      className={
+                        sub.easebuzzStatus === "ACTIVE"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200 text-[11px] font-bold"
+                          : sub.easebuzzStatus === "BLOCKED"
+                          ? "bg-amber-50 text-amber-800 border-amber-200 text-[11px] font-bold"
+                          : "bg-slate-50 text-slate-700 border-slate-200 text-[11px] font-bold"
+                      }
+                    >
+                      {sub.easebuzzStatus || sub.status || "PENDING"}
+                    </Badge>
+                    {sub.easebuzzStatusMessage && (
+                      <span className="text-muted-foreground">{sub.easebuzzStatusMessage}</span>
+                    )}
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={handleSyncStatus}
+                    disabled={loading || actionLoading}
+                    className="h-7 px-2.5 text-[11px] font-semibold gap-1.5"
+                  >
+                    <RefreshCw className={`h-3 w-3 ${actionLoading ? "animate-spin" : ""}`} />
+                    Check Status
+                  </Button>
+                </div>
+              )}
             </div>
 
             {/* Official Easebuzz KYC Action Box */}
@@ -868,6 +902,16 @@ export const EasebuzzGatewayCard = () => {
                     {sub?.bankLast4 ? `•••• ${sub.bankLast4}` : "Not added"}{sub?.bankName ? ` (${sub.bankName})` : ""}
                   </span>
                 </div>
+
+                {sub?.easebuzzStatus && (
+                  <div className="sm:col-span-2 flex items-center justify-between bg-white p-2.5 rounded-lg border border-border/60">
+                    <span className="text-muted-foreground">Easebuzz Live Status</span>
+                    <span className="font-semibold text-foreground">
+                      {sub.easebuzzStatus}
+                      {sub.easebuzzStatusMessage ? ` — ${sub.easebuzzStatusMessage}` : ""}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Action Buttons: Sync Status with Easebuzz & Tenant Payment Link */}
