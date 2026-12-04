@@ -218,36 +218,22 @@ export function MobileDashboardV2() {
       header={<MobileAppHeader />}
     >
       <div className="ms-header-gradient px-4 pt-1 pb-7">
-        <div className="flex items-center gap-2 overflow-x-auto ms-no-scrollbar">
-          <StatusChip
-            tone={
-              summary.occupiedBeds <= 0
-                ? "neutral"
-                : summary.kycPendingTenants > 0
-                  ? "pending"
-                  : "success"
-            }
-            icon={
-              summary.occupiedBeds <= 0 || summary.kycPendingTenants > 0 ? (
-                <Clock className="h-3 w-3" />
-              ) : (
-                <CheckCircle2 className="h-3 w-3" />
-              )
-            }
-            label={
-              summary.occupiedBeds <= 0
-                ? "0 Tenants"
-                : summary.kycPendingTenants > 0
-                  ? `${summary.kycPendingTenants} KYC Pending`
-                  : "KYC Verified"
-            }
-            onClick={() => navigate("/tenants/kyc")}
-          />
+        <div className="flex flex-wrap items-center gap-1.5">
           <StatusChip
             tone={entitlements.isPro || entitlements.isTrial ? "premium" : "neutral"}
             icon={<Crown className="h-3 w-3" />}
-            label={planChipLabel}
+            label={(() => {
+              const limit = Number(entitlements.bedsUsage?.max ?? (entitlements as any)?.maxBeds ?? 0);
+              const added = Number(summary.totalBeds ?? 0);
+              return limit > 0 ? `${planChipLabel} · ${added}/${limit} beds` : `${planChipLabel} · ${added} beds`;
+            })()}
             onClick={() => navigate("/plans")}
+          />
+          <StatusChip
+            tone="teal"
+            icon={<BedDouble className="h-3 w-3" />}
+            label={`${summary.totalBeds} beds added`}
+            onClick={() => navigate("/my-pgs/structure")}
           />
           <StatusChip
             tone={isLowKyc ? "error" : "teal"}

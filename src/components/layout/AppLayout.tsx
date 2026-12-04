@@ -135,7 +135,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
             isSidebarCollapsed={collapsed}
           />
         </div>
-        {!isPrimaryTabRoot && (
+        {!isPrimaryTabRoot && !location.pathname.startsWith("/rent-payments") && (
           <div className="md:hidden">
             <MobileSubHeader title={getMobilePageTitle(location.pathname)} />
           </div>

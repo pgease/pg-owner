@@ -979,7 +979,7 @@ export const RentPayments = () => {
         />
 
         {/* View Switcher Tabs: Monthly Register vs Dues & Pending vs Verification Desk vs Historical Ledger */}
-        <div className="flex items-center gap-1 border-b border-[var(--gray-200)] overflow-x-auto">
+        <div className="hidden md:flex items-center gap-1 border-b border-[var(--gray-200)] overflow-x-auto">
           <button
             type="button"
             onClick={() => {
@@ -1108,8 +1108,8 @@ export const RentPayments = () => {
               />
             </div>
 
-            {/* Month Selector & Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--gray-200)] pb-3">
+            {/* Month Selector & Controls (desktop; mobile uses compact Filters sheet) */}
+            <div className="hidden md:flex flex-wrap items-center justify-between gap-3 border-b border-[var(--gray-200)] pb-3">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-[var(--gray-700)]">Period:</span>
                 <Select value={String(month)} onValueChange={(v) => setMonth(parseInt(v, 10))}>

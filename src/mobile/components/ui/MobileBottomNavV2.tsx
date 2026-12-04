@@ -86,7 +86,7 @@ export function MobileBottomNavV2() {
     <nav
       aria-label="Primary Bottom Navigation"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
-      className="md:hidden fixed inset-x-0 bottom-0 z-40 bg-[var(--ms-card)] border-t border-[var(--ms-border)] shadow-[0_-4px_16px_rgba(0,0,0,0.05)] ms-chrome-no-select"
+      className="ms-bottom-nav md:hidden fixed inset-x-0 bottom-0 z-40 bg-[var(--ms-card)] border-t border-[var(--ms-border)] shadow-[0_-4px_16px_rgba(0,0,0,0.05)] ms-chrome-no-select"
     >
       <div className="grid grid-cols-5 h-16">
         {tabs.map((tab) => {

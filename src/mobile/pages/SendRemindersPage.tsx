@@ -28,6 +28,7 @@ export default function SendRemindersPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [results, setResults] = useState<{ sent: number; failed: number; lastError?: string } | null>(null);
+  const [perTenantStatus, setPerTenantStatus] = useState<Record<string, { status: "sent" | "failed"; reason?: string }>>({});
 
   const duesList = useMemo(() => {
     return unpaidRaw
@@ -74,14 +75,17 @@ export default function SendRemindersPage() {
       if (!item?.roomTenantId) {
         failed++;
         lastError = "Missing tenant stay reference";
+        setPerTenantStatus((prev) => ({ ...prev, [id]: { status: "failed", reason: lastError } }));
         continue;
       }
       try {
         await sendWhatsAppRentReminder(selectedPgId, item.roomTenantId);
         sent++;
+        setPerTenantStatus((prev) => ({ ...prev, [id]: { status: "sent" } }));
       } catch (err: any) {
         failed++;
-        lastError = err?.message || "Failed to send WhatsApp reminder";
+        lastError = err?.response?.data?.message || err?.message || "Failed to send WhatsApp reminder";
+        setPerTenantStatus((prev) => ({ ...prev, [id]: { status: "failed", reason: lastError } }));
       }
     }
     setSending(false);
@@ -166,6 +170,7 @@ export default function SendRemindersPage() {
 
           {filtered.map((item) => {
             const checked = selectedIds.includes(item.id);
+            const sendResult = perTenantStatus[item.id];
             return (
               <MobileCard
                 key={item.id}
@@ -185,6 +190,14 @@ export default function SendRemindersPage() {
                   <div className="min-w-0">
                     <div className="text-[14px] font-semibold text-[var(--ms-ink)] truncate">{item.name}</div>
                     <div className="text-[12px] text-[var(--ms-ink-3)]">Room {item.room}</div>
+                    {sendResult && (
+                      <div className="mt-1">
+                        <StatusChip
+                          tone={sendResult.status === "sent" ? "success" : "error"}
+                          label={sendResult.status === "sent" ? "WhatsApp Sent" : `Failed: ${sendResult.reason || "Error"}`}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="text-right shrink-0">

@@ -379,3 +379,7 @@ html.pgease-native [data-website-chrome] {
 .dark textarea {
   color-scheme: dark;
 }
+
+.keyboard-open .ms-bottom-nav {
+  display: none !important;
+}

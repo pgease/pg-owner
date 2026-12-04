@@ -579,16 +579,36 @@ export function BottomSheet({
   footer?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const [viewportHeight, setViewportHeight] = useState<number | null>(null);
+
   React.useEffect(() => {
     if (!open || typeof document === "undefined") return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const updateViewport = () => {
+      const vv = window.visualViewport;
+      const h = vv ? vv.height : window.innerHeight;
+      setViewportHeight(h);
+      const kbOpen = vv ? vv.height < window.innerHeight * 0.82 : false;
+      document.body.classList.toggle("keyboard-open", kbOpen);
+    };
+    updateViewport();
+    window.visualViewport?.addEventListener("resize", updateViewport);
+    window.addEventListener("resize", updateViewport);
     return () => {
       document.body.style.overflow = prev;
+      document.body.classList.remove("keyboard-open");
+      window.visualViewport?.removeEventListener("resize", updateViewport);
+      window.removeEventListener("resize", updateViewport);
     };
   }, [open]);
 
   if (!open) return null;
+  const effectiveMaxH = viewportHeight
+    ? `${Math.max(260, Math.floor(viewportHeight - (fullHeight ? 12 : 24)))}px`
+    : fullHeight
+      ? "calc(100dvh - 8px)"
+      : "85dvh";
   return (
     <div
       className="fixed inset-0 z-[80] flex items-end justify-center bg-[rgba(15,23,32,0.55)]"
@@ -598,7 +618,7 @@ export function BottomSheet({
         onClick={(e) => e.stopPropagation()}
         style={{
           paddingBottom: footer ? undefined : "calc(16px + env(safe-area-inset-bottom, 0px))",
-          maxHeight: fullHeight ? "calc(100dvh - 8px)" : "85dvh",
+          maxHeight: effectiveMaxH,
         }}
         className={cn(
           "ms-anim-sheet w-full max-w-lg rounded-t-[24px] bg-[var(--ms-card)] text-[var(--ms-ink)] shadow-2xl flex flex-col overflow-hidden",

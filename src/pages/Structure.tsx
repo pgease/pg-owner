@@ -771,7 +771,7 @@ export default function Structure() {
                               ) : (
                                 <Badge variant="outline" className="text-[10px] font-medium bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100 cursor-pointer">
                                   <Package className="h-2.5 w-2.5 text-amber-600 mr-0.5" />
-                                  Not set
+                                  Inventory not set
                                 </Badge>
                               )}
                             </button>
@@ -789,16 +789,23 @@ export default function Structure() {
                           <Pencil className="h-3 w-3" />
                         </Button>
                         <span className="text-xs text-[var(--gray-500)] whitespace-nowrap">
-                          {bedCount} {bedCount === 1 ? "Bed" : "Beds"}
+                          {bedCount} {bedCount === 1 ? "Bed" : "Beds"} · {Math.max(0, bedCount - roomTenants.length)} Vacant
                         </span>
                       </div>
                     </div>
 
                     {/* Room Attributes Chips (OW-16) */}
                     <div className="flex items-center gap-1 flex-wrap pt-0.5">
-                      {(r.rentPerBed > 0 || r.monthlyRent > 0) && (
+                      <span className="text-[10px] font-medium text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                        {bedCount}-Sharing
+                      </span>
+                      {(r.rentPerBed > 0 || r.monthlyRent > 0) ? (
                         <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
                           ₹{r.rentPerBed || r.monthlyRent}/bed
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-medium text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                          Rent not set
                         </span>
                       )}
                       {(r.acType === "AC" || r.isAc) && (

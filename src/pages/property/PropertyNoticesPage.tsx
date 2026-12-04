@@ -20,6 +20,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { EmptyState } from "@/components/common/EmptyState";
 import { formatDate } from "@/lib/formatters";
+import { FilterChips, StatusChip } from "@/mobile/components/ui/Primitives";
 
 export default function PropertyNoticesPage() {
   const { selectedPgId, properties } = useApp();
@@ -33,20 +34,24 @@ export default function PropertyNoticesPage() {
   });
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [priorityFilter, setPriorityFilter] = useState("all");
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
-  const [category, setCategory] = useState("maintenance");
-  const [priority, setPriority] = useState<"normal" | "high" | "urgent">("normal");
+  const [category, setCategory] = useState("general");
+  const [priority, setPriority] = useState<"low" | "normal" | "high" | "urgent">("normal");
   const [targetType, setTargetType] = useState("all_tenants");
   const [sendOnWhatsApp, setSendOnWhatsApp] = useState(false);
   const [attachmentUrl, setAttachmentUrl] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
+  const [whatsAppError, setWhatsAppError] = useState<string | null>(null);
 
   const createNoticeMutation = useMutation({
     mutationFn: async () => {
       if (!selectedPgId || !title.trim() || !message.trim()) return;
+      setWhatsAppError(null);
 
-      // Normalize priority to allowed backend enum: 'normal' | 'high' | 'urgent'
+      // Normalize priority to allowed backend enum: 'low' | 'normal' | 'high' | 'urgent'
       const p = String(priority).toLowerCase().trim();
       const validPriority: "normal" | "high" | "urgent" =
         p === "urgent" || p === "critical"
@@ -67,8 +72,15 @@ export default function PropertyNoticesPage() {
       };
       return createPropertyNotice(selectedPgId, payload as any);
     },
-    onSuccess: () => {
-      toast({ title: "Announcement Published", description: "Notice sent to all tenants successfully." });
+    onSuccess: (res: any) => {
+      const waInfo = res?.whatsapp || res?.data?.whatsapp;
+      if (sendOnWhatsApp && waInfo && waInfo.failed > 0 && waInfo.sent === 0) {
+        const errMsg = waInfo.error || "WhatsApp broadcast failed to deliver.";
+        setWhatsAppError(errMsg);
+        toast({ title: "Notice Published (WhatsApp Failed)", description: errMsg, variant: "destructive" });
+      } else {
+        toast({ title: "Announcement Published", description: "Notice sent to all tenants successfully." });
+      }
       setCreateModalOpen(false);
       setTitle("");
       setMessage("");
@@ -78,7 +90,9 @@ export default function PropertyNoticesPage() {
       queryClient.invalidateQueries({ queryKey: ["propertyNotices", selectedPgId] });
     },
     onError: (e: any) => {
-      toast({ title: "Could not publish notice", description: e?.message, variant: "destructive" });
+      const msg = e?.response?.data?.message || e?.message || "Failed to publish notice";
+      setWhatsAppError(msg);
+      toast({ title: "Could not publish notice", description: msg, variant: "destructive" });
     },
   });
 
@@ -93,9 +107,25 @@ export default function PropertyNoticesPage() {
     },
   });
 
-  const notices = Array.isArray(noticesData)
+  const rawNotices = Array.isArray(noticesData)
     ? noticesData
     : (noticesData as any)?.data || (noticesData as any)?.notices || [];
+
+  // Filter out auto-generated complaint status updates ("Complaint #b07a9ccd ...")
+  const notices = rawNotices.filter((n: any) => {
+    const t = String(n?.title || "");
+    const c = String(n?.category || "").toLowerCase();
+    if (/^complaint\s+#[a-z0-9]+/i.test(t) || c === "complaint_status") return false;
+    return true;
+  });
+
+  const filteredNotices = notices.filter((n: any) => {
+    const c = String(n?.category || "general").toLowerCase();
+    const p = String(n?.priority || "normal").toLowerCase();
+    if (categoryFilter !== "all" && c !== categoryFilter) return false;
+    if (priorityFilter !== "all" && p !== priorityFilter) return false;
+    return true;
+  });
 
   return (
     <CanAccessPage permission="room_view">
@@ -123,22 +153,52 @@ export default function PropertyNoticesPage() {
           </div>
         ) : (
           <div className="bg-white rounded-md border border-[var(--gray-200)] p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-[var(--gray-200)] pb-4">
+            <div className="flex flex-col gap-3 border-b border-[var(--gray-200)] pb-4">
               <div>
                 <h2 className="text-base font-semibold text-[var(--gray-900)]">
                   Active Announcements
                 </h2>
                 <p className="text-xs text-[var(--gray-500)] mt-0.5">
-                  Notices currently visible on the tenant mobile app ({notices.length})
+                  Notices currently visible on the tenant mobile app ({filteredNotices.length})
                 </p>
               </div>
+              <FilterChips
+                items={[
+                  { id: "all", label: "All Categories" },
+                  { id: "general", label: "General" },
+                  { id: "maintenance", label: "Maintenance" },
+                  { id: "complaint", label: "Complaint" },
+                  { id: "food", label: "Food" },
+                  { id: "rules", label: "Rules" },
+                  { id: "event", label: "Event" },
+                ]}
+                value={categoryFilter}
+                onChange={setCategoryFilter}
+              />
+              <FilterChips
+                items={[
+                  { id: "all", label: "All Priorities" },
+                  { id: "urgent", label: "Urgent" },
+                  { id: "high", label: "High" },
+                  { id: "normal", label: "Normal" },
+                  { id: "low", label: "Low" },
+                ]}
+                value={priorityFilter}
+                onChange={setPriorityFilter}
+              />
             </div>
+
+            {whatsAppError && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+                WhatsApp Broadcast Error: {whatsAppError}
+              </div>
+            )}
 
             {isLoading ? (
               <div className="py-12 text-center text-sm text-[var(--gray-500)]">
                 Loading property notices...
               </div>
-            ) : notices.length === 0 ? (
+            ) : filteredNotices.length === 0 ? (
               <EmptyState
                 icon={<Bell className="h-10 w-10 text-[var(--gray-400)]" />}
                 title="No active notices"
@@ -156,16 +216,17 @@ export default function PropertyNoticesPage() {
               />
             ) : (
               <div className="space-y-3">
-                {notices.map((notice: any, idx: number) => {
+                {filteredNotices.map((notice: any, idx: number) => {
                   const noticeId = notice.id || notice._id || String(idx);
                   const p = String(notice.priority || "normal").toLowerCase();
                   const isUrgent = p === "urgent";
                   const isHigh = p === "high";
+                  const isLow = p === "low";
 
                   return (
                     <div
                       key={noticeId}
-                      className="p-4 rounded-md border border-[var(--gray-200)] bg-white hover:border-[var(--gray-300)] transition-colors"
+                      className="p-4 rounded-xl border border-[var(--gray-200)] bg-white hover:border-[var(--gray-300)] transition-colors"
                     >
                       <div className="flex items-start justify-between gap-4">
                         <div className="space-y-2 flex-1">
@@ -173,24 +234,28 @@ export default function PropertyNoticesPage() {
                             <h3 className="text-sm font-semibold text-[var(--gray-900)]">
                               {notice.title}
                             </h3>
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[var(--gray-100)] text-[var(--gray-700)] border border-[var(--gray-200)] capitalize">
-                              {notice.category || "General"}
-                            </span>
-                            {isUrgent && (
+                            <StatusChip
+                              tone="teal"
+                              label={notice.category || "General"}
+                            />
+                            {isUrgent ? (
                               <StatusBadge label="Urgent" tone="error" size="sm" />
-                            )}
-                            {isHigh && (
-                              <StatusBadge label="High Priority" tone="warning" size="sm" />
-                            )}
-                            {!isUrgent && !isHigh && (
-                              <StatusBadge label="Normal" tone="neutral" size="sm" />
+                            ) : isHigh ? (
+                              <StatusBadge label="High" tone="warning" size="sm" />
+                            ) : isLow ? (
+                              <StatusBadge label="Low" tone="success" size="sm" />
+                            ) : (
+                              <StatusBadge label="Normal" tone="info" size="sm" />
                             )}
                           </div>
                           <p className="text-sm text-[var(--gray-700)] leading-relaxed whitespace-pre-wrap">
                             {notice.message}
                           </p>
 
-                          <div className="flex items-center gap-4 text-xs text-[var(--gray-500)] pt-1">
+                          <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--gray-500)] pt-1">
+                            <span className="inline-flex items-center gap-1 font-medium text-slate-600">
+                              Audience: {notice.targetType === "block" ? "Specific Block" : notice.targetType === "floor" ? "Specific Floor" : notice.targetType === "room" ? "Specific Room" : "All Residents"}
+                            </span>
                             {notice.createdAt && (
                               <span className="flex items-center gap-1.5 tabular-nums">
                                 <Clock className="h-3.5 w-3.5 text-[var(--gray-400)]" />
@@ -201,6 +266,11 @@ export default function PropertyNoticesPage() {
                               <span className="flex items-center gap-1.5 text-[var(--warning)] tabular-nums">
                                 <Calendar className="h-3.5 w-3.5" />
                                 Expires {formatDate(notice.expiresAt)}
+                              </span>
+                            )}
+                            {notice.sendOnWhatsApp && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 border border-emerald-200">
+                                WhatsApp Sent
                               </span>
                             )}
                           </div>
@@ -224,57 +294,77 @@ export default function PropertyNoticesPage() {
           </div>
         )}
 
-        {/* Create Notice Dialog */}
+        {/* Create Notice Dialog (Keyboard-Aware) */}
         <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
-          <DialogContent className="sm:max-w-lg p-6 space-y-4">
-            <DialogHeader>
+          <DialogContent className="sm:max-w-lg max-h-[85dvh] flex flex-col p-0 overflow-hidden">
+            <DialogHeader className="px-5 pt-5 pb-3 border-b border-[var(--gray-200)] shrink-0">
               <DialogTitle className="text-base font-semibold text-[var(--gray-900)] flex items-center gap-2">
                 <Megaphone className="h-5 w-5 text-[var(--brand-600)]" />
                 Publish Announcement
               </DialogTitle>
             </DialogHeader>
 
-            <div className="space-y-4 py-2">
+            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium text-[var(--gray-700)]">
                   Title <span className="text-[#B42318]">*</span>
                 </Label>
                 <Input
                   value={title}
+                  onFocus={(e) => setTimeout(() => e.currentTarget.scrollIntoView({ block: "nearest", behavior: "smooth" }), 200)}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Water tank cleaning tomorrow"
-                  className="h-9 text-sm"
+                  className="h-10 text-sm"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-[var(--gray-700)]">Category</Label>
-                  <Select value={category} onValueChange={setCategory}>
-                    <SelectTrigger className="h-9 text-sm">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="maintenance">Maintenance</SelectItem>
-                      <SelectItem value="emergency">Emergency</SelectItem>
-                      <SelectItem value="event">Event</SelectItem>
-                      <SelectItem value="general">General</SelectItem>
-                    </SelectContent>
-                  </Select>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-[var(--gray-700)]">Category</Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { id: "general", label: "General" },
+                    { id: "maintenance", label: "Maintenance" },
+                    { id: "food", label: "Food" },
+                    { id: "rules", label: "Rules" },
+                    { id: "event", label: "Event" },
+                    { id: "emergency", label: "Emergency" },
+                  ].map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setCategory(c.id)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                        category === c.id
+                          ? "bg-[#008080] text-white border-[#008080]"
+                          : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
                 </div>
+              </div>
 
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-[var(--gray-700)]">Priority</Label>
-                  <Select value={priority} onValueChange={(val: "normal" | "high" | "urgent") => setPriority(val)}>
-                    <SelectTrigger className="h-9 text-sm">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="urgent">Urgent</SelectItem>
-                      <SelectItem value="high">High</SelectItem>
-                      <SelectItem value="normal">Normal</SelectItem>
-                    </SelectContent>
-                  </Select>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-[var(--gray-700)]">Priority</Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { id: "urgent", label: "Urgent", activeCls: "bg-rose-600 text-white border-rose-600", idleCls: "bg-rose-50 text-rose-700 border-rose-200" },
+                    { id: "high", label: "High", activeCls: "bg-amber-600 text-white border-amber-600", idleCls: "bg-amber-50 text-amber-700 border-amber-200" },
+                    { id: "normal", label: "Normal", activeCls: "bg-sky-600 text-white border-sky-600", idleCls: "bg-sky-50 text-sky-700 border-sky-200" },
+                    { id: "low", label: "Low", activeCls: "bg-emerald-600 text-white border-emerald-600", idleCls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+                  ].map((pr) => (
+                    <button
+                      key={pr.id}
+                      type="button"
+                      onClick={() => setPriority(pr.id as any)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                        priority === pr.id ? pr.activeCls : pr.idleCls
+                      }`}
+                    >
+                      {pr.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
@@ -284,6 +374,7 @@ export default function PropertyNoticesPage() {
                 </Label>
                 <Textarea
                   value={message}
+                  onFocus={(e) => setTimeout(() => e.currentTarget.scrollIntoView({ block: "nearest", behavior: "smooth" }), 200)}
                   onChange={(e) => setMessage(e.target.value)}
                   rows={4}
                   placeholder="Type the message for tenants..."
@@ -321,21 +412,26 @@ export default function PropertyNoticesPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 pt-1">
-                <input
-                  type="checkbox"
-                  id="sendOnWhatsApp"
-                  checked={sendOnWhatsApp}
-                  onChange={(e) => setSendOnWhatsApp(e.target.checked)}
-                  className="h-4 w-4 rounded border-gray-300 text-[#008080] focus:ring-[#008080] cursor-pointer"
-                />
-                <label htmlFor="sendOnWhatsApp" className="text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
-                  Send WhatsApp broadcast to affected residents
-                </label>
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="sendOnWhatsApp"
+                    checked={sendOnWhatsApp}
+                    onChange={(e) => setSendOnWhatsApp(e.target.checked)}
+                    className="h-4 w-4 rounded border-gray-300 text-[#008080] focus:ring-[#008080] cursor-pointer"
+                  />
+                  <label htmlFor="sendOnWhatsApp" className="text-xs font-semibold text-slate-800 cursor-pointer">
+                    Send WhatsApp broadcast to affected residents
+                  </label>
+                </div>
+                <p className="text-[11px] text-slate-500 pl-6">
+                  Also sends this notice on WhatsApp to the selected residents.
+                </p>
               </div>
             </div>
 
-            <DialogFooter className="gap-2">
+            <DialogFooter className="gap-2 px-5 py-3 border-t border-[var(--gray-200)] bg-white shrink-0">
               <Button
                 variant="outline"
                 size="sm"
