@@ -519,8 +519,29 @@ export function useUpdateComplaintStatus(propertyId?: string | null, priority?: 
   return useMutation({
     mutationFn: ({ complaintId, payload }: { complaintId: string; payload: UpdateComplaintStatusPayload }) =>
       updateComplaintStatus(complaintId, payload),
-    onSuccess: () => {
+    onMutate: async ({ complaintId, payload }) => {
+      await qc.cancelQueries({ queryKey: ["property", propertyId, "complaints"] });
+      const prev = qc.getQueriesData<any>({ queryKey: ["property", propertyId, "complaints"] });
+      qc.setQueriesData<any>({ queryKey: ["property", propertyId, "complaints"] }, (old: any) => {
+        if (!Array.isArray(old)) return old;
+        return old.map((c: any) =>
+          c.id === complaintId
+            ? { ...c, status: payload.status ?? c.status, remarks: payload.remarks ?? c.remarks }
+            : c,
+        );
+      });
+      return { prev };
+    },
+    onError: (_err, _vars, ctx: any) => {
+      if (ctx?.prev) {
+        for (const [key, data] of ctx.prev) {
+          qc.setQueryData(key, data);
+        }
+      }
+    },
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ["property", propertyId, "complaints"] });
+      qc.invalidateQueries({ queryKey: ["property", propertyId, "summary"] });
     },
   });
 }

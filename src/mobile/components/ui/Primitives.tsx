@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronRight, SlidersHorizontal, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatINR } from "@/mobile/utils/formatters";
@@ -580,38 +581,46 @@ export function BottomSheet({
   children: React.ReactNode;
 }) {
   const [viewportHeight, setViewportHeight] = useState<number | null>(null);
+  const [keyboardInset, setKeyboardInset] = useState<number>(0);
 
   React.useEffect(() => {
     if (!open || typeof document === "undefined") return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    document.body.classList.add("sheet-open");
     const updateViewport = () => {
       const vv = window.visualViewport;
       const h = vv ? vv.height : window.innerHeight;
+      const inset = vv ? Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop))) : 0;
       setViewportHeight(h);
-      const kbOpen = vv ? vv.height < window.innerHeight * 0.82 : false;
+      setKeyboardInset(inset);
+      const kbOpen = inset > 80 || (vv ? vv.height < window.innerHeight * 0.82 : false);
       document.body.classList.toggle("keyboard-open", kbOpen);
     };
     updateViewport();
     window.visualViewport?.addEventListener("resize", updateViewport);
+    window.visualViewport?.addEventListener("scroll", updateViewport);
     window.addEventListener("resize", updateViewport);
     return () => {
       document.body.style.overflow = prev;
+      document.body.classList.remove("sheet-open");
       document.body.classList.remove("keyboard-open");
       window.visualViewport?.removeEventListener("resize", updateViewport);
+      window.visualViewport?.removeEventListener("scroll", updateViewport);
       window.removeEventListener("resize", updateViewport);
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
   const effectiveMaxH = viewportHeight
-    ? `${Math.max(260, Math.floor(viewportHeight - (fullHeight ? 12 : 24)))}px`
+    ? `${Math.max(240, Math.floor(viewportHeight - (fullHeight ? 8 : 24)))}px`
     : fullHeight
       ? "calc(100dvh - 8px)"
       : "85dvh";
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[80] flex items-end justify-center bg-[rgba(15,23,32,0.55)]"
+      style={{ bottom: `${keyboardInset}px` }}
+      className="fixed inset-x-0 top-0 z-[130] flex items-end justify-center bg-[rgba(15,23,32,0.55)]"
       onClick={onClose}
     >
       <div
@@ -654,7 +663,8 @@ export function BottomSheet({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -225,16 +225,27 @@ export function MobileDashboardV2() {
             label={(() => {
               const limit = Number(entitlements.bedsUsage?.max ?? (entitlements as any)?.maxBeds ?? 0);
               const added = Number(summary.totalBeds ?? 0);
-              return limit > 0 ? `${planChipLabel} · ${added}/${limit} beds` : `${planChipLabel} · ${added} beds`;
+              if (entitlements.isTrial) {
+                const days = Number((entitlements as any)?.trialDaysRemaining ?? (entitlements as any)?.daysRemaining ?? 0);
+                return days > 0 ? `Pro Trial · ${days} days left` : `${planChipLabel}`;
+              }
+              return limit > 0 ? `${planChipLabel} · ${limit} beds` : `${planChipLabel} · ${added} beds`;
             })()}
             onClick={() => navigate("/plans")}
           />
-          <StatusChip
-            tone="teal"
-            icon={<BedDouble className="h-3 w-3" />}
-            label={`${summary.totalBeds} beds added`}
-            onClick={() => navigate("/my-pgs/structure")}
-          />
+          {(() => {
+            const limit = Number(entitlements.bedsUsage?.max ?? (entitlements as any)?.maxBeds ?? 0);
+            const added = Number(summary.totalBeds ?? 0);
+            const overLimit = limit > 0 && added > limit;
+            return (
+              <StatusChip
+                tone={overLimit ? "pending" : "teal"}
+                icon={<BedDouble className="h-3 w-3" />}
+                label={overLimit ? `${added}/${limit} beds – upgrade` : `${added} beds added`}
+                onClick={() => navigate(overLimit ? "/plans" : "/my-pgs/structure")}
+              />
+            );
+          })()}
           <StatusChip
             tone={isLowKyc ? "error" : "teal"}
             icon={<Coins className="h-3 w-3" />}

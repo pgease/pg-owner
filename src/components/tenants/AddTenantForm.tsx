@@ -8,6 +8,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   Select,
@@ -1175,15 +1176,15 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
           <CardHeader className="hidden md:block pb-3 border-b bg-muted/10">
             <CardTitle className="text-sm font-bold text-foreground">Tenant Details</CardTitle>
           </CardHeader>
-          <CardContent className="p-0 md:p-5 space-y-5">
-            {/* Quick Photo Upload & Profile Completion (OW-06) */}
-            <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-xl bg-muted/30 border">
+          <CardContent className="p-0 md:p-5 space-y-4">
+            {/* Compact inline 64px Photo Avatar + Step 1 Header */}
+            <div className="flex items-center gap-3.5 py-1">
               <div className="relative group shrink-0">
                 <div className="h-16 w-16 rounded-full border-2 border-teal-500/40 bg-muted overflow-hidden flex items-center justify-center">
                   {photoUrl ? (
                     <img src={photoUrl} alt="Tenant Photo" className="h-full w-full object-cover" />
                   ) : (
-                    <User className="h-8 w-8 text-muted-foreground" />
+                    <User className="h-7 w-7 text-muted-foreground" />
                   )}
                 </div>
                 {isUploadingPhoto ? (
@@ -1193,12 +1194,10 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
                 ) : (
                   <label
                     htmlFor="tenant-photo-input"
-                    className="absolute -bottom-2 -right-2 flex h-11 w-11 cursor-pointer items-center justify-center"
+                    className="absolute -bottom-1 -right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-teal-600 text-white shadow hover:bg-teal-700"
                     title="Upload photo / Take picture"
                   >
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-600 text-white shadow hover:bg-teal-700">
-                      <Camera className="h-3.5 w-3.5" />
-                    </span>
+                    <Camera className="h-3.5 w-3.5" />
                     <input
                       id="tenant-photo-input"
                       type="file"
@@ -1210,21 +1209,19 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
                   </label>
                 )}
               </div>
-              <div className="flex-1 text-center sm:text-left space-y-1">
-                <div className="flex items-center justify-center sm:justify-start gap-2">
-                  <h4 className="text-sm font-semibold text-foreground">Tenant Photo</h4>
-                  <Badge variant="outline" className="border-teal-300 text-teal-700 bg-teal-50 text-[11px]">
-                    Profile {profileCompletion}% Complete
-                  </Badge>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <h4 className="text-sm font-semibold text-foreground truncate">Tenant Details</h4>
+                  <span className="text-[11px] font-medium text-muted-foreground whitespace-nowrap">Step 1 of 3</span>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Take a quick selfie or upload a photo. Optional, can also be added later in profile.
+                <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                  Photo is optional · Profile {profileCompletion}% complete
                 </p>
                 {photoUrl && (
                   <button
                     type="button"
                     onClick={() => setPhotoUrl("")}
-                    className="text-xs text-destructive hover:underline flex items-center gap-1 mx-auto sm:mx-0 mt-1"
+                    className="text-xs text-destructive hover:underline inline-flex items-center gap-1 mt-1"
                   >
                     <Trash2 className="h-3 w-3" /> Remove photo
                   </button>
@@ -1259,26 +1256,33 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
                 <Label htmlFor="tenant-phone-input">
                   Contact Number <span className="text-destructive font-bold">*</span>
                 </Label>
-                <div className="flex gap-2">
-                  <span className="flex items-center rounded-md border border-input bg-muted px-3 text-sm text-muted-foreground">
+                <div
+                  className={cn(
+                    "flex items-center rounded-md border bg-background overflow-hidden focus-within:ring-2 focus-within:ring-ring",
+                    (phoneTouched && phoneValidationError) || duplicatePhoneTenant
+                      ? "border-destructive focus-within:ring-destructive"
+                      : "border-input",
+                  )}
+                >
+                  <span className="px-3 py-2 text-sm font-semibold text-muted-foreground bg-muted/60 border-r border-input whitespace-nowrap shrink-0">
                     +91
                   </span>
                   <Input
                     id="tenant-phone-input"
+                    type="tel"
                     inputMode="numeric"
                     maxLength={10}
-                    placeholder="10-digit contact number"
+                    placeholder="10-digit mobile number"
                     value={phone}
                     onBlur={() => setPhoneTouched(true)}
                     onChange={(e) => {
                       setPhone(cleanPhoneInput(e.target.value));
                       if (!phoneTouched) setPhoneTouched(true);
                     }}
-                    className={
-                      (phoneTouched && phoneValidationError) || duplicatePhoneTenant
-                        ? "border-destructive focus-visible:ring-destructive text-destructive font-medium"
-                        : ""
-                    }
+                    className={cn(
+                      "border-0 shadow-none focus-visible:ring-0 rounded-none",
+                      ((phoneTouched && phoneValidationError) || duplicatePhoneTenant) && "text-destructive font-medium",
+                    )}
                   />
                 </div>
                 {phoneTouched && phoneValidationError && (
@@ -1295,17 +1299,33 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
                     </div>
                   </div>
                 )}
-                <div className="flex items-center gap-2 pt-1">
-                  <input
-                    type="checkbox"
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-muted/20 px-3.5 py-2.5 mt-1">
+                  <div className="min-w-0">
+                    <Label htmlFor="whatsapp-reminder" className="text-xs font-semibold text-foreground cursor-pointer block">
+                      Send WhatsApp rent reminders
+                    </Label>
+                    <span className="text-[11px] text-muted-foreground block">
+                      Automatically notify tenant before rent due date
+                    </span>
+                  </div>
+                  <button
+                    type="button"
                     id="whatsapp-reminder"
-                    checked={sendWhatsappReminder}
-                    onChange={(e) => setSendWhatsappReminder(e.target.checked)}
-                    className="rounded border-input text-teal-600 focus:ring-teal-500 h-3.5 w-3.5 cursor-pointer"
-                  />
-                  <Label htmlFor="whatsapp-reminder" className="text-xs font-normal text-muted-foreground cursor-pointer select-none">
-                    Send Whatsapp Rent Reminder
-                  </Label>
+                    role="switch"
+                    aria-checked={sendWhatsappReminder}
+                    onClick={() => setSendWhatsappReminder(!sendWhatsappReminder)}
+                    className={cn(
+                      "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
+                      sendWhatsappReminder ? "bg-[#008080]" : "bg-slate-300",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform transition-transform",
+                        sendWhatsappReminder ? "translate-x-5" : "translate-x-0",
+                      )}
+                    />
+                  </button>
                 </div>
               </div>
             </div>

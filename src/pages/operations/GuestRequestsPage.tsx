@@ -15,7 +15,9 @@ import {
   Users,
   Trash2,
   Eye,
+  Info,
 } from "lucide-react";
+import { Chip } from "@/components/shared/UiKit";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -463,179 +465,119 @@ export default function GuestRequestsPage() {
                     </Badge>
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 overflow-hidden">
-                    <Table>
-                      <TableHeader className="bg-slate-50">
-                        <TableRow>
-                          <TableHead className="font-bold">Stay Schedule</TableHead>
-                          <TableHead className="font-bold min-w-[280px]">Guest Roster & Details</TableHead>
-                          <TableHead className="font-bold">Resident Tenant</TableHead>
-                          <TableHead className="font-bold">Relation & Purpose</TableHead>
-                          <TableHead className="font-bold">Schedule Status</TableHead>
-                          <TableHead className="font-bold text-right">Actions</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {items.map((req: any, idx: number) => {
-                          const isPending = (req.status || "pending").toLowerCase() === "pending";
-                          const isApproved = (req.status || "").toLowerCase() === "approved";
-                          const arrDateStr = req.expectedArrival || req.arrivalDate || req.createdAt;
-                          const depDateStr = req.expectedDeparture || req.departureDate;
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    {items.map((req: any, idx: number) => {
+                      const statusRaw = (req.status || "pending").toLowerCase();
+                      const isPending = statusRaw === "pending";
+                      const isApproved = statusRaw === "approved";
+                      const isRejected = statusRaw === "rejected";
+                      const arrDateStr = req.expectedArrival || req.arrivalDate || req.createdAt;
+                      const depDateStr = req.expectedDeparture || req.departureDate;
 
-                          // All individual guests
-                          const roster: GuestDetailItem[] = Array.isArray(req.guests) && req.guests.length > 0
-                            ? req.guests
-                            : [
-                                {
-                                  name: req.guestName || req.name || "Guest Visitor",
-                                  phone: req.guestPhone || req.phone || "",
-                                  gender: req.guestGender || "",
-                                  relationship: req.relationship || "",
-                                },
-                              ];
+                      const roster: GuestDetailItem[] =
+                        Array.isArray(req.guests) && req.guests.length > 0
+                          ? req.guests
+                          : [
+                              {
+                                name: req.guestName || req.name || "Guest Visitor",
+                                phone: req.guestPhone || req.phone || "",
+                                gender: req.guestGender || "",
+                                relationship: req.relationship || "",
+                              },
+                            ];
 
-                          const isDeepLinked = Boolean(
-                            deepLinkedGuestId &&
-                            (req.id === deepLinkedGuestId || req._id === deepLinkedGuestId)
-                          );
+                      const primary = roster[0] || { name: "Guest Visitor" };
+                      const isDeepLinked = Boolean(
+                        deepLinkedGuestId &&
+                          (req.id === deepLinkedGuestId || req._id === deepLinkedGuestId),
+                      );
 
-                          return (
-                            <TableRow
-                              key={req.id || idx}
-                              id={`guest-row-${req.id || idx}`}
-                              className={cn(
-                                "hover:bg-slate-50/60 transition-colors",
-                                isDeepLinked && "bg-teal-50/90 ring-2 ring-teal-500 rounded-md"
-                              )}
-                            >
-                              {/* STAY SCHEDULE */}
-                              <TableCell className="font-medium text-slate-900 text-xs align-top pt-3">
-                                <div>
-                                  <span className="font-bold text-slate-600">Arr:</span>{" "}
-                                  {arrDateStr ? formatIST(arrDateStr) : "N/A"}
-                                </div>
-                                {depDateStr && (
-                                  <div className="text-[11px] text-slate-500 mt-1">
-                                    <span className="font-semibold text-slate-600">Dep:</span>{" "}
-                                    {formatIST(depDateStr)}
-                                  </div>
+                      return (
+                        <div
+                          key={req.id || idx}
+                          id={`guest-row-${req.id || idx}`}
+                          className={cn(
+                            "rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs space-y-2.5 transition-colors",
+                            isDeepLinked && "bg-teal-50/90 ring-2 ring-teal-500",
+                          )}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-bold text-sm text-slate-900 truncate">
+                                  {primary.name || "Guest Visitor"}
+                                </span>
+                                {renderGenderBadge(primary.gender)}
+                                {roster.length > 1 && (
+                                  <span className="text-[10px] font-semibold text-teal-700 bg-teal-50 border border-teal-200 rounded px-1.5 py-0.5">
+                                    +{roster.length - 1}
+                                  </span>
                                 )}
-                              </TableCell>
+                              </div>
+                              <p className="text-[11px] text-slate-500 mt-0.5 truncate">
+                                Host: {req.tenantName || req.tenant?.name || "Resident"} · Room{" "}
+                                {req.roomNumber || req.room?.roomNumber || "N/A"}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <Chip
+                                label={isApproved ? "Approved" : isRejected ? "Rejected" : "Under Review"}
+                                tone={isApproved ? "success" : isRejected ? "error" : "pending"}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setSelectedRequest(req)}
+                                aria-label="View visitor details"
+                                title="View full visitor details"
+                                className="h-8 w-8 rounded-full border border-slate-200 bg-slate-50 text-slate-600 hover:text-teal-700 hover:border-teal-300 flex items-center justify-center cursor-pointer"
+                              >
+                                <Info className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
 
-                              {/* GUEST ROSTER & DETAILS */}
-                              <TableCell className="align-top pt-3">
-                                <div className="space-y-1.5">
-                                  <div className="flex items-center gap-1.5">
-                                    {renderGuestsBadge(roster.length)}
-                                  </div>
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 bg-slate-50 rounded-lg px-2.5 py-2 border border-slate-100">
+                            <span>
+                              <strong className="text-slate-700">Arr:</strong>{" "}
+                              {arrDateStr ? formatIST(arrDateStr) : "N/A"}
+                            </span>
+                            {depDateStr && (
+                              <span>
+                                <strong className="text-slate-700">Dep:</strong> {formatIST(depDateStr)}
+                              </span>
+                            )}
+                          </div>
 
-                                  <div className="space-y-1">
-                                    {roster.map((g, gIdx) => (
-                                      <div
-                                        key={gIdx}
-                                        className="text-xs flex items-center gap-1.5 flex-wrap bg-white/70 py-0.5 px-1.5 rounded border border-slate-100"
-                                      >
-                                        <span className="font-bold text-slate-900">{g.name || "Guest"}</span>
-                                        {renderGenderBadge(g.gender)}
-                                        {g.phone && (
-                                          <span className="text-[11px] text-slate-500">📞 {g.phone}</span>
-                                        )}
-                                        {g.relationship && g.relationship !== req.relationship && (
-                                          <span className="text-[10px] text-slate-400 font-medium">({g.relationship})</span>
-                                        )}
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              </TableCell>
-
-                              {/* RESIDENT TENANT */}
-                              <TableCell className="align-top pt-3">
-                                <div className="font-semibold text-slate-900 text-xs">
-                                  {req.tenantName || req.tenant?.name || "Resident"}
-                                </div>
-                                <div className="text-[11px] text-slate-500 mt-0.5">
-                                  Room {req.roomNumber || req.room?.roomNumber || "N/A"}
-                                  {req.room?.floor ? ` • ${req.room.floor}` : ""}
-                                </div>
-                              </TableCell>
-
-                              {/* RELATION & PURPOSE */}
-                              <TableCell className="text-xs align-top pt-3">
-                                <span className="font-semibold text-slate-800">
-                                  {req.relationship || req.relation || "Friend"}
-                                </span>
-                                <span className="block text-[11px] text-slate-500 truncate max-w-xs mt-0.5">
-                                  {req.purpose || "Visiting"}
-                                </span>
-                              </TableCell>
-
-                              {/* SCHEDULE STATUS */}
-                              <TableCell className="align-top pt-3">
-                                {(() => {
-                                  const state = getVisitorState(req);
-                                  if (state === "today") {
-                                    return (
-                                      <Badge variant="outline" className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border-emerald-300">
-                                        ● Visiting Today
-                                      </Badge>
-                                    );
-                                  }
-                                  if (state === "upcoming") {
-                                    return (
-                                      <Badge variant="outline" className="text-[11px] font-semibold text-blue-800 bg-blue-50 border-blue-200">
-                                        Upcoming Visit
-                                      </Badge>
-                                    );
-                                  }
-                                  return (
-                                    <Badge variant="outline" className="text-[11px] font-medium text-slate-600 bg-slate-50 border-slate-200">
-                                      Past Visit
-                                    </Badge>
-                                  );
-                                })()}
-                              </TableCell>
-
-                              {/* ACTIONS */}
-                              <TableCell className="text-right align-top pt-3">
-                                <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                                  {isPending && (
-                                    <>
-                                      <Button
-                                        size="sm"
-                                        className="h-7 text-[11px] px-2.5 font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
-                                        onClick={() => updateStatusMut.mutate({ id: req.id, status: "approved" })}
-                                        disabled={updateStatusMut.isPending}
-                                      >
-                                        Approve
-                                      </Button>
-                                      <Button
-                                        size="sm"
-                                        variant="outline"
-                                        className="h-7 text-[11px] px-2 font-medium border-rose-300 text-rose-700 hover:bg-rose-50"
-                                        onClick={() => updateStatusMut.mutate({ id: req.id, status: "rejected", remarks: "Declined by property manager" })}
-                                        disabled={updateStatusMut.isPending}
-                                      >
-                                        Reject
-                                      </Button>
-                                    </>
-                                  )}
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    className="h-7 text-[11px] px-2.5 font-semibold text-slate-700 hover:text-teal-700 hover:border-teal-300 gap-1"
-                                    onClick={() => setSelectedRequest(req)}
-                                  >
-                                    <Eye className="h-3 w-3 text-slate-500" />
-                                    View Details
-                                  </Button>
-                                </div>
-                              </TableCell>
-                            </TableRow>
-                          );
-                        })}
-                      </TableBody>
-                    </Table>
+                          {isPending && (
+                            <div className="flex items-center gap-2 pt-0.5">
+                              <Button
+                                size="sm"
+                                className="flex-1 h-8 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white"
+                                onClick={() => updateStatusMut.mutate({ id: req.id, status: "approved" })}
+                                disabled={updateStatusMut.isPending}
+                              >
+                                Approve
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="flex-1 h-8 text-xs font-medium border-rose-300 text-rose-700 hover:bg-rose-50"
+                                onClick={() =>
+                                  updateStatusMut.mutate({
+                                    id: req.id,
+                                    status: "rejected",
+                                    remarks: "Declined by property manager",
+                                  })
+                                }
+                                disabled={updateStatusMut.isPending}
+                              >
+                                Reject
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               ))

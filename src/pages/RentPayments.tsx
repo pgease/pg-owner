@@ -1089,24 +1089,7 @@ export const RentPayments = () => {
               />
             </div>
 
-            {/* One Row of Status Quick-Filter Chips */}
-            <ChipGroup
-              value={statusFilter === "dues_all" ? "all" : statusFilter}
-              onChange={(val) => {
-                if (val === "all") {
-                  setStatusFilter(isDuesRoute || mobileRentSubTab === "dues" ? "dues_all" : "all");
-                } else {
-                  setStatusFilter(val);
-                }
-              }}
-              items={[
-                { id: "all", label: "All", count: isDuesRoute || mobileRentSubTab === "dues" ? counts.pending + counts.overdue + counts.partial : counts.all },
-                { id: "pending", label: "Pending", count: counts.pending },
-                { id: "overdue", label: "Overdue", count: counts.overdue },
-                { id: "partial", label: "Partial", count: counts.partial },
-                { id: "verification_pending", label: "Verification", count: pendingVerifications.length },
-              ]}
-            />
+            {/* Status options are inside the Filters sheet (no duplicate chip row) */}
 
             <FilterSheet
               open={filterSheetOpen}
@@ -1193,34 +1176,7 @@ export const RentPayments = () => {
             </FilterSheet>
 
             {statusFilter === "verification_pending" ? (
-              <div id="verification-queue" className="space-y-4 pt-1">
-                {/* Verification Queue Header banner */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-amber-50/80 border border-amber-200 rounded-lg">
-                  <div className="flex items-start sm:items-center gap-3">
-                    <div className="h-10 w-10 rounded-lg bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0">
-                      <ShieldCheck className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-amber-950 flex items-center gap-2">
-                        Payment Proof & Cash Verification Desk
-                        <span className="bg-amber-200 text-amber-900 text-[11px] font-bold px-2 py-0.5 rounded-full">
-                          {pendingVerifications.length} Pending
-                        </span>
-                      </h3>
-                      <p className="text-xs text-amber-800 mt-0.5">
-                        Review tenant-submitted UTR references and cash payments before crediting rent register.
-                      </p>
-                    </div>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setStatusFilter(isDuesRoute ? "dues_all" : "all")}
-                    className="self-start sm:self-auto border-amber-300 text-amber-900 hover:bg-amber-100 text-xs shrink-0"
-                  >
-                    ← Back to {isDuesRoute ? "Dues List" : "Monthly Register"}
-                  </Button>
-                </div>
+              <div id="verification-queue" className="space-y-3">
 
                 {/* If filteredVerifications is empty */}
                 {filteredVerifications.length === 0 ? (

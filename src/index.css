@@ -380,6 +380,7 @@ html.pgease-native [data-website-chrome] {
   color-scheme: dark;
 }
 
-.keyboard-open .ms-bottom-nav {
+.keyboard-open .ms-bottom-nav,
+.sheet-open .ms-bottom-nav {
   display: none !important;
 }

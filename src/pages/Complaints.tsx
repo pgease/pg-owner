@@ -16,6 +16,9 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { FilterBar } from "@/components/common/FilterBar";
 import { StatCard } from "@/components/common/StatCard";
+import { FilterSheet, Chip } from "@/components/shared/UiKit";
+import { ActiveFilterPills, FilterButton } from "@/mobile/components/ui/Primitives";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CanAccess, CanAccessPage } from "@/components/PermissionGuard";
 import { formatDate } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -77,6 +80,9 @@ const Complaints = () => {
 
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [draftStatus, setDraftStatus] = useState<StatusTab>("all");
+  const [draftPriority, setDraftPriority] = useState<string>("all");
   const [updateStatus, setUpdateStatus] = useState<string>("open");
   const [updateRemarks, setUpdateRemarks] = useState("");
 
@@ -150,9 +156,17 @@ const Complaints = () => {
   };
 
   const handleQuickStatusChange = async (complaint: Complaint, nextStatus: string) => {
+    if (norm(nextStatus) === "resolved") {
+      setSelectedComplaint(complaint);
+      setUpdateStatus("resolved");
+      setUpdateRemarks(complaint.remarks || "");
+      setDrawerOpen(true);
+      return;
+    }
     try {
       const payload: UpdateComplaintStatusPayload = { status: nextStatus };
       await updateMutation.mutateAsync({ complaintId: complaint.id, payload });
+      await refetch();
       toast({ title: `Complaint marked as ${statusLabel(nextStatus).toLowerCase()}` });
     } catch {
       toast({ title: "Couldn't update this complaint", description: "Try again in a moment.", variant: "destructive" });
@@ -178,13 +192,13 @@ const Complaints = () => {
           />
         ) : (
           <>
-            <div className="grid gap-3 sm:grid-cols-3">
+            {/* 3 compact stat tiles in one row */}
+            <div className="grid grid-cols-3 gap-2.5">
               <StatCard
                 label="Open"
                 value={isLoading ? "—" : counts.open}
                 tone={counts.open > 0 ? "warning" : "default"}
                 icon={<MessageSquareWarning className="h-4 w-4" />}
-                hint="Needs a response"
                 onClick={() => setActiveTab((tab) => (tab === "open" ? "all" : "open"))}
               />
               <StatCard
@@ -192,7 +206,6 @@ const Complaints = () => {
                 value={isLoading ? "—" : counts.in_progress}
                 tone="info"
                 icon={<Clock className="h-4 w-4" />}
-                hint="Being worked on"
                 onClick={() => setActiveTab((tab) => (tab === "in_progress" ? "all" : "in_progress"))}
               />
               <StatCard
@@ -200,54 +213,84 @@ const Complaints = () => {
                 value={isLoading ? "—" : counts.resolved}
                 tone="success"
                 icon={<Check className="h-4 w-4" />}
-                hint="Closed"
                 onClick={() => setActiveTab((tab) => (tab === "resolved" ? "all" : "resolved"))}
               />
             </div>
 
-            <FilterBar
-              activeCount={filtersActive}
-              onReset={() => {
-                setActiveTab("all");
-                setPriorityFilter("all");
-                setSearchQuery("");
-              }}
-            >
+            {/* Search + 1 Filters button opening shared FilterSheet */}
+            <div className="flex items-center gap-2">
               <Input
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="Search tenant, subject, or category"
                 aria-label="Search complaints"
-                className="h-9 w-full sm:max-w-xs"
+                className="h-10 flex-1"
               />
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
-                {(["all", "open", "in_progress", "resolved"] as const).map((status) => (
-                  <Button
-                    key={status}
-                    type="button"
-                    size="sm"
-                    variant={activeTab === status ? "default" : "outline"}
-                    onClick={() => setActiveTab(status)}
-                  >
-                    {status === "all" ? "All" : status === "in_progress" ? "In progress" : statusLabel(status)}
-                  </Button>
-                ))}
+              <FilterButton
+                activeCount={(activeTab !== "all" ? 1 : 0) + (priorityFilter !== "all" ? 1 : 0)}
+                onClick={() => {
+                  setDraftStatus(activeTab);
+                  setDraftPriority(priorityFilter);
+                  setFilterOpen(true);
+                }}
+              />
+            </div>
+
+            <ActiveFilterPills
+              pills={[
+                ...(activeTab !== "all"
+                  ? [{ id: "status", label: `Status: ${statusLabel(activeTab)}`, onRemove: () => setActiveTab("all") }]
+                  : []),
+                ...(priorityFilter !== "all"
+                  ? [{ id: "priority", label: `Priority: ${priorityLabel(priorityFilter)}`, onRemove: () => setPriorityFilter("all") }]
+                  : []),
+              ]}
+            />
+
+            <FilterSheet
+              open={filterOpen}
+              onClose={() => setFilterOpen(false)}
+              title="Filter Complaints"
+              onReset={() => {
+                setActiveTab("all");
+                setPriorityFilter("all");
+                setFilterOpen(false);
+              }}
+              onApply={() => {
+                setActiveTab(draftStatus);
+                setPriorityFilter(draftPriority);
+                setFilterOpen(false);
+              }}
+            >
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">Status</Label>
+                <Select value={draftStatus} onValueChange={(v) => setDraftStatus(v as StatusTab)}>
+                  <SelectTrigger className="h-10 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Statuses</SelectItem>
+                    <SelectItem value="open">Open</SelectItem>
+                    <SelectItem value="in_progress">In progress</SelectItem>
+                    <SelectItem value="resolved">Resolved</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by priority">
-                {["all", "high", "medium", "low"].map((priority) => (
-                  <Button
-                    key={priority}
-                    type="button"
-                    size="sm"
-                    variant={priorityFilter === priority ? "default" : "outline"}
-                    onClick={() => setPriorityFilter(priority)}
-                    className="capitalize"
-                  >
-                    {priority === "all" ? "Any priority" : priority}
-                  </Button>
-                ))}
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">Priority</Label>
+                <Select value={draftPriority} onValueChange={setDraftPriority}>
+                  <SelectTrigger className="h-10 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Any priority</SelectItem>
+                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="low">Low</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-            </FilterBar>
+            </FilterSheet>
 
             <div className="overflow-hidden rounded-[16px] md:rounded-md border border-[var(--gray-200)] bg-white">
               {isLoading ? (
