@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Check, CheckCircle2, Send } from "lucide-react";
+import { AlertCircle, Check, CheckCircle2, Send } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useRentCollectionDashboard } from "@/hooks/usePropertyOwnerQueries";
 import { sendWhatsAppRentReminder } from "@/api/propertyOwner";
@@ -29,6 +29,7 @@ export default function SendRemindersPage() {
   const [sending, setSending] = useState(false);
   const [results, setResults] = useState<{ sent: number; failed: number; lastError?: string } | null>(null);
   const [perTenantStatus, setPerTenantStatus] = useState<Record<string, { status: "sent" | "failed"; reason?: string }>>({});
+  const [templateError, setTemplateError] = useState<string | null>(null);
 
   const duesList = useMemo(() => {
     return unpaidRaw
@@ -85,6 +86,9 @@ export default function SendRemindersPage() {
       } catch (err: any) {
         failed++;
         lastError = err?.response?.data?.message || err?.message || "Failed to send WhatsApp reminder";
+        if (/template|inactive|not active|not configured|msg91|approved/i.test(String(lastError))) {
+          setTemplateError(String(lastError));
+        }
         setPerTenantStatus((prev) => ({ ...prev, [id]: { status: "failed", reason: lastError } }));
       }
     }
@@ -134,6 +138,22 @@ export default function SendRemindersPage() {
           </div>
         )}
       </MobileCard>
+
+      {templateError && (
+        <MobileCard className="p-4 border-l-4 border-l-amber-500 bg-amber-50/70">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <div className="text-[14px] font-semibold text-amber-950">
+                WhatsApp rent reminder template is not active yet
+              </div>
+              <p className="text-[12px] text-amber-800 leading-relaxed">
+                {templateError}
+              </p>
+            </div>
+          </div>
+        </MobileCard>
+      )}
 
       {results && (
         <MobileCard className="p-3.5 flex items-center gap-3 border-l-4 border-l-[var(--ms-success-icon)]">
@@ -221,7 +241,7 @@ export default function SendRemindersPage() {
         <div className="sticky top-2 z-20">
           <PrimaryButton
             type="button"
-            disabled={selectedIds.length === 0 || sending}
+            disabled={selectedIds.length === 0 || sending || Boolean(templateError)}
             onClick={() => setConfirmOpen(true)}
             className="w-full shadow-md"
           >

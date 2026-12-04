@@ -826,20 +826,53 @@ export default function Structure() {
                     </div>
 
                     {/* Beds Grid */}
-                    <div className="grid grid-cols-2 gap-1.5 pt-1">
+                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 pt-1">
                       {Array.from({ length: bedCount }).map((_, idx) => {
                         const assignedTenant = roomTenants[idx];
                         const isOccupied = Boolean(assignedTenant);
                         const isOnNotice = Boolean(assignedTenant?.notice?.isOnNotice || assignedTenant?.isOnNotice);
+                        const bedMeta = Array.isArray(r.beds) ? r.beds[idx] : undefined;
+                        const rawBedStatus = String(bedMeta?.status || assignedTenant?.status || "").toLowerCase();
+                        const isBooked = !isOccupied && rawBedStatus === "booked";
+                        const isBlocked = !isOccupied && (rawBedStatus === "blocked" || rawBedStatus === "maintenance" || Boolean(bedMeta?.isBlocked));
+
+                        const tileClasses = isOccupied
+                          ? isOnNotice
+                            ? "border-l-[3px] border-l-amber-500 bg-amber-50/70 border-amber-200 text-amber-950"
+                            : "border-l-[3px] border-l-emerald-500 bg-emerald-50/60 border-emerald-200 text-emerald-950"
+                          : isBooked
+                            ? "border-l-[3px] border-l-blue-500 bg-blue-50/70 border-blue-200 text-blue-950"
+                            : isBlocked
+                              ? "border-l-[3px] border-l-slate-300 bg-slate-100 border-slate-200 text-slate-500"
+                              : "bg-white border-dashed border-[var(--gray-300)] text-[var(--gray-500)] hover:border-[var(--brand-600)] hover:text-[var(--brand-600)]";
+
+                        const dotClasses = isOccupied
+                          ? isOnNotice
+                            ? "bg-amber-500"
+                            : "bg-emerald-600"
+                          : isBooked
+                            ? "bg-blue-600"
+                            : isBlocked
+                              ? "bg-slate-400"
+                              : "bg-transparent border border-[var(--gray-400)]";
+
+                        const tileLabel = isOccupied
+                          ? assignedTenant.name || "Tenant"
+                          : isBooked
+                            ? bedMeta?.tenantName || "Booked"
+                            : isBlocked
+                              ? "Blocked"
+                              : "+ Allocate";
 
                         return (
                           <button
                             key={idx}
                             type="button"
+                            disabled={isBlocked}
                             onClick={() => {
                               if (isOccupied && assignedTenant?.id) {
                                 navigate(`/tenants/${assignedTenant.id}`);
-                              } else {
+                              } else if (!isBlocked) {
                                 // 1-click allocation from vacant bed
                                 navigate("/tenants/add", {
                                   state: {
@@ -853,33 +886,29 @@ export default function Structure() {
                               }
                             }}
                             className={cn(
-                              "rounded-sm p-2 text-left text-xs border transition-colors flex flex-col justify-between h-14 min-w-0 cursor-pointer",
-                              isOccupied
-                                ? isOnNotice
-                                    ? "bg-amber-50 border-amber-200 text-amber-900"
-                                    : "bg-emerald-50 border-emerald-200 text-emerald-900"
-                                : "bg-white border-dashed border-[var(--gray-300)] text-[var(--gray-500)] hover:border-[var(--brand-600)] hover:text-[var(--brand-600)]"
+                              "rounded-md p-2 text-left text-xs border transition-colors flex flex-col justify-between h-16 min-w-0",
+                              isBlocked ? "cursor-not-allowed" : "cursor-pointer",
+                              tileClasses
                             )}
-                            aria-label={isOccupied ? `Bed ${idx + 1}, occupied by ${assignedTenant.name}` : `Bed ${idx + 1} is vacant. Add a tenant.`}
-                            title={isOccupied ? `Occupied by ${assignedTenant.name}` : `Bed ${idx + 1} is vacant. Click to add tenant.`}
+                            aria-label={
+                              isOccupied
+                                ? `Bed ${idx + 1}, occupied by ${assignedTenant.name}`
+                                : isBooked
+                                  ? `Bed ${idx + 1} is booked`
+                                  : isBlocked
+                                    ? `Bed ${idx + 1} is blocked`
+                                    : `Bed ${idx + 1} is vacant. Add a tenant.`
+                            }
+                            title={isOccupied ? `Occupied by ${assignedTenant.name}` : tileLabel}
                           >
                             <div className="flex items-center justify-between font-medium w-full">
                               <span className="flex items-center gap-1 text-[11px] whitespace-nowrap">
                                 <BedDouble className="h-3 w-3 shrink-0" /> Bed {idx + 1}
                               </span>
-                              <span
-                                className={cn(
-                                  "h-2 w-2 rounded-full shrink-0",
-                                  isOccupied
-                                    ? isOnNotice
-                                      ? "bg-amber-500"
-                                      : "bg-emerald-600"
-                                    : "bg-transparent border border-[var(--gray-400)]"
-                                )}
-                              />
+                              <span className={cn("h-2 w-2 rounded-full shrink-0", dotClasses)} />
                             </div>
                             <span className="truncate text-[11px] font-semibold w-full block">
-                              {isOccupied ? assignedTenant.name || "Tenant" : "+ Allocate"}
+                              {tileLabel}
                             </span>
                           </button>
                         );

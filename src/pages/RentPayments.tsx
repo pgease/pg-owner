@@ -33,7 +33,9 @@ import {
   Building2,
   User,
   Image as ImageIcon,
+  MoreVertical,
 } from "lucide-react";
+import { Chip, ChipGroup, Tabs, FilterSheet } from "@/components/shared/UiKit";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge, type StatusBadgeProps } from "@/components/common/StatusBadge";
 import { MetricDisplay } from "@/components/common/MetricDisplay";
@@ -163,6 +165,12 @@ export const RentPayments = () => {
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"due_desc" | "name_asc" | "room_asc">("due_desc");
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [draftStatus, setDraftStatus] = useState<string>("all");
+  const [draftMonth, setDraftMonth] = useState<number>(() => new Date().getMonth() + 1);
+  const [draftYear, setDraftYear] = useState<number>(() => new Date().getFullYear());
+  const [draftSort, setDraftSort] = useState<"due_desc" | "name_asc" | "room_asc">("due_desc");
   const [density, setDensity] = useState<"default" | "compact">("default");
 
   // Record Payment Dialog
@@ -660,11 +668,11 @@ export const RentPayments = () => {
     };
   }, [registerRows, pendingVerifications.length]);
 
-  // Filtered register
+  // Filtered & sorted register
   const filteredRows = useMemo(() => {
-    return registerRows.filter((r) => {
-      // Dues & Pending view: if on /dues and filter is "all" or "dues_all", show all unpaid (pending, overdue, partial)
-      if (isDuesRoute && (statusFilter === "all" || statusFilter === "dues_all")) {
+    const filtered = registerRows.filter((r) => {
+      // Dues & Pending view: show all unpaid (pending, overdue, partial)
+      if (statusFilter === "dues_all" || (isDuesRoute && statusFilter === "all")) {
         if (r.status !== "pending" && r.status !== "overdue" && r.status !== "partial") return false;
       } else {
         // Status filter
@@ -683,7 +691,13 @@ export const RentPayments = () => {
       }
       return true;
     });
-  }, [registerRows, statusFilter, searchQuery, isDuesRoute]);
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === "name_asc") return a.tenantName.localeCompare(b.tenantName);
+      if (sortBy === "room_asc") return String(a.roomNumber).localeCompare(String(b.roomNumber), undefined, { numeric: true });
+      return b.amountDue - a.amountDue || b.overdueDays - a.overdueDays;
+    });
+  }, [registerRows, statusFilter, searchQuery, isDuesRoute, sortBy]);
 
   // Operational metrics
   const totalCollected = useMemo(() => {
@@ -913,7 +927,7 @@ export const RentPayments = () => {
 
   const handleMobileRentSubTab = (t: RentMobileSubTab) => {
     setMobileRentSubTab(t);
-    if (t === "history") {
+    if (t === "history" || t === "recent") {
       setActiveTab("history");
     } else if (t === "review") {
       setActiveTab("register");
@@ -978,95 +992,26 @@ export const RentPayments = () => {
           }
         />
 
-        {/* View Switcher Tabs: Monthly Register vs Dues & Pending vs Verification Desk vs Historical Ledger */}
-        <div className="hidden md:flex items-center gap-1 border-b border-[var(--gray-200)] overflow-x-auto">
-          <button
-            type="button"
-            onClick={() => {
-              navigate("/rent-payments");
-              setActiveTab("register");
-              if (statusFilter === "verification_pending") {
-                setStatusFilter("all");
-              }
-            }}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 -mb-[1px] transition-all whitespace-nowrap",
-              activeTab === "register" && !isDuesRoute && statusFilter !== "verification_pending"
-                ? "border-[var(--brand-600)] text-[var(--brand-700)] font-semibold"
-                : "border-transparent text-[var(--gray-500)] hover:text-[var(--gray-800)] hover:border-[var(--gray-300)]"
-            )}
-          >
-            <FileText className="h-4 w-4" />
-            <span>Monthly Register</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              navigate("/rent-payments/dues");
-              setActiveTab("register");
-              setStatusFilter("dues_all");
-            }}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 -mb-[1px] transition-all whitespace-nowrap",
-              isDuesRoute && statusFilter !== "verification_pending"
-                ? "border-[var(--brand-600)] text-[var(--brand-700)] font-semibold"
-                : "border-transparent text-[var(--gray-500)] hover:text-[var(--gray-800)] hover:border-[var(--gray-300)]"
-            )}
-          >
-            <AlertCircle className="h-4 w-4 text-amber-600" />
-            <span>Dues & Pending</span>
-            {counts.pending + counts.overdue + counts.partial > 0 && (
-              <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">
-                {counts.pending + counts.overdue + counts.partial}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("register");
-              setStatusFilter("verification_pending");
-              navigate(`${location.pathname}#verification-queue`);
-            }}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 -mb-[1px] transition-all whitespace-nowrap",
-              activeTab === "register" && statusFilter === "verification_pending"
-                ? "border-amber-600 text-amber-900 font-semibold bg-amber-50/60"
-                : "border-transparent text-[var(--gray-500)] hover:text-[var(--gray-800)] hover:border-[var(--gray-300)]"
-            )}
-          >
-            <ShieldCheck className="h-4 w-4 text-amber-600" />
-            <span>Verification Desk</span>
-            {pendingVerifications.length > 0 && (
-              <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-amber-200 text-amber-900 font-bold">
-                {pendingVerifications.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              navigate("/rent-payments/history");
-              setActiveTab("history");
-            }}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 -mb-[1px] transition-all whitespace-nowrap",
+        {/* Single unified tab bar for the whole Rent section (Recent, Register, Dues, Review) */}
+        <div className="hidden md:block">
+          <Tabs
+            tabs={[
+              { id: "recent" as const, label: "Recent" },
+              { id: "register" as const, label: "Register" },
+              { id: "dues" as const, label: "Dues", badge: counts.pending + counts.overdue + counts.partial },
+              { id: "review" as const, label: "Review", badge: pendingVerifications.length },
+            ]}
+            value={
               activeTab === "history"
-                ? "border-[var(--brand-600)] text-[var(--brand-700)] font-semibold"
-                : "border-transparent text-[var(--gray-500)] hover:text-[var(--gray-800)] hover:border-[var(--gray-300)]"
-            )}
-          >
-            <History className="h-4 w-4" />
-            <span>Payment History Ledger</span>
-            {historyQuery.data?.pagination?.total !== undefined && (
-              <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-[var(--gray-100)] text-[var(--gray-700)] font-normal">
-                {historyQuery.data.pagination.total}
-              </span>
-            )}
-          </button>
+                ? "recent"
+                : statusFilter === "verification_pending"
+                  ? "review"
+                  : isDuesRoute || statusFilter === "dues_all"
+                    ? "dues"
+                    : "register"
+            }
+            onChange={(id) => handleMobileRentSubTab(id)}
+          />
         </div>
 
         {/* TAB 1: Monthly Register & Dues */}
@@ -1108,147 +1053,144 @@ export const RentPayments = () => {
               />
             </div>
 
-            {/* Month Selector & Controls (desktop; mobile uses compact Filters sheet) */}
-            <div className="hidden md:flex flex-wrap items-center justify-between gap-3 border-b border-[var(--gray-200)] pb-3">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-[var(--gray-700)]">Period:</span>
-                <Select value={String(month)} onValueChange={(v) => setMonth(parseInt(v, 10))}>
-                  <SelectTrigger className="w-[130px] h-8 text-xs" aria-label="Rent period month">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {MONTH_NAMES.map((mName, idx) => (
-                      <SelectItem key={idx + 1} value={String(idx + 1)}>
-                        {mName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <Select value={String(year)} onValueChange={(v) => setYear(parseInt(v, 10))}>
-                  <SelectTrigger className="w-[95px] h-8 text-xs" aria-label="Rent period year">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[year - 1, year, year + 1].map((y) => (
-                      <SelectItem key={y} value={String(y)}>
-                        {y}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Verification Queue Quick Alert */}
-              {pendingVerifications.length > 0 && (
-                <div className="flex items-center gap-2 text-xs bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-sm">
-                  <Clock className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-                  <span>
-                    <strong>{pendingVerifications.length} payment proof(s)</strong> waiting for UTR review.
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStatusFilter("verification_pending");
-                      const el = document.getElementById("verification-queue");
-                      if (el) el.scrollIntoView({ behavior: "smooth" });
-                    }}
-                    className="underline font-semibold ml-1 text-amber-900 hover:text-black cursor-pointer"
-                  >
-                    Review now
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Status Filter Chips */}
-            <div className="flex flex-wrap items-center gap-1.5 pb-1">
-              {(
-                isDuesRoute
-                  ? [
-                      ["dues_all", `All Unpaid Dues (${counts.pending + counts.overdue + counts.partial})`],
-                      ["pending", `Pending (${counts.pending})`],
-                      ["overdue", `Overdue (${counts.overdue})`],
-                      ["partial", `Partially Paid (${counts.partial})`],
-                      ["verification_pending", `Verification Queue (${pendingVerifications.length})`],
-                      ["all", `Show All Tenants (${counts.all})`],
-                    ]
-                  : [
-                      ["all", `All (${counts.all})`],
-                      ["paid", `Paid (${counts.paid})`],
-                      ["partial", `Partially Paid (${counts.partial})`],
-                      ["pending", `Pending (${counts.pending})`],
-                      ["overdue", `Overdue (${counts.overdue})`],
-                      ["verification_pending", `Verification Queue (${pendingVerifications.length})`],
-                    ]
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setStatusFilter(key)}
-                  className={cn(
-                    "px-3 py-1.5 text-xs font-medium rounded-sm transition-colors tabular-nums whitespace-nowrap",
-                    (statusFilter === key || (isDuesRoute && statusFilter === "all" && key === "dues_all"))
-                      ? "bg-[var(--brand-50)] text-[var(--brand-700)] font-semibold border border-[var(--brand-100)]"
-                      : "text-[var(--gray-600)] hover:bg-[var(--gray-100)] hover:text-[var(--gray-900)]",
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            {/* Toolbar: Search, Density Toggle, Export */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            {/* One Filter Bar: Search + Filters button + More (Export CSV) */}
+            <div className="flex items-center gap-2">
               <SearchInput
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search tenant, room or phone…"
-                className="w-full sm:w-72"
+                className="flex-1"
               />
-
-              <div className="hidden md:flex items-center gap-2 self-end sm:self-auto">
-                {/* Density Toggle */}
-                <div className="flex rounded-md border border-[var(--gray-300)] p-0.5 bg-white">
-                  <button
-                    type="button"
-                    onClick={() => setDensity("default")}
-                    className={cn(
-                      "px-2 py-1 text-xs rounded-sm transition-colors",
-                      density === "default"
-                        ? "bg-[var(--gray-100)] text-[var(--gray-900)] font-medium"
-                        : "text-[var(--gray-500)] hover:text-[var(--gray-900)]",
-                    )}
-                    title="Default row height"
-                  >
-                    Normal
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDensity("compact")}
-                    className={cn(
-                      "px-2 py-1 text-xs rounded-sm transition-colors",
-                      density === "compact"
-                        ? "bg-[var(--gray-100)] text-[var(--gray-900)] font-medium"
-                        : "text-[var(--gray-500)] hover:text-[var(--gray-900)]",
-                    )}
-                    title="Compact row height"
-                  >
-                    Compact
-                  </button>
-                </div>
-
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleExportCSV}
-                  className="gap-1.5 h-9 text-xs"
-                  disabled={filteredRows.length === 0}
-                >
-                  <Download className="h-3.5 w-3.5" /> Export
-                </Button>
-              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9 gap-1.5 px-3 text-xs shrink-0"
+                onClick={() => {
+                  setDraftStatus(statusFilter);
+                  setDraftMonth(month);
+                  setDraftYear(year);
+                  setDraftSort(sortBy);
+                  setFilterSheetOpen(true);
+                }}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>Filters</span>
+              </Button>
+              <ActionMenu
+                items={[
+                  {
+                    label: "Export CSV",
+                    icon: <Download className="h-3.5 w-3.5" />,
+                    onClick: handleExportCSV,
+                    disabled: filteredRows.length === 0,
+                  },
+                ]}
+              />
             </div>
+
+            {/* One Row of Status Quick-Filter Chips */}
+            <ChipGroup
+              value={statusFilter === "dues_all" ? "all" : statusFilter}
+              onChange={(val) => {
+                if (val === "all") {
+                  setStatusFilter(isDuesRoute || mobileRentSubTab === "dues" ? "dues_all" : "all");
+                } else {
+                  setStatusFilter(val);
+                }
+              }}
+              items={[
+                { id: "all", label: "All", count: isDuesRoute || mobileRentSubTab === "dues" ? counts.pending + counts.overdue + counts.partial : counts.all },
+                { id: "pending", label: "Pending", count: counts.pending },
+                { id: "overdue", label: "Overdue", count: counts.overdue },
+                { id: "partial", label: "Partial", count: counts.partial },
+                { id: "verification_pending", label: "Verification", count: pendingVerifications.length },
+              ]}
+            />
+
+            <FilterSheet
+              open={filterSheetOpen}
+              onClose={() => setFilterSheetOpen(false)}
+              title="Filter Rent & Dues"
+              onReset={() => {
+                const now = new Date();
+                setStatusFilter(isDuesRoute || mobileRentSubTab === "dues" ? "dues_all" : "all");
+                setMonth(now.getMonth() + 1);
+                setYear(now.getFullYear());
+                setSortBy("due_desc");
+                setFilterSheetOpen(false);
+              }}
+              onApply={() => {
+                setStatusFilter(draftStatus);
+                setMonth(draftMonth);
+                setYear(draftYear);
+                setSortBy(draftSort);
+                setFilterSheetOpen(false);
+              }}
+            >
+              <div>
+                <Label className="text-xs font-semibold text-[var(--gray-700)] mb-1.5 block">Status</Label>
+                <Select value={draftStatus} onValueChange={setDraftStatus}>
+                  <SelectTrigger className="h-9 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Tenants</SelectItem>
+                    <SelectItem value="dues_all">All Unpaid Dues</SelectItem>
+                    <SelectItem value="pending">Pending</SelectItem>
+                    <SelectItem value="overdue">Overdue</SelectItem>
+                    <SelectItem value="partial">Partial</SelectItem>
+                    <SelectItem value="paid">Paid</SelectItem>
+                    <SelectItem value="verification_pending">Verification</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs font-semibold text-[var(--gray-700)] mb-1.5 block">Month</Label>
+                  <Select value={String(draftMonth)} onValueChange={(v) => setDraftMonth(parseInt(v, 10))}>
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MONTH_NAMES.map((mName, idx) => (
+                        <SelectItem key={idx + 1} value={String(idx + 1)}>
+                          {mName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs font-semibold text-[var(--gray-700)] mb-1.5 block">Year</Label>
+                  <Select value={String(draftYear)} onValueChange={(v) => setDraftYear(parseInt(v, 10))}>
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[year - 1, year, year + 1].map((y) => (
+                        <SelectItem key={y} value={String(y)}>
+                          {y}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div>
+                <Label className="text-xs font-semibold text-[var(--gray-700)] mb-1.5 block">Sort By</Label>
+                <Select value={draftSort} onValueChange={(v) => setDraftSort(v as any)}>
+                  <SelectTrigger className="h-9 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="due_desc">Highest Due First</SelectItem>
+                    <SelectItem value="name_asc">Tenant Name (A–Z)</SelectItem>
+                    <SelectItem value="room_asc">Room Number</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </FilterSheet>
 
             {statusFilter === "verification_pending" ? (
               <div id="verification-queue" className="space-y-4 pt-1">
@@ -1620,293 +1562,130 @@ export const RentPayments = () => {
               </div>
             ) : (
               <>
-                <div className="space-y-2.5 md:hidden">
-                  {filteredRows.length === 0 ? (
-                    <EmptyState
-                      title={filteredRows.length === 0 && (statusFilter !== "all" && statusFilter !== "dues_all") ? "No tenants match this filter" : (registerRows.length === 0 ? "No rent entries for this month" : "No tenants match this filter")}
-                      description={
-                        registerRows.length === 0
-                          ? `There are no tenant records active for ${MONTH_NAMES[month - 1]} ${year}.`
-                          : "All tenants are settled or there are no records for this status."
-                      }
-                      action={
-                        statusFilter !== "all" && statusFilter !== "dues_all" ? (
-                          <Button variant="secondary" size="sm" onClick={() => setStatusFilter(isDuesRoute ? "dues_all" : "all")}>
-                            Show all {isDuesRoute ? "dues" : "tenants"}
-                          </Button>
-                        ) : undefined
-                      }
-                    />
-                  ) : (
-                    filteredRows.map((row) => (
-                      <MobileCard key={row.id}>
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <p className="text-[16px] font-semibold text-[#101010]">{row.tenantName}</p>
-                            <p className="text-[13px] text-[#636363]">
-                              Room {row.roomNumber} · {formatINR(row.monthlyRent)}
-                            </p>
-                          </div>
-                          <span
-                            className={cn(
-                              "rounded-full px-2 py-0.5 text-[11px] font-medium",
-                              row.status === "paid"
-                                ? "bg-[#D2FDC0] text-[#187D3F]"
-                                : row.status === "verification_pending"
-                                  ? "bg-[#FFE7CC] text-[#FF8800]"
-                                  : "bg-[#FFEFEF] text-[#B42318]",
-                            )}
-                          >
-                            {row.status === "paid"
-                              ? "Paid"
-                              : row.status === "verification_pending"
-                                ? "UTR review"
-                                : row.status === "overdue"
-                                  ? `Overdue ${row.overdueDays}d`
-                                  : row.amountDue > 0
-                                    ? `Due ${formatINR(row.amountDue)}`
-                                    : "Pending"}
-                          </span>
-                        </div>
-                        <div className="mt-3 flex gap-2">
-                          {row.status === "verification_pending" ? (
-                            <button
-                              type="button"
-                              className="flex h-11 flex-1 items-center justify-center rounded-full bg-[#FFE7CC] text-[13px] font-medium text-[#FF8800]"
-                              onClick={() => {
-                                const v = verifications.find((item) => item.tenantId === row.tenantId || item.tenantName.toLowerCase() === row.tenantName.toLowerCase());
-                                if (v) {
-                                  setActiveVerification(v);
-                                  setVerificationDrawerOpen(true);
-                                }
-                              }}
-                            >
-                              {(() => {
-                                const v = verifications.find((item) => item.tenantId === row.tenantId || item.tenantName.toLowerCase() === row.tenantName.toLowerCase());
-                                const isCash = v?.paymentMethod?.toUpperCase() === "CASH" || v?.utr === "CASH_HANDOVER" || v?.utrNumber === "CASH_HANDOVER";
-                                return isCash ? "Review Cash" : "Review UTR";
-                              })()}
-                            </button>
-                          ) : row.status !== "paid" ? (
-                            <button
-                              type="button"
-                              className="flex h-11 flex-1 items-center justify-center rounded-full bg-[#008080] text-[13px] font-medium text-white"
-                              onClick={() => handleOpenRecordPayment(row)}
-                            >
-                              Record
-                            </button>
-                          ) : null}
-                        </div>
-                      </MobileCard>
-                    ))
-                  )}
-                </div>
-
-            {/* Rent Register DataTable */}
-            <div className="hidden md:block">
-            <DataTable
-              columns={[
-                {
-                  id: "tenant",
-                  header: "Tenant",
-                  sortable: true,
-                  render: (row) => (
-                    <div className="flex items-center gap-2">
-                      <div className="h-8 w-8 rounded-full bg-[var(--brand-50)] text-[var(--brand-700)] flex items-center justify-center font-semibold text-xs shrink-0">
-                        {row.tenantName.charAt(0).toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <span className="block font-medium text-[var(--gray-900)] truncate">
-                          {row.tenantName}
-                        </span>
-                        <span className="block text-xs text-[var(--gray-500)] tabular-nums">
-                          {row.phone || "—"}
-                        </span>
-                      </div>
-                    </div>
-                  ),
-                },
-                {
-                  id: "room",
-                  header: "Room",
-                  render: (row) => (
-                    <span className="font-medium text-[var(--gray-900)]">
-                      {row.roomNumber !== "—" ? `Room ${row.roomNumber}` : "—"}
-                    </span>
-                  ),
-                },
-                {
-                  id: "monthlyRent",
-                  header: "Rent",
-                  align: "right",
-                  render: (row) => (
-                    <span className="tabular-nums text-[var(--gray-700)]">
-                      {formatINR(row.monthlyRent)}
-                    </span>
-                  ),
-                },
-                {
-                  id: "amountPaid",
-                  header: "Paid",
-                  align: "right",
-                  render: (row) => (
-                    <span className="tabular-nums font-medium text-emerald-700">
-                      {row.amountPaid > 0 ? formatINR(row.amountPaid) : "—"}
-                    </span>
-                  ),
-                },
-                {
-                  id: "amountDue",
-                  header: "Due",
-                  align: "right",
-                  render: (row) => (
-                    <span
-                      className={cn(
-                        "tabular-nums font-semibold",
-                        row.amountDue > 0 ? "text-[#B42318]" : "text-[var(--gray-700)]"
-                      )}
-                    >
-                      {row.amountDue > 0 ? formatINR(row.amountDue) : "₹0"}
-                    </span>
-                  ),
-                },
-                {
-                  id: "status",
-                  header: "Status",
-                  render: (row) => {
-                    let badgeStatus: StatusBadgeProps["status"] = "pending";
-                    let badgeLabel: string | undefined;
-
-                    if (row.status === "paid") {
-                      badgeStatus = "paid";
-                    } else if (row.status === "partial") {
-                      badgeStatus = "partially_paid";
-                      badgeLabel = `Partial (${formatINR(row.amountPaid)})`;
-                    } else if (row.status === "verification_pending") {
-                      badgeStatus = "verification_pending";
-                      badgeLabel = "UTR Verification";
-                    } else if (row.status === "overdue") {
-                      badgeStatus = "overdue";
-                      badgeLabel = `Overdue ${row.overdueDays}d`;
+                {filteredRows.length === 0 ? (
+                  <EmptyState
+                    title={filteredRows.length === 0 && (statusFilter !== "all" && statusFilter !== "dues_all") ? "No tenants match this filter" : (registerRows.length === 0 ? "No rent entries for this month" : "No tenants match this filter")}
+                    description={
+                      registerRows.length === 0
+                        ? `There are no tenant records active for ${MONTH_NAMES[month - 1]} ${year}.`
+                        : "All tenants are settled or there are no records for this status."
                     }
+                    action={
+                      statusFilter !== "all" && statusFilter !== "dues_all" ? (
+                        <Button variant="secondary" size="sm" onClick={() => setStatusFilter(isDuesRoute ? "dues_all" : "all")}>
+                          Show all {isDuesRoute ? "dues" : "tenants"}
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {filteredRows.map((row) => {
+                      const initials = row.tenantName
+                        .split(" ")
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((p) => p[0]?.toUpperCase())
+                        .join("") || "T";
+                      const bedNum = (row.raw as any)?.bedNumber || (row.raw as any)?.bedName || "";
+                      const tone =
+                        row.status === "paid"
+                          ? "success"
+                          : row.status === "overdue"
+                            ? "error"
+                            : row.status === "verification_pending" || row.status === "partial"
+                              ? "pending"
+                              : "neutral";
+                      const statusLabel =
+                        row.status === "paid"
+                          ? "Paid"
+                          : row.status === "verification_pending"
+                            ? "UTR Review"
+                            : row.status === "partial"
+                              ? `Partial (${formatINR(row.amountPaid)})`
+                              : row.status === "overdue"
+                                ? `Overdue ${row.overdueDays}d`
+                                : "Pending";
 
-                    return <StatusBadge status={badgeStatus} label={badgeLabel} size="sm" />;
-                  },
-                },
-                {
-                  id: "dueDate",
-                  header: "Due Date",
-                  align: "right",
-                  render: (row) => (
-                    <span className="tabular-nums text-xs text-[var(--gray-500)]">
-                      {row.dueDate}
-                    </span>
-                  ),
-                },
-                {
-                  id: "actions",
-                  header: "",
-                  align: "right",
-                  render: (row) => {
-                    const isPaid = row.status === "paid";
-                    const isVerification = row.status === "verification_pending";
+                      return (
+                        <div
+                          key={row.id}
+                          className="rounded-xl border border-[var(--gray-200)] bg-white p-4 shadow-xs hover:border-[var(--brand-300)] transition-colors flex flex-col justify-between gap-3"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="h-10 w-10 rounded-full bg-[var(--brand-50)] text-[var(--brand-700)] border border-[var(--brand-100)] flex items-center justify-center font-semibold text-xs shrink-0">
+                                {initials}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold text-[var(--gray-900)] truncate">{row.tenantName}</p>
+                                <p className="text-xs text-[var(--gray-500)] truncate">
+                                  {row.roomNumber !== "—" ? `Room ${row.roomNumber}${bedNum ? ` · Bed ${bedNum}` : ""}` : "Unassigned"}
+                                  {row.dueDate ? ` · Due ${row.dueDate}` : ""}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0 flex flex-col items-end gap-1">
+                              <span className={cn("text-sm font-bold tabular-nums", row.amountDue > 0 ? "text-[#B42318]" : "text-emerald-700")}>
+                                {formatINR(row.amountDue > 0 ? row.amountDue : row.monthlyRent)}
+                              </span>
+                              <Chip label={statusLabel} tone={tone} />
+                            </div>
+                          </div>
 
-                    return (
-                      <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-                        {isVerification ? (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            className="h-7 px-2.5 text-xs border-amber-300 text-amber-800 bg-amber-50 hover:bg-amber-100"
-                            onClick={() => {
-                              const v = verifications.find((item) => item.tenantId === row.tenantId || item.tenantName.toLowerCase() === row.tenantName.toLowerCase());
-                              if (v) {
-                                setActiveVerification(v);
-                                setVerificationDrawerOpen(true);
-                              }
-                            }}
-                          >
-                            <ShieldCheck className="h-3 w-3 mr-1" />
-                            {(() => {
-                              const v = verifications.find((item) => item.tenantId === row.tenantId || item.tenantName.toLowerCase() === row.tenantName.toLowerCase());
-                              const isCash = v?.paymentMethod?.toUpperCase() === "CASH" || v?.utr === "CASH_HANDOVER" || v?.utrNumber === "CASH_HANDOVER";
-                              return isCash ? "Review Cash" : "Review UTR";
-                            })()}
-                          </Button>
-                        ) : !isPaid ? (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            className="h-7 px-2.5 text-xs"
-                            onClick={() => handleOpenRecordPayment(row)}
-                          >
-                            Record
-                          </Button>
-                        ) : null}
-
-                        <ActionMenu
-                          items={[
-                            {
-                              label: "View passbook (ledger)",
-                              icon: <Receipt className="h-3.5 w-3.5" />,
-                              onClick: () => openPassbook(row),
-                            },
-                            ...(!isPaid
-                              ? [
-                                  {
-                                    label: "Record payment",
-                                    icon: <IndianRupee className="h-3.5 w-3.5" />,
-                                    onClick: () => handleOpenRecordPayment(row),
-                                  },
-                                  {
-                                    label: "Send WhatsApp reminder",
-                                    icon: <MessageSquare className="h-3.5 w-3.5 text-emerald-600" />,
-                                    onClick: () => handleSendWhatsAppReminder(row),
-                                  },
-                                  {
-                                    label: "Share payment link",
-                                    icon: <LinkIcon className="h-3.5 w-3.5 text-[var(--brand-600)]" />,
-                                    onClick: () => handleSharePaymentLink(row),
-                                  },
-                                ]
-                              : []),
-                            {
-                              label: "Open tenant profile",
-                              icon: <ExternalLink className="h-3.5 w-3.5" />,
-                              onClick: () => navigate(`/tenants/${row.tenantId}`),
-                            },
-                          ]}
-                        />
-                      </div>
-                    );
-                  },
-                },
-              ]}
-              data={filteredRows}
-              keyExtractor={(r) => r.id}
-              loading={rentQuery.isLoading}
-              density={density}
-              onRowClick={(row) => openPassbook(row)}
-              emptyState={
-                <EmptyState
-                  title={filteredRows.length === 0 && (statusFilter !== "all" && statusFilter !== "dues_all") ? "No tenants match this filter" : (registerRows.length === 0 ? "No rent entries for this month" : "No tenants match this filter")}
-                  description={
-                    registerRows.length === 0
-                      ? `There are no tenant records active for ${MONTH_NAMES[month - 1]} ${year}.`
-                      : "All tenants are settled or there are no records for this status."
-                  }
-                  action={
-                    statusFilter !== "all" && statusFilter !== "dues_all" ? (
-                      <Button variant="secondary" size="sm" onClick={() => setStatusFilter(isDuesRoute ? "dues_all" : "all")}>
-                        Show all {isDuesRoute ? "dues" : "tenants"}
-                      </Button>
-                    ) : undefined
-                  }
-                />
-              }
-            />
-            </div>
-          </>
+                          <div className="flex items-center gap-2 pt-2 border-t border-[var(--gray-100)]">
+                            {row.status === "verification_pending" ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                className="flex-1 h-8 text-xs bg-amber-600 hover:bg-amber-700 text-white"
+                                onClick={() => {
+                                  const v = verifications.find((item) => item.tenantId === row.tenantId || item.tenantName.toLowerCase() === row.tenantName.toLowerCase());
+                                  if (v) {
+                                    setActiveVerification(v);
+                                    setVerificationDrawerOpen(true);
+                                  }
+                                }}
+                              >
+                                Review UTR
+                              </Button>
+                            ) : row.status !== "paid" ? (
+                              <>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className="flex-1 h-8 text-xs gap-1"
+                                  onClick={() => handleSendWhatsAppReminder(row)}
+                                >
+                                  <Send className="h-3 w-3" /> Remind
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  className="flex-1 h-8 text-xs gap-1"
+                                  onClick={() => handleOpenRecordPayment(row)}
+                                >
+                                  <Check className="h-3 w-3" /> Mark Paid
+                                </Button>
+                              </>
+                            ) : null}
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 text-xs gap-1 text-[var(--gray-700)]"
+                              onClick={() => openPassbook(row)}
+                            >
+                              <Eye className="h-3.5 w-3.5" /> View
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
         )}
       </div>
     )}
