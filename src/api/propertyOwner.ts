@@ -4389,6 +4389,24 @@ export async function sendOwnerTestNotification(payload?: {
   });
 }
 
+export interface PropertyInquiryItem {
+  id: string;
+  tenantId?: string | null;
+  tenantName: string;
+  tenantPhone: string;
+  propertyName: string;
+  message?: string | null;
+  summary: string;
+  createdAt: string;
+}
+
+export async function getPropertyInquiries(propertyId: string): Promise<{ success: boolean; count: number; data: PropertyInquiryItem[] }> {
+  return httpRequest(`${PROPERTY_OWNER_BASE}/properties/${propertyId}/inquiries`, {
+    method: "GET",
+    auth: true,
+  });
+}
+
 
 
 

@@ -1018,11 +1018,11 @@ export const RentPayments = () => {
         {/* TAB 1: Monthly Register & Dues */}
         {activeTab === "register" && (
           <div className="space-y-5">
-            {/* Operational Metrics (ms-tile + IconTile matching Recent tab) */}
+            {/* Operational Metrics (ms-tile + IconTile vertical layout matching Recent tab) */}
             <div className="grid grid-cols-2 gap-3 md:grid-cols-2 lg:grid-cols-4">
-              <div className="ms-tile flex items-center gap-3 p-3.5">
+              <div className="ms-tile flex flex-col items-start gap-2 p-3.5">
                 <IconTile tone="teal" icon={<CheckCircle2 className="h-4 w-4" />} />
-                <div className="min-w-0">
+                <div className="min-w-0 w-full">
                   <div className="text-[11px] font-medium text-[var(--ms-ink-3)] truncate">
                     Collected ({MONTH_NAMES[month - 1].slice(0, 3)})
                   </div>
@@ -1035,9 +1035,9 @@ export const RentPayments = () => {
                 </div>
               </div>
 
-              <div className="ms-tile flex items-center gap-3 p-3.5">
+              <div className="ms-tile flex flex-col items-start gap-2 p-3.5">
                 <IconTile tone={counts.pending > 0 ? "amber" : "indigo"} icon={<Clock className="h-4 w-4" />} />
-                <div className="min-w-0">
+                <div className="min-w-0 w-full">
                   <div className="text-[11px] font-medium text-[var(--ms-ink-3)] truncate">
                     Pending ({MONTH_NAMES[month - 1].slice(0, 3)})
                   </div>
@@ -1050,9 +1050,9 @@ export const RentPayments = () => {
                 </div>
               </div>
 
-              <div className="ms-tile flex items-center gap-3 p-3.5">
+              <div className="ms-tile flex flex-col items-start gap-2 p-3.5">
                 <IconTile tone={counts.overdue > 0 ? "rose" : "indigo"} icon={<AlertCircle className="h-4 w-4" />} />
-                <div className="min-w-0">
+                <div className="min-w-0 w-full">
                   <div className="text-[11px] font-medium text-[var(--ms-ink-3)] truncate">
                     Overdue rent
                   </div>
@@ -1072,10 +1072,10 @@ export const RentPayments = () => {
                   const el = document.getElementById("verification-queue");
                   if (el) el.scrollIntoView({ behavior: "smooth" });
                 }}
-                className="ms-tile flex items-center gap-3 p-3.5 text-left cursor-pointer"
+                className="ms-tile flex flex-col items-start gap-2 p-3.5 text-left cursor-pointer"
               >
                 <IconTile tone={pendingVerifications.length > 0 ? "amber" : "indigo"} icon={<ShieldCheck className="h-4 w-4" />} />
-                <div className="min-w-0">
+                <div className="min-w-0 w-full">
                   <div className="text-[11px] font-medium text-[var(--ms-ink-3)] truncate">
                     Verification queue
                   </div>

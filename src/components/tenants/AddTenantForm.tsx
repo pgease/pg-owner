@@ -1285,9 +1285,11 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
                     )}
                   />
                 </div>
-                <p className="text-[11px] text-muted-foreground mt-1">
-                  WhatsApp OTP will be sent to this number
-                </p>
+                {sendWhatsappReminder && (
+                  <p className="text-[11px] text-muted-foreground mt-1">
+                    We&apos;ll send rent reminders on WhatsApp to this number
+                  </p>
+                )}
                 {phoneTouched && phoneValidationError && (
                   <p className="text-xs text-destructive font-medium mt-1">{phoneValidationError}</p>
                 )}

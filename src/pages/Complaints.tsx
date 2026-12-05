@@ -182,8 +182,12 @@ const Complaints = () => {
       <div
         className="space-y-6 pb-12"
         onTouchStart={(e) => {
-          if (window.scrollY <= 4) {
+          const container = e.currentTarget.closest(".pgease-app-main") as HTMLElement | null;
+          const scrollTop = container ? container.scrollTop : window.scrollY;
+          if (scrollTop <= 4) {
             pullStartYRef.current = e.touches[0]?.clientY ?? null;
+          } else {
+            pullStartYRef.current = null;
           }
         }}
         onTouchEnd={(e) => {
@@ -195,6 +199,12 @@ const Complaints = () => {
           }
         }}
       >
+        {isFetching && !isLoading && (
+          <div className="flex items-center justify-center gap-2 py-1 text-xs font-medium text-[#008080]">
+            <Clock className="h-3.5 w-3.5 animate-spin" />
+            <span>Refreshing complaints…</span>
+          </div>
+        )}
         <PageHeader
           title="Complaints"
           description={selectedPg ? `Issues raised by tenants at ${selectedPg.name}.` : "Issues raised by tenants from their app."}

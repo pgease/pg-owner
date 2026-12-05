@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getPropertyInquiries, type PropertyInquiryItem } from "@/api/propertyOwner";
 import {
   AlertCircle,
   BedDouble,
@@ -74,6 +75,18 @@ export function MobileDashboardV2() {
   const [searchQuery, setSearchQuery] = useState("");
   const [moreActionsOpen, setMoreActionsOpen] = useState(false);
   const [countInfoOpen, setCountInfoOpen] = useState(false);
+  const [inquiriesOpen, setInquiriesOpen] = useState(false);
+  const [inquiries, setInquiries] = useState<PropertyInquiryItem[]>([]);
+
+  useEffect(() => {
+    if (!selectedPgId) {
+      setInquiries([]);
+      return;
+    }
+    getPropertyInquiries(selectedPgId)
+      .then((res) => setInquiries(Array.isArray(res?.data) ? res.data : []))
+      .catch(() => setInquiries([]));
+  }, [selectedPgId]);
 
   const list = Array.isArray(properties) ? properties : [];
   const headline = kpis.data?.headlineNumbers;
@@ -600,9 +613,59 @@ export function MobileDashboardV2() {
                 </div>
               )}
             </section>
+
+            {/* New PG Inquiries Card (A4 / C7) */}
+            {inquiries.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setInquiriesOpen(true)}
+                className="w-full rounded-2xl border border-teal-200 bg-teal-50/70 px-4 py-3 flex items-center justify-between text-left"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="h-9 w-9 rounded-xl bg-[#008080] text-white flex items-center justify-center shrink-0">
+                    <Users className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-[#005F5F] truncate">
+                      New inquiries ({inquiries.length})
+                    </div>
+                    <div className="text-[11px] text-teal-800/80 truncate">
+                      Latest: {inquiries[0]?.tenantName || "Prospective Tenant"}
+                    </div>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-[#008080] shrink-0" />
+              </button>
+            )}
           </>
         )}
       </div>
+
+      {/* PG Inquiries Sheet (A4 / C7) */}
+      <BottomSheet open={inquiriesOpen} onClose={() => setInquiriesOpen(false)} title={`PG Inquiries (${inquiries.length})`}>
+        <div className="space-y-2.5">
+          {inquiries.length === 0 ? (
+            <p className="text-xs text-[var(--ms-ink-3)] py-4 text-center">No inquiries yet.</p>
+          ) : (
+            inquiries.map((inq) => (
+              <div key={inq.id} className="rounded-xl border border-[var(--ms-divider)] p-3 space-y-1 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-[var(--ms-ink)]">{inq.tenantName}</span>
+                  <span className="text-[10px] text-[var(--ms-ink-3)]">
+                    {inq.createdAt ? new Date(inq.createdAt).toLocaleString("en-IN") : ""}
+                  </span>
+                </div>
+                {inq.tenantPhone && (
+                  <a href={`tel:${inq.tenantPhone}`} className="inline-block font-semibold text-[#008080] underline">
+                    {inq.tenantPhone}
+                  </a>
+                )}
+                {inq.message && <p className="text-[var(--ms-ink-2)]">{inq.message}</p>}
+              </div>
+            ))
+          )}
+        </div>
+      </BottomSheet>
 
       {/* Count Explanation Sheet (C6.4) */}
       <BottomSheet open={countInfoOpen} onClose={() => setCountInfoOpen(false)} title="Occupancy & Residents Count">

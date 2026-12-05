@@ -354,54 +354,62 @@ export function MobileRentHeaderSection({
       {/* Transaction Detail Sheet (Preserves all ledger columns on mobile) */}
       <BottomSheet open={Boolean(selectedTx)} onClose={() => setSelectedTx(null)} title="Transaction Details">
         {selectedTx && (
-          <div className="space-y-3 text-[13px]">
-            <div className="flex items-center justify-between">
-              <span className="text-[var(--ms-ink-3)]">Tenant</span>
-              <span className="font-semibold text-[var(--ms-ink)]">{selectedTx.tenantName || "Resident"}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-[var(--ms-ink-3)]">Room</span>
-              <span className="font-medium">{selectedTx.roomNumber || "—"}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-[var(--ms-ink-3)]">Amount</span>
-              <MoneyText amount={selectedTx.amountPaid} className="font-semibold text-[var(--ms-success)]" />
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-[var(--ms-ink-3)]">Mode</span>
-              <span className="font-medium">{selectedTx.paymentMethod || "—"}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-[var(--ms-ink-3)]">Payment Date</span>
-              <span className="font-medium">
-                {(() => {
-                  const rawDate = selectedTx.paymentDate || selectedTx.paidAt || selectedTx.createdAt;
-                  if (!rawDate) return "—";
-                  const d = new Date(rawDate);
-                  return Number.isNaN(d.getTime())
-                    ? rawDate
-                    : d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-                })()}
-              </span>
-            </div>
-            {selectedTx.collectedBy && (
-              <div className="flex items-center justify-between">
-                <span className="text-[var(--ms-ink-3)]">Collected By</span>
-                <span className="font-medium">{selectedTx.collectedBy}</span>
+          <div className="space-y-4 text-[13px]">
+            <div className="rounded-2xl bg-[var(--ms-teal-50)] px-4 py-3 text-center">
+              <div className="text-[11px] font-medium text-[var(--ms-ink-3)]">
+                {selectedTx.tenantName || "Resident"} · Room {selectedTx.roomNumber || "—"}
               </div>
-            )}
-            {selectedTx.receiptNumber && (
-              <div className="flex items-center justify-between">
-                <span className="text-[var(--ms-ink-3)]">Receipt #</span>
-                <span className="font-mono text-[12px]">{selectedTx.receiptNumber}</span>
+              <MoneyText
+                amount={selectedTx.amountPaid}
+                className="text-2xl font-extrabold text-[var(--ms-teal)] tabular-nums block mt-0.5"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[var(--ms-divider)] p-3.5 text-xs">
+              <div>
+                <div className="text-[11px] text-[var(--ms-ink-3)]">Date &amp; Time</div>
+                <div className="font-semibold text-[var(--ms-ink)] mt-0.5">
+                  {(() => {
+                    const rawDate = selectedTx.paymentDate || selectedTx.paidAt || selectedTx.createdAt;
+                    if (!rawDate) return "—";
+                    const d = new Date(rawDate);
+                    return Number.isNaN(d.getTime())
+                      ? rawDate
+                      : d.toLocaleString("en-IN", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          hour12: true,
+                        });
+                  })()}
+                </div>
               </div>
-            )}
-            {selectedTx.utrNumber && (
-              <div className="flex items-center justify-between">
-                <span className="text-[var(--ms-ink-3)]">UTR / Ref</span>
-                <span className="font-mono text-[12px]">{selectedTx.utrNumber}</span>
+              <div>
+                <div className="text-[11px] text-[var(--ms-ink-3)]">Mode</div>
+                <div className="font-semibold text-[var(--ms-ink)] mt-0.5">{selectedTx.paymentMethod || "—"}</div>
               </div>
-            )}
+              {selectedTx.collectedBy && (
+                <div>
+                  <div className="text-[11px] text-[var(--ms-ink-3)]">Collected By</div>
+                  <div className="font-semibold text-[var(--ms-ink)] mt-0.5">{selectedTx.collectedBy}</div>
+                </div>
+              )}
+              <div>
+                <div className="text-[11px] text-[var(--ms-ink-3)]">Receipt #</div>
+                <div className="font-mono text-[12px] text-[var(--ms-ink)] mt-0.5">
+                  {selectedTx.receiptNumber || "—"}
+                </div>
+              </div>
+              {selectedTx.utrNumber && (
+                <div className="col-span-2">
+                  <div className="text-[11px] text-[var(--ms-ink-3)]">UTR / Ref</div>
+                  <div className="font-mono text-[12px] text-[var(--ms-ink)] mt-0.5">{selectedTx.utrNumber}</div>
+                </div>
+              )}
+            </div>
+
             {selectedTx.notes && (
               <div className="pt-2 border-t border-[var(--ms-divider)]">
                 <div className="text-[11px] text-[var(--ms-ink-3)]">Notes</div>
@@ -412,17 +420,18 @@ export function MobileRentHeaderSection({
                 </div>
               </div>
             )}
-            <div className="pt-2 border-t border-[var(--ms-divider)] flex justify-end">
+
+            <div className="pt-2 border-t border-[var(--ms-divider)] flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setSelectedTx(null);
                   onChangeSubTab("register");
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--ms-teal-50)] px-3.5 py-2 text-xs font-semibold text-[var(--ms-teal)]"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--ms-teal-50)] px-3.5 py-2.5 text-xs font-semibold text-[var(--ms-teal)]"
               >
                 <FileText className="h-3.5 w-3.5" />
-                View in Register / Receipt
+                View in Register
               </button>
             </div>
           </div>
