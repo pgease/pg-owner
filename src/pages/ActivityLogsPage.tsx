@@ -270,7 +270,68 @@ const getActorDisplay = (type: string, snapshot: any) => {
         {/* FILTER & SEARCH TOOLBAR */}
         <Card className="rounded-2xl border-border/80 shadow-xs">
         <CardContent className="p-4 space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          {/* Mobile FilterChip rows */}
+          <div className="md:hidden space-y-2.5">
+            {properties.length > 1 && (
+              <div className="space-y-1">
+                <span className="text-[11px] font-medium text-muted-foreground">Property</span>
+                <div className="overflow-x-auto pb-1">
+                  <SegmentedChips
+                    value={propertyId}
+                    onChange={(val) => {
+                      setPropertyId(val);
+                      setPage(1);
+                    }}
+                    options={[
+                      { id: "all", label: "All Properties" },
+                      ...properties.map((p) => ({ id: p.id, label: p.name })),
+                    ]}
+                  />
+                </div>
+              </div>
+            )}
+            <div className="space-y-1">
+              <span className="text-[11px] font-medium text-muted-foreground">Activity Type</span>
+              <div className="overflow-x-auto pb-1">
+                <SegmentedChips
+                  value={category}
+                  onChange={(val) => {
+                    setCategory(val);
+                    setPage(1);
+                  }}
+                  options={[
+                    { id: "all", label: "All" },
+                    { id: "payment", label: "Rent & Payments" },
+                    { id: "tenant_management", label: "Tenants" },
+                    { id: "kyc", label: "KYC" },
+                    { id: "support", label: "Complaints" },
+                    { id: "property_settings", label: "Property" },
+                    { id: "staff_management", label: "Staff" },
+                  ]}
+                />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <span className="text-[11px] font-medium text-muted-foreground">Performed By</span>
+              <div className="overflow-x-auto pb-1">
+                <SegmentedChips
+                  value={actorType}
+                  onChange={(val) => {
+                    setActorType(val);
+                    setPage(1);
+                  }}
+                  options={[
+                    { id: "all", label: "Everyone" },
+                    { id: "property_owner", label: "PG Owner" },
+                    { id: "staff", label: "Staff / Manager" },
+                    { id: "tenant", label: "Tenant" },
+                  ]}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="hidden md:grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             {/* Property Filter */}
             <div className="space-y-1">
               <label className="text-xs font-medium text-muted-foreground">Property</label>
@@ -343,7 +404,7 @@ const getActorDisplay = (type: string, snapshot: any) => {
             </div>
           </div>
 
-          <div className="overflow-x-auto pb-1">
+          <div className="hidden md:block overflow-x-auto pb-1">
             <SegmentedChips
               value={category}
               onChange={(val) => {
@@ -544,22 +605,53 @@ const getActorDisplay = (type: string, snapshot: any) => {
         </CardContent>
       </Card>
 
-      {/* ACTIVITY LOGS DETAIL MODAL MATCHING REFERENCE PHOTO */}
-      <Dialog open={Boolean(selectedLog)} onOpenChange={(open) => !open && setSelectedLog(null)}>
-        <DialogContent className="max-w-xl w-full p-0 bg-white dark:bg-card rounded-2xl overflow-hidden shadow-2xl border border-border/80 gap-0">
-          {/* Header matching reference photo */}
-          <div className="px-6 py-5 border-b border-border/70 flex items-center justify-between bg-white dark:bg-card pr-12">
-            <DialogTitle className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-              Activity Logs
-            </DialogTitle>
-          </div>
-
-          {/* Timeline Feed matching reference photo */}
-          <div className="px-4 sm:px-6 py-2 overflow-y-auto max-h-[78vh]">
-            <ActivityLogsTimelineFeed items={modalTimelineItems} />
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* ACTIVITY LOGS DETAIL: BottomSheet on mobile, Dialog on desktop */}
+      <div className="md:hidden">
+        <BottomSheet
+          open={Boolean(selectedLog)}
+          onClose={() => setSelectedLog(null)}
+          title={selectedLog ? getFriendlyActionDescription(selectedLog).title : "Activity Details"}
+        >
+          {selectedLog && (
+            <div className="space-y-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">
+                  {formatRelativeTime(selectedLog.createdAt)} ·{" "}
+                  {new Date(selectedLog.createdAt).toLocaleString("en-IN")}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(String(selectedLog.id));
+                    toast({ title: "Log ID copied" });
+                  }}
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  Copy ID
+                </Button>
+              </div>
+              <ActivityLogsTimelineFeed items={modalTimelineItems} />
+            </div>
+          )}
+        </BottomSheet>
+      </div>
+      <div className="hidden md:block">
+        <Dialog open={Boolean(selectedLog)} onOpenChange={(open) => !open && setSelectedLog(null)}>
+          <DialogContent className="max-w-xl w-full p-0 bg-white dark:bg-card rounded-2xl overflow-hidden shadow-2xl border border-border/80 gap-0">
+            <div className="px-6 py-5 border-b border-border/70 flex items-center justify-between bg-white dark:bg-card pr-12">
+              <DialogTitle className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+                Activity Logs
+              </DialogTitle>
+            </div>
+            <div className="px-4 sm:px-6 py-2 overflow-y-auto max-h-[78vh]">
+              <ActivityLogsTimelineFeed items={modalTimelineItems} />
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
       </FeatureGuard>
     </div>
   );

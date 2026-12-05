@@ -502,13 +502,23 @@ export function useDeletePropertyMutation() {
   });
 }
 
+const recentComplaintPatches = new Map<string, { status: string; remarks?: string; at: number }>();
+
 export function useComplaints(propertyId?: string | null, priority?: string) {
   return useQuery({
     queryKey: queryKeys.complaints(propertyId, priority),
     queryFn: async () => {
       if (!propertyId) return [];
       const params = priority && priority !== "all" ? { priority } : undefined;
-      return toArray<Complaint>(await getComplaintsByProperty(propertyId, params));
+      const list = toArray<Complaint>(await getComplaintsByProperty(propertyId, params));
+      const now = Date.now();
+      return list.map((c) => {
+        const patch = recentComplaintPatches.get(String(c.id));
+        if (patch && now - patch.at < 15_000) {
+          return { ...c, status: patch.status, ...(patch.remarks !== undefined ? { remarks: patch.remarks } : {}) };
+        }
+        return c;
+      });
     },
     enabled: Boolean(propertyId),
   });
@@ -563,10 +573,16 @@ export function useUpdateComplaintStatus(propertyId?: string | null, _priority?:
     },
     onSuccess: (serverComplaint, { complaintId, payload }) => {
       const resolvedStatus = normalizeComplaintStatus((serverComplaint as any)?.status ?? payload.status);
+      const resolvedRemarks = (serverComplaint as any)?.remarks ?? payload.remarks;
+      recentComplaintPatches.set(String(complaintId), {
+        status: resolvedStatus,
+        remarks: resolvedRemarks,
+        at: Date.now(),
+      });
       qc.setQueriesData<any>({ queryKey: ["property", propertyId, "complaints"] }, (old: any) =>
         patchComplaintInCache(old, complaintId, {
           status: resolvedStatus,
-          remarks: (serverComplaint as any)?.remarks ?? payload.remarks,
+          remarks: resolvedRemarks,
         }),
       );
       qc.invalidateQueries({ queryKey: ["property", propertyId, "summary"] });

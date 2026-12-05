@@ -60,6 +60,7 @@ export default function PropertyNoticesPage() {
   const [attachmentUrl, setAttachmentUrl] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
   const [whatsAppError, setWhatsAppError] = useState<string | null>(null);
+  const [expandedNoticeIds, setExpandedNoticeIds] = useState<Record<string, boolean>>({});
 
   const createNoticeMutation = useMutation({
     mutationFn: async () => {
@@ -241,64 +242,77 @@ export default function PropertyNoticesPage() {
                   const isUrgent = p === "urgent";
                   const isHigh = p === "high";
                   const isLow = p === "low";
+                  const isExpanded = Boolean(expandedNoticeIds[noticeId]);
+                  const isLong = String(notice.message || "").length > 160;
 
                   return (
                     <div
                       key={noticeId}
-                      className="p-4 rounded-xl border border-[var(--gray-200)] bg-white hover:border-[var(--gray-300)] transition-colors"
+                      className="p-4 rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-card)] space-y-2.5 transition-colors"
                     >
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="space-y-2 flex-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="text-sm font-semibold text-[var(--gray-900)]">
-                              {notice.title}
-                            </h3>
-                            <StatusChip
-                              tone="teal"
-                              label={capitalizeLabel(notice.category, "General")}
-                            />
-                            {isUrgent ? (
-                              <StatusBadge label="Urgent" tone="error" size="sm" />
-                            ) : isHigh ? (
-                              <StatusBadge label="High" tone="warning" size="sm" />
-                            ) : isLow ? (
-                              <StatusBadge label="Low" tone="success" size="sm" />
-                            ) : (
-                              <StatusBadge label="Normal" tone="info" size="sm" />
-                            )}
-                          </div>
-                          <p className="text-sm text-[var(--gray-700)] leading-relaxed whitespace-pre-wrap">
-                            {notice.message}
-                          </p>
+                      <div className="flex items-center justify-between gap-2">
+                        <StatusChip
+                          tone="teal"
+                          label={capitalizeLabel(notice.category, "General")}
+                        />
+                        {isUrgent ? (
+                          <StatusBadge label="Urgent" tone="error" size="sm" />
+                        ) : isHigh ? (
+                          <StatusBadge label="High" tone="warning" size="sm" />
+                        ) : isLow ? (
+                          <StatusBadge label="Low" tone="success" size="sm" />
+                        ) : (
+                          <StatusBadge label="Normal" tone="info" size="sm" />
+                        )}
+                      </div>
 
-                          <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--gray-500)] pt-1">
-                            <span className="inline-flex items-center gap-1 font-medium text-slate-600">
-                              Audience: {notice.targetType === "block" ? "Specific Block" : notice.targetType === "floor" ? "Specific Floor" : notice.targetType === "room" ? "Specific Room" : "All Residents"}
+                      <h3 className="text-[15px] font-semibold text-[var(--ms-ink)] leading-snug">
+                        {notice.title}
+                      </h3>
+
+                      <div>
+                        <p className={`text-[13px] text-[var(--ms-ink-2)] leading-relaxed whitespace-pre-wrap ${isExpanded ? "" : "line-clamp-3"}`}>
+                          {notice.message}
+                        </p>
+                        {isLong && (
+                          <button
+                            type="button"
+                            onClick={() => setExpandedNoticeIds((prev) => ({ ...prev, [noticeId]: !isExpanded }))}
+                            className="text-[11px] font-semibold text-[#008080] mt-1 cursor-pointer"
+                          >
+                            {isExpanded ? "Show less" : "Read more"}
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--ms-divider)]">
+                        <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-[var(--ms-ink-3)]">
+                          <span className="font-medium text-[var(--ms-ink-2)]">
+                            {notice.targetType === "block" ? "Specific Block" : notice.targetType === "floor" ? "Specific Floor" : notice.targetType === "room" ? "Specific Room" : "All Residents"}
+                          </span>
+                          {notice.createdAt && (
+                            <span className="flex items-center gap-1 tabular-nums">
+                              <Clock className="h-3 w-3" />
+                              {formatDate(notice.createdAt)}
                             </span>
-                            {notice.createdAt && (
-                              <span className="flex items-center gap-1.5 tabular-nums">
-                                <Clock className="h-3.5 w-3.5 text-[var(--gray-400)]" />
-                                Published {formatDate(notice.createdAt)}
-                              </span>
-                            )}
-                            {notice.expiresAt && (
-                              <span className={`flex items-center gap-1.5 tabular-nums ${getExpiryToneClass(notice.expiresAt)}`}>
-                                <Calendar className="h-3.5 w-3.5" />
-                                Expires {formatDate(notice.expiresAt)}
-                              </span>
-                            )}
-                            {notice.sendOnWhatsApp && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 border border-emerald-200">
-                                WhatsApp Sent
-                              </span>
-                            )}
-                          </div>
+                          )}
+                          {notice.expiresAt && (
+                            <span className={`flex items-center gap-1 tabular-nums ${getExpiryToneClass(notice.expiresAt)}`}>
+                              <Calendar className="h-3 w-3" />
+                              Expires {formatDate(notice.expiresAt)}
+                            </span>
+                          )}
+                          {notice.sendOnWhatsApp && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                              WhatsApp Sent
+                            </span>
+                          )}
                         </div>
 
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="text-[var(--gray-400)] hover:text-[#B42318] hover:bg-[#FEF1F0] shrink-0 h-8 w-8"
+                          className="text-[var(--ms-ink-3)] hover:text-[#B42318] hover:bg-[#FEF1F0] shrink-0 h-8 w-8"
                           onClick={() => deleteNoticeMutation.mutate(noticeId)}
                           aria-label="Delete notice"
                         >

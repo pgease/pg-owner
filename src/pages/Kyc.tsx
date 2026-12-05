@@ -55,7 +55,7 @@ import { StatusBadge } from "@/components/common/StatusBadge";
 import { ActionMenu } from "@/components/common/ActionMenu";
 import { EmptyState } from "@/components/common/EmptyState";
 import { StatTile, StatTileGrid, SegmentedChips } from "@/components/shared/UiKit";
-import { ListRow } from "@/mobile/components/ui/Primitives";
+import { ListRow, BottomSheet } from "@/mobile/components/ui/Primitives";
 import { MoreVertical } from "lucide-react";
 import {
   useApproveKycMutation,
@@ -1037,7 +1037,27 @@ export default function Kyc() {
                   description="Transactions will appear here when verification credits are granted, purchased, or consumed."
                 />
               ) : (
-                <div className="overflow-x-auto rounded-lg border border-[var(--gray-200)]">
+                <>
+                <div className="md:hidden divide-y divide-[var(--gray-200)] rounded-xl border border-[var(--gray-200)] overflow-hidden">
+                  {recentTransactions.map((tx) => {
+                    const isCredit = Number(tx.credits) > 0;
+                    return (
+                      <ListRow
+                        key={tx.id}
+                        tone={isCredit ? "green" : "blue"}
+                        icon={isCredit ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+                        title={tx.notes || (isCredit ? "Credits Added" : "Tenant Verification")}
+                        subtitle={`${formatDateTime(tx.createdAt)} · Balance ${tx.balanceAfter ?? "—"}`}
+                        right={
+                          <span className={`text-xs font-bold tabular-nums shrink-0 ${isCredit ? "text-emerald-600" : "text-[var(--gray-700)]"}`}>
+                            {isCredit ? `+${tx.credits}` : tx.credits}
+                          </span>
+                        }
+                      />
+                    );
+                  })}
+                </div>
+                <div className="hidden md:block overflow-x-auto rounded-lg border border-[var(--gray-200)]">
                   <Table className="min-w-[680px]">
                     <TableHeader className="bg-[var(--gray-100)] text-xs text-[var(--gray-600)]">
                       <TableRow className="hover:bg-transparent">
@@ -1115,6 +1135,7 @@ export default function Kyc() {
                     </TableBody>
                   </Table>
                 </div>
+                </>
               )}
             </div>
           </div>
@@ -1513,7 +1534,50 @@ export default function Kyc() {
           </DialogContent>
         </Dialog>
 
-        {/* DIALOG 4: VIEW KYC DETAILS MODAL */}
+        {/* KYC DETAILS: BottomSheet on mobile, Dialog on desktop */}
+        <div className="md:hidden">
+          <BottomSheet
+            open={Boolean(detailId)}
+            onClose={() => setDetailId(null)}
+            title="Aadhaar Verification Details"
+          >
+            {detailQuery.isLoading ? (
+              <div className="flex justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-[var(--brand-600)]" />
+              </div>
+            ) : detailQuery.data ? (
+              <div className="space-y-3 py-1 text-sm">
+                <div className="grid grid-cols-2 gap-3 bg-[var(--gray-50)] p-3 rounded-xl border border-[var(--gray-200)]">
+                  <div>
+                    <span className="text-[11px] text-[var(--gray-500)] block">Full Name</span>
+                    <p className="font-semibold text-sm text-[var(--gray-900)]">{kycDetail.name || "—"}</p>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-[var(--gray-500)] block">Gender / DOB</span>
+                    <p className="font-semibold text-sm text-[var(--gray-900)]">{kycDetail.gender || "—"} · {kycDetail.dob || "—"}</p>
+                  </div>
+                  <div className="col-span-2">
+                    <span className="text-[11px] text-[var(--gray-500)] block">Permanent Address</span>
+                    <p className="text-xs text-[var(--gray-700)] mt-0.5 leading-relaxed">{kycDetail.address || "—"}</p>
+                  </div>
+                </div>
+                {kycDetail?.name || kycDetail?.address || kycDetail?.dob || kycDetail?.aadhaarNumber ? (
+                  <div className="flex items-center gap-2 text-xs text-[var(--success)] font-medium pt-1">
+                    <CheckCircle2 className="h-4 w-4" /> Authenticated directly via UIDAI DigiLocker Gateway
+                  </div>
+                ) : (
+                  <p className="text-xs text-[var(--gray-600)] pt-1">
+                    Waiting for the tenant to finish DigiLocker. No Aadhaar details yet.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-[var(--gray-500)] text-center py-4">No data available.</p>
+            )}
+          </BottomSheet>
+        </div>
+
+        <div className="hidden md:block">
         <Dialog open={Boolean(detailId)} onOpenChange={(o) => !o && setDetailId(null)}>
           <DialogContent className="max-w-md p-6 space-y-4">
             <DialogHeader>
@@ -1557,6 +1621,7 @@ export default function Kyc() {
             )}
           </DialogContent>
         </Dialog>
+        </div>
 
         <TrialExpiredGateModal
           open={trialExpiredOpen}

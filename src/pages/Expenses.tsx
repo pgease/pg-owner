@@ -72,44 +72,93 @@ const CATEGORY_LABELS: Record<ExpenseItem["category"], string> = {
   OTHERS: "Other Expenses",
 };
 
+export function dedupeAndFindMissingLocalExpenses(
+  local: ExpenseItem[],
+  remote: Array<Record<string, unknown>>,
+): ExpenseItem[] {
+  const remoteKeys = new Set(
+    remote.map((r) => {
+      const amt = Number(r.amount) || 0;
+      const dt = String(r.expenseDate || "");
+      const desc = String(r.description || "").trim().toLowerCase();
+      return `${amt}|${dt}|${desc}`;
+    }),
+  );
+  return local.filter((item) => {
+    const key = `${Number(item.amount) || 0}|${String(item.expenseDate || "")}|${String(item.description || "").trim().toLowerCase()}`;
+    return !remoteKeys.has(key);
+  });
+}
+
+export async function syncPropertyExpenses(
+  propertyId: string,
+  deps = { listOps, importOps },
+): Promise<ExpenseItem[]> {
+  let remote = await deps.listOps(propertyId, "expense");
+  const localAll = loadExpenses();
+  const local = localAll.filter((item) => item.propertyId === propertyId);
+
+  if (local.length > 0) {
+    const missing = dedupeAndFindMissingLocalExpenses(local, remote);
+    if (missing.length > 0) {
+      await deps.importOps(propertyId, "expense", missing as any);
+      remote = await deps.listOps(propertyId, "expense");
+    }
+    const stillMissing = dedupeAndFindMissingLocalExpenses(local, remote);
+    if (stillMissing.length === 0) {
+      const remaining = localAll.filter((item) => item.propertyId !== propertyId);
+      try {
+        if (remaining.length === 0) localStorage.removeItem(STORAGE_KEY);
+        else localStorage.setItem(STORAGE_KEY, JSON.stringify(remaining));
+      } catch {}
+    } else {
+      throw new Error("Some local expenses could not be verified on the server");
+    }
+  }
+
+  return remote.map((item) => ({
+    id: String(item.id),
+    propertyId,
+    amount: Number(item.amount) || 0,
+    category: (item.category as ExpenseItem["category"]) || "OTHERS",
+    description: String(item.description || ""),
+    expenseDate: String(item.expenseDate || new Date().toISOString().slice(0, 10)),
+    paidBy: item.paidBy ? String(item.paidBy) : undefined,
+    paidTo: item.paidTo ? String(item.paidTo) : undefined,
+    paymentMode: item.paymentMode ? String(item.paymentMode) : undefined,
+  }));
+}
+
 const Expenses = () => {
   const { selectedPgId } = useApp();
   const [allExpenses, setAllExpenses] = useState<ExpenseItem[]>(loadExpenses);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [serverSyncError, setServerSyncError] = useState<string | null>(null);
+  const [retryingSync, setRetryingSync] = useState(false);
+
+  const runSync = async () => {
+    if (!selectedPgId) return;
+    setRetryingSync(true);
+    try {
+      const synced = await syncPropertyExpenses(selectedPgId);
+      setServerSyncError(null);
+      setAllExpenses(synced);
+    } catch (err) {
+      setServerSyncError(err instanceof Error ? err.message : "Could not reach server");
+    } finally {
+      setRetryingSync(false);
+    }
+  };
 
   useEffect(() => {
     if (!selectedPgId) return;
     let cancelled = false;
     (async () => {
       try {
-        let remote = await listOps(selectedPgId, "expense");
-        const localAll = loadExpenses();
-        const local = localAll.filter((item) => item.propertyId === selectedPgId);
-        if (remote.length === 0 && local.length > 0) {
-          await importOps(selectedPgId, "expense", local as any);
-          remote = await listOps(selectedPgId, "expense");
-        }
-        if (local.length > 0) {
-          const remaining = localAll.filter((item) => item.propertyId !== selectedPgId);
-          try {
-            if (remaining.length === 0) localStorage.removeItem(STORAGE_KEY);
-            else localStorage.setItem(STORAGE_KEY, JSON.stringify(remaining));
-          } catch {}
-        }
+        const synced = await syncPropertyExpenses(selectedPgId);
         if (!cancelled) {
           setServerSyncError(null);
-          setAllExpenses(remote.map((item) => ({
-            id: item.id,
-            propertyId: selectedPgId,
-            amount: Number(item.amount) || 0,
-            category: (item.category as ExpenseItem["category"]) || "OTHERS",
-            description: String(item.description || ""),
-            expenseDate: String(item.expenseDate || new Date().toISOString().slice(0, 10)),
-            paidBy: item.paidBy ? String(item.paidBy) : undefined,
-            paidTo: item.paidTo ? String(item.paidTo) : undefined,
-            paymentMode: item.paymentMode ? String(item.paymentMode) : undefined,
-          })));
+          setAllExpenses(synced);
         }
       } catch (err) {
         if (!cancelled) {
@@ -230,16 +279,28 @@ const Expenses = () => {
         />
 
         {serverSyncError && (
-          <div className="flex items-start gap-3 rounded-xl border border-[var(--warning)] bg-[#FFF7E6] p-3 text-xs text-[var(--gray-800)]">
-            <AlertTriangle className="h-4 w-4 text-[var(--warning)] shrink-0 mt-0.5" />
-            <div className="space-y-0.5">
-              <span className="font-semibold text-[#A15C07]">
-                Not synced with server
-              </span>
-              <p className="text-[var(--gray-700)] leading-relaxed">
-                {serverSyncError}. Expenses shown here may be cached locally until connection is restored.
-              </p>
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--warning)] bg-[#FFF7E6] p-3 text-xs text-[var(--gray-800)]">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="h-4 w-4 text-[var(--warning)] shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <span className="font-semibold text-[#A15C07]">
+                  Not synced
+                </span>
+                <p className="text-[var(--gray-700)] leading-relaxed">
+                  {serverSyncError}. Local expenses are kept safely until sync succeeds.
+                </p>
+              </div>
             </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={retryingSync}
+              onClick={() => void runSync()}
+              className="shrink-0 h-8 text-xs border-amber-300 text-[#A15C07] hover:bg-amber-100"
+            >
+              {retryingSync ? "Retrying…" : "Retry"}
+            </Button>
           </div>
         )}
 

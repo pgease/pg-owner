@@ -26,6 +26,12 @@ export interface EntitlementsInfo {
   isLite: boolean;
   /** Days remaining in trial or subscription */
   daysRemaining: number;
+  /** Canonical plan state: active paid, trial, expired paid/trial, or none */
+  planState: "active" | "trial" | "expired" | "none";
+  /** Expiration Date preferring paid plan end date first */
+  planExpiresAt: Date | null;
+  /** Days left until planExpiresAt (or daysRemaining) */
+  daysLeft: number;
   /** Trial expiration date string or null */
   trialEndsAt: string | null;
   /** Formatted date for expiration */
@@ -256,12 +262,20 @@ export function useEntitlements(): EntitlementsInfo {
       daysRemaining = Math.max(0, currentPlanData.daysRemaining);
     }
 
-    if (apiSub?.trialEndsAt) {
+    const paidExpiryRaw =
+      currentPlanData?.expiresAt ||
+      (apiSub as any)?.endDate ||
+      (apiSub as any)?.expiresAt ||
+      null;
+    if (rawStatus !== "TRIAL" && paidExpiryRaw) {
+      trialEndsAt = paidExpiryRaw;
+      trialExpiresAtDate = new Date(paidExpiryRaw);
+    } else if (apiSub?.trialEndsAt) {
       trialEndsAt = apiSub.trialEndsAt;
       trialExpiresAtDate = new Date(apiSub.trialEndsAt);
-    } else if (currentPlanData?.expiresAt) {
-      trialEndsAt = currentPlanData.expiresAt;
-      trialExpiresAtDate = new Date(currentPlanData.expiresAt);
+    } else if (paidExpiryRaw) {
+      trialEndsAt = paidExpiryRaw;
+      trialExpiresAtDate = new Date(paidExpiryRaw);
     }
 
     const daysCameFromApi =
@@ -328,6 +342,21 @@ export function useEntitlements(): EntitlementsInfo {
     const isExpired = rawStatus === "EXPIRED" || isPlanRequired;
     const isPro = rawStatus === "PRO" || rawStatus === "TRIAL"; // Trial gets full Pro features
     const isLite = rawStatus === "LITE";
+    const planState: "active" | "trial" | "expired" | "none" = isPlanRequired
+      ? "none"
+      : rawStatus === "EXPIRED"
+        ? "expired"
+        : isTrial
+          ? "trial"
+          : "active";
+    const planExpiresAt =
+      planState === "trial"
+        ? (apiSub?.trialEndsAt ? new Date(apiSub.trialEndsAt) : trialExpiresAtDate)
+        : (paidExpiryRaw ? new Date(paidExpiryRaw) : trialExpiresAtDate);
+    const daysLeft =
+      planExpiresAt && !Number.isNaN(planExpiresAt.getTime())
+        ? Math.max(0, Math.ceil((planExpiresAt.getTime() - Date.now()) / (24 * 60 * 60 * 1000)))
+        : daysRemaining;
 
     const serverDisplayName =
       apiPayload?.displayName ||
@@ -495,6 +524,9 @@ export function useEntitlements(): EntitlementsInfo {
       isPro,
       isLite,
       daysRemaining,
+      planState,
+      planExpiresAt,
+      daysLeft,
       trialEndsAt,
       trialExpiresAtDate,
       pricePerBed,

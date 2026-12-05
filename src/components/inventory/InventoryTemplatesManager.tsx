@@ -213,7 +213,28 @@ export const InventoryTemplatesManager = ({
         </Button>
       </div>
 
-      {/* Templates Grid */}
+      {/* Templates Grid or Empty State */}
+      {templates.length === 0 ? (
+        <div className="rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-card)] p-8 text-center flex flex-col items-center gap-3">
+          <div className="h-12 w-12 rounded-full bg-teal-50 dark:bg-teal-950/60 text-[#008080] dark:text-teal-300 flex items-center justify-center">
+            <Layers className="h-6 w-6" />
+          </div>
+          <div className="space-y-1 max-w-xs">
+            <h4 className="text-[15px] font-semibold text-[var(--ms-ink)]">No inventory templates yet</h4>
+            <p className="text-xs text-[var(--ms-ink-3)]">
+              Create a template once to bulk-assign beds, furniture, and appliances across rooms.
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            onClick={openCreateModal}
+            className="bg-[#008080] hover:bg-[#006666] text-white font-semibold text-xs h-9 gap-1.5"
+          >
+            <Plus className="h-4 w-4" /> Create template
+          </Button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {templates.map((tpl) => {
           const roomCount = tpl.assignedRoomCount || 0;
@@ -309,6 +330,7 @@ export const InventoryTemplatesManager = ({
           );
         })}
       </div>
+      )}
 
       {/* Create / Edit Template Dialog */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>

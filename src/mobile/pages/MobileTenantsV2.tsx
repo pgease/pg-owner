@@ -232,9 +232,9 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
                         {bedNum ? ` · Bed ${bedNum}` : ""}
                       </div>
                       {!compact && (
-                        <div className="flex flex-wrap gap-1.5 mt-2">
+                        <div className="flex flex-wrap items-center gap-1.5 mt-2">
                           {(() => {
-                            const rentStatus = String(t.rentStatus || "pending").toLowerCase();
+                            const rentStatus = String(t.rentStatus || "due").toLowerCase();
                             const dueAmt = Number(t.dueAmount || 0);
                             const rentLabel =
                               rentStatus === "paid"
@@ -243,7 +243,7 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
                                   ? `Partial${dueAmt > 0 ? ` · ${formatINR(dueAmt)}` : ""}`
                                   : rentStatus === "overdue"
                                     ? `Overdue${dueAmt > 0 ? ` · ${formatINR(dueAmt)}` : ""}`
-                                    : `Rent pending${dueAmt > 0 ? ` · ${formatINR(dueAmt)}` : ""}`;
+                                    : `Rent due${dueAmt > 0 ? ` · ${formatINR(dueAmt)}` : ""}`;
                             const rentTone =
                               rentStatus === "paid"
                                 ? "success"
@@ -266,12 +266,18 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
                             return (
                               <>
                                 <StatusChip label={rentLabel} tone={rentTone} />
-                                <StatusChip
-                                  label={verified ? "KYC Verified" : "KYC Pending"}
-                                  tone={verified ? "success" : "pending"}
-                                  icon={verified ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
-                                />
                                 <StatusChip label={agrLabel} tone={agrTone} />
+                                <span
+                                  title={verified ? "KYC Verified" : "KYC Pending"}
+                                  className={`inline-flex items-center gap-0.5 text-[11px] font-medium px-1.5 py-0.5 rounded-full ${
+                                    verified
+                                      ? "text-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 dark:text-emerald-300"
+                                      : "text-amber-700 bg-amber-50 dark:bg-amber-950/50 dark:text-amber-300"
+                                  }`}
+                                >
+                                  {verified ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
+                                  <span>KYC</span>
+                                </span>
                                 {onNotice && <StatusChip label="On Notice" tone="pending" />}
                               </>
                             );

@@ -261,44 +261,31 @@ export function MobileDashboardV2() {
     >
       <div className="ms-header-gradient px-4 pt-1 pb-7">
         <div className="flex flex-wrap items-center gap-1.5">
-          <StatusChip
-            tone={entitlements.isPro || entitlements.isTrial ? "premium" : "neutral"}
-            icon={<Crown className="h-3 w-3" />}
-            label={(() => {
-              const limit = Number(entitlements.maxBeds || entitlements.bedsUsage?.max || 0);
-              if (entitlements.isTrial) {
-                const days = Number(entitlements.daysRemaining ?? 0);
-                return days > 0 ? `Pro Trial · ${days} days left` : `${planChipLabel}`;
-              }
-              if (limit === 0) {
-                return "Plan required";
-              }
-              return `${planChipLabel} · ${limit} beds`;
-            })()}
-            onClick={() => navigate("/plans")}
-          />
           {(() => {
             const limit = Number(entitlements.maxBeds || entitlements.bedsUsage?.max || 0);
             const added = Number(entitlements.totalBedsCreated || summary.totalBeds || 0);
             const overLimit = limit > 0 && added > limit;
+            const days = Math.max(0, Number(entitlements.daysLeft ?? entitlements.daysRemaining ?? 0));
+            const label = entitlements.isLoading
+              ? "Plan"
+              : entitlements.planState === "none"
+                ? "Plan required"
+                : entitlements.planState === "expired"
+                  ? "Plan expired · Renew"
+                  : entitlements.planState === "trial"
+                    ? `Pro Trial · ${days}d left`
+                    : overLimit
+                      ? `${planChipLabel} · ${added}/${limit} beds – upgrade`
+                      : limit > 0
+                        ? `${planChipLabel} · ${added}/${limit} beds`
+                        : `${planChipLabel} · ${added} beds`;
             return (
-              <>
-                <StatusChip
-                  tone={overLimit ? "pending" : "teal"}
-                  icon={<BedDouble className="h-3 w-3" />}
-                  label={overLimit ? `${added}/${limit} beds – upgrade` : `${added} beds added`}
-                  onClick={() => navigate(overLimit ? "/plans" : "/my-pgs/structure")}
-                />
-                {overLimit && (
-                  <button
-                    type="button"
-                    onClick={() => navigate("/plans")}
-                    className="text-[11px] font-bold text-amber-200 underline underline-offset-2 px-1"
-                  >
-                    Upgrade
-                  </button>
-                )}
-              </>
+              <StatusChip
+                tone={overLimit || entitlements.planState === "expired" ? "pending" : entitlements.isPro || entitlements.isTrial ? "premium" : "neutral"}
+                icon={<Crown className="h-3 w-3" />}
+                label={label}
+                onClick={() => navigate("/plans")}
+              />
             );
           })()}
           <StatusChip
@@ -367,7 +354,7 @@ export function MobileDashboardV2() {
                         <span className="text-[32px] font-semibold leading-tight text-[var(--ms-ink)] tabular-nums">
                           {formatCount(summary.occupiedBeds)}
                         </span>
-                        <span className="text-[15px] font-medium text-[var(--ms-ink-3)] tabular-nums">
+                        <span className="text-[21px] font-semibold text-[var(--ms-ink-2)] tabular-nums">
                           / {formatCount(summary.totalBeds)} beds
                         </span>
                       </div>
@@ -472,57 +459,75 @@ export function MobileDashboardV2() {
 
               <div className="flex flex-wrap items-center gap-2">
                 <span className="px-2.5 py-1 rounded-full bg-[var(--ms-card)] border border-[var(--ms-border)] text-[11px] font-medium text-[var(--ms-ink-3)]">
-                  {periodType === "yearly" ? "365 days" : `${kpis.data?.period?.daysInMonth ?? 30} days`}
+                  {periodType === "yearly"
+                    ? `${(selectedYear % 4 === 0 && selectedYear % 100 !== 0) || selectedYear % 400 === 0 ? 366 : 365} days`
+                    : `${kpis.data?.period?.daysInMonth ?? new Date(selectedYear, selectedMonth, 0).getDate()} days`}
                 </span>
                 <span className="px-2.5 py-1 rounded-full bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)] text-[11px] font-medium">
                   {moveIns} Move ins · {moveOuts} Move outs
                 </span>
               </div>
 
-              <StatTileGrid cols={2}>
-                <StatTile
-                  tone="green"
-                  icon={<IndianRupee className="h-5 w-5" />}
-                  value={<MoneyText amount={financeQuery.data?.collected ?? monthlyRevenue} compact />}
-                  label="Collected"
-                  onClick={() => navigate("/rent-payments")}
-                />
-                <StatTile
-                  tone="amber"
-                  icon={<Clock className="h-5 w-5" />}
-                  value={<MoneyText amount={financeQuery.data?.pending ?? financeQuery.data?.pendingAmount ?? 0} compact />}
-                  label="Pending"
-                  onClick={() => navigate("/rent-payments/dues")}
-                />
-                <StatTile
-                  tone="teal"
-                  icon={<ShieldCheck className="h-5 w-5" />}
-                  value={<MoneyText amount={financeQuery.data?.securityDepositHeld ?? 0} compact />}
-                  label="Security deposit held"
-                  onClick={() => navigate("/rent-payments")}
-                />
-                <StatTile
-                  tone="red"
-                  icon={<TrendingUp className="h-5 w-5" />}
-                  value={<MoneyText amount={financeQuery.data?.expenseTotal ?? 0} compact />}
-                  label="Expenses"
-                  onClick={() => navigate("/expenses")}
-                />
-                <StatTile
-                  tone="indigo"
-                  icon={<Coins className="h-5 w-5" />}
-                  value={<MoneyText amount={financeQuery.data?.net ?? 0} compact />}
-                  label="Net"
-                  onClick={() => navigate("/reports")}
-                />
-                <StatTile
-                  tone="blue"
-                  icon={<MessageSquareWarning className="h-5 w-5" />}
-                  value={formatCount(summary.totalOpenTickets)}
-                  label="Complaints"
-                  onClick={() => navigate("/complaints")}
-                />
-              </StatTileGrid>
+              {financeQuery.isLoading ? (
+                <div className="grid grid-cols-2 gap-3">
+                  <SkeletonBlock className="h-24 rounded-2xl" />
+                  <SkeletonBlock className="h-24 rounded-2xl" />
+                  <SkeletonBlock className="h-24 rounded-2xl" />
+                  <SkeletonBlock className="h-24 rounded-2xl" />
+                </div>
+              ) : financeQuery.isError ? (
+                <MobileCard className="p-4 flex items-center justify-between gap-3">
+                  <div className="text-[13px] text-[var(--ms-ink-2)]">Could not load financial summary (—)</div>
+                  <OutlineButton type="button" onClick={() => void financeQuery.refetch()} className="h-9 px-3 text-[12px]">
+                    Retry
+                  </OutlineButton>
+                </MobileCard>
+              ) : (
+                <StatTileGrid cols={2}>
+                  <StatTile
+                    tone="green"
+                    icon={<IndianRupee className="h-5 w-5" />}
+                    value={<MoneyText amount={financeQuery.data?.collected ?? monthlyRevenue} compact />}
+                    label="Collected"
+                    onClick={() => navigate("/rent-payments")}
+                  />
+                  <StatTile
+                    tone="amber"
+                    icon={<Clock className="h-5 w-5" />}
+                    value={<MoneyText amount={financeQuery.data?.pending ?? financeQuery.data?.pendingAmount ?? 0} compact />}
+                    label="Pending"
+                    onClick={() => navigate("/rent-payments/dues")}
+                  />
+                  <StatTile
+                    tone="teal"
+                    icon={<ShieldCheck className="h-5 w-5" />}
+                    value={<MoneyText amount={financeQuery.data?.securityDepositHeld ?? 0} compact />}
+                    label="Security deposit held"
+                    onClick={() => navigate("/rent-payments")}
+                  />
+                  <StatTile
+                    tone="red"
+                    icon={<TrendingUp className="h-5 w-5" />}
+                    value={<MoneyText amount={financeQuery.data?.expenseTotal ?? 0} compact />}
+                    label="Expenses"
+                    onClick={() => navigate("/expenses")}
+                  />
+                  <StatTile
+                    tone="indigo"
+                    icon={<Coins className="h-5 w-5" />}
+                    value={<MoneyText amount={financeQuery.data?.net ?? 0} compact />}
+                    label="Net"
+                    onClick={() => navigate("/reports")}
+                  />
+                  <StatTile
+                    tone="blue"
+                    icon={<MessageSquareWarning className="h-5 w-5" />}
+                    value={formatCount(summary.totalOpenTickets)}
+                    label="Complaints"
+                    onClick={() => navigate("/complaints")}
+                  />
+                </StatTileGrid>
+              )}
             </section>
 
             {/* Property Details */}

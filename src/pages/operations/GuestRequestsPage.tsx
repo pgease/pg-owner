@@ -462,10 +462,9 @@ export default function GuestRequestsPage() {
                     </Badge>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  <div className="divide-y divide-[var(--ms-divider)] rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-card)] overflow-hidden">
                     {items.map((req: any, idx: number) => {
                       const statusRaw = (req.status || "pending").toLowerCase();
-                      const isPending = statusRaw === "pending";
                       const isApproved = statusRaw === "approved";
                       const isRejected = statusRaw === "rejected";
                       const arrDateStr = req.expectedArrival || req.arrivalDate || req.createdAt;
@@ -484,96 +483,58 @@ export default function GuestRequestsPage() {
                             ];
 
                       const primary = roster[0] || { name: "Guest Visitor" };
+                      const guestName = primary.name || "Guest Visitor";
+                      const initials = guestName.trim().slice(0, 2).toUpperCase();
                       const isDeepLinked = Boolean(
                         deepLinkedGuestId &&
                           (req.id === deepLinkedGuestId || req._id === deepLinkedGuestId),
                       );
+                      const arrLabel = arrDateStr ? formatIST(arrDateStr) : "N/A";
+                      const depLabel = depDateStr ? formatIST(depDateStr) : "—";
 
                       return (
                         <div
                           key={req.id || idx}
                           id={`guest-row-${req.id || idx}`}
+                          onClick={() => setSelectedRequest(req)}
                           className={cn(
-                            "rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs space-y-2.5 transition-colors",
-                            isDeepLinked && "bg-teal-50/90 ring-2 ring-teal-500",
+                            "px-3.5 py-3 flex items-center gap-3 cursor-pointer hover:bg-[var(--ms-page)] transition-colors",
+                            isDeepLinked && "bg-teal-50/80 dark:bg-teal-950/30 ring-1 ring-inset ring-teal-500",
                           )}
                         >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="font-bold text-sm text-slate-900 truncate">
-                                  {primary.name || "Guest Visitor"}
-                                </span>
-                                {renderGenderBadge(primary.gender)}
-                                {roster.length > 1 && (
-                                  <span className="text-[10px] font-semibold text-teal-700 bg-teal-50 border border-teal-200 rounded px-1.5 py-0.5">
-                                    +{roster.length - 1}
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-[11px] text-slate-500 mt-0.5 truncate">
-                                Host: {req.tenantName || req.tenant?.name || "Resident"} · Room{" "}
-                                {req.roomNumber || req.room?.roomNumber || "N/A"}
-                              </p>
-                            </div>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <Chip
-                                label={isApproved ? "Approved" : isRejected ? "Rejected" : "Under Review"}
-                                tone={isApproved ? "success" : isRejected ? "error" : "pending"}
-                              />
-                              <button
-                                type="button"
-                                onClick={() => setSelectedRequest(req)}
-                                aria-label="View visitor details"
-                                title="View full visitor details"
-                                className="h-10 w-10 rounded-full border border-slate-200 bg-slate-50 text-slate-600 hover:text-teal-700 hover:border-teal-300 flex items-center justify-center cursor-pointer shrink-0"
-                              >
-                                <Info className="h-4 w-4" />
-                              </button>
-                            </div>
+                          <div className="h-9 w-9 rounded-full bg-teal-50 dark:bg-teal-950/60 text-[#008080] dark:text-teal-300 text-xs font-bold flex items-center justify-center shrink-0">
+                            {initials}
                           </div>
-
-                          <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600 bg-slate-50 rounded-lg px-2.5 py-2 border border-slate-100 whitespace-nowrap overflow-x-auto no-scrollbar">
-                            <span className="inline-flex items-center gap-1 shrink-0">
-                              <Clock className="h-3 w-3 text-teal-600" />
-                              <strong className="text-slate-700">In:</strong>{" "}
-                              {arrDateStr ? formatIST(arrDateStr) : "N/A"}
-                            </span>
-                            {depDateStr && (
-                              <span className="inline-flex items-center gap-1 shrink-0">
-                                <Clock className="h-3 w-3 text-amber-600" />
-                                <strong className="text-slate-700">Out:</strong> {formatIST(depDateStr)}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-[14px] font-semibold text-[var(--ms-ink)] truncate">
+                                {guestName}{roster.length > 1 ? ` +${roster.length - 1}` : ""}
                               </span>
-                            )}
-                          </div>
-
-                          {isPending && (
-                            <div className="flex items-center gap-2 pt-0.5">
-                              <Button
-                                size="sm"
-                                className="flex-1 h-8 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white"
-                                onClick={() => updateStatusMut.mutate({ id: req.id, status: "approved" })}
-                                disabled={updateStatusMut.isPending}
-                              >
-                                Approve
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="flex-1 h-8 text-xs font-medium border-rose-300 text-rose-700 hover:bg-rose-50"
-                                onClick={() =>
-                                  updateStatusMut.mutate({
-                                    id: req.id,
-                                    status: "rejected",
-                                    remarks: "Declined by property manager",
-                                  })
-                                }
-                                disabled={updateStatusMut.isPending}
-                              >
-                                Reject
-                              </Button>
                             </div>
-                          )}
+                            <div className="text-[12px] text-[var(--ms-ink-3)] truncate">
+                              {req.tenantName || req.tenant?.name || "Resident"} · Room {req.roomNumber || req.room?.roomNumber || "N/A"}
+                            </div>
+                            <div className="text-[11px] text-[var(--ms-ink-3)] truncate tabular-nums mt-0.5">
+                              {arrLabel} → {depLabel}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <Chip
+                              label={isApproved ? "Approved" : isRejected ? "Rejected" : "Pending"}
+                              tone={isApproved ? "success" : isRejected ? "error" : "pending"}
+                            />
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedRequest(req);
+                              }}
+                              aria-label="View visitor details"
+                              className="h-8 w-8 rounded-full flex items-center justify-center text-[var(--ms-ink-3)] hover:bg-[var(--ms-page)] cursor-pointer"
+                            >
+                              <Info className="h-4 w-4" />
+                            </button>
+                          </div>
                         </div>
                       );
                     })}

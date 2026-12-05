@@ -94,25 +94,46 @@ export default function MobileMenuV2() {
   const bedLimit = Number(entitlements.maxBeds || entitlements.bedsUsage?.max || 0);
   const pgBeds = Number(entitlements.totalBedsCreated || summary.totalBeds || 0);
   const isOverBedLimit = bedLimit > 0 && pgBeds > bedLimit;
-  const expiryStr = entitlements.trialExpiresAtDate
-    ? entitlements.trialExpiresAtDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
+  const expiryDate = entitlements.planExpiresAt || entitlements.trialExpiresAtDate;
+  const expiryStr = expiryDate
+    ? expiryDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
     : null;
-  const daysLeft = Math.max(0, Number(entitlements.daysRemaining ?? 0));
+  const daysLeft = Math.max(0, Number(entitlements.daysLeft ?? entitlements.daysRemaining ?? 0));
 
-  const planTitle = entitlements.isExpired || entitlements.planRequired
-    ? "Plan Required"
-    : `Already on ${entitlements.planDisplayName || "Pro Plan"}`;
-  const planSub = entitlements.isExpired || entitlements.planRequired
-    ? dynamicBedPrice
-      ? `₹${dynamicBedPrice}/bed/month · Subscribe to unlock all features`
-      : "Subscribe to unlock all features"
-    : [
-        bedLimit > 0 ? `Plan covers ${bedLimit} beds · This PG has ${pgBeds} beds` : `This PG has ${pgBeds} beds`,
-        expiryStr ? `Expires on ${expiryStr} · ${daysLeft} days left` : null,
-        isOverBedLimit ? `Upgrade needed (+${pgBeds - bedLimit} beds)` : null,
-      ]
-        .filter(Boolean)
-        .join(" · ");
+  const planTitle =
+    entitlements.planState === "none"
+      ? "Plan required"
+      : entitlements.planState === "expired"
+        ? `${entitlements.planDisplayName || "Pro plan"} expired${expiryStr ? ` on ${expiryStr}` : ""}`
+        : entitlements.planState === "trial"
+          ? "Pro Trial"
+          : `Already on ${entitlements.planDisplayName || "Pro plan"}`;
+
+  const planSub =
+    entitlements.planState === "none"
+      ? dynamicBedPrice
+        ? `₹${dynamicBedPrice}/bed/month · Subscribe to unlock all features`
+        : "Subscribe to unlock all features"
+      : entitlements.planState === "expired"
+        ? "Renew your subscription to continue all Pro features"
+        : entitlements.planState === "trial"
+          ? `${daysLeft} days left${expiryStr ? ` · Ends ${expiryStr}` : ""}`
+          : [
+              bedLimit > 0 ? `Plan covers ${bedLimit} beds · This PG has ${pgBeds} beds` : `This PG has ${pgBeds} beds`,
+              expiryStr ? `Expires on ${expiryStr} · ${daysLeft} days left` : null,
+              isOverBedLimit ? `Upgrade needed (+${pgBeds - bedLimit} beds)` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ");
+
+  const planCtaLabel =
+    entitlements.planState === "none"
+      ? "View plans"
+      : entitlements.planState === "expired"
+        ? "Renew"
+        : isOverBedLimit
+          ? "Upgrade"
+          : "Manage";
 
   const manageRows: Array<{ title: string; sub: string; tone: IconTone; icon: React.ReactNode; to: string; dangerIcon?: boolean }> = [
     { title: "Staff Management", sub: "Manage your team & roles", tone: "blue", icon: <UserCog className="h-5 w-5" />, to: "/team" },
@@ -187,7 +208,7 @@ export default function MobileMenuV2() {
               </span>
               <div className="min-w-0">
                 <div className="text-[13px] font-semibold truncate text-[var(--ms-premium-gold)]">{planTitle}</div>
-                <div className="text-[11px] text-white/80 truncate">{planSub}</div>
+                <div className={`text-[11px] truncate ${entitlements.planState === "active" && daysLeft <= 7 ? "text-amber-300 font-medium" : "text-white/80"}`}>{planSub}</div>
               </div>
             </div>
             <button
@@ -195,7 +216,7 @@ export default function MobileMenuV2() {
               onClick={() => navigate("/plans")}
               className="shrink-0 px-3.5 py-1.5 rounded-full bg-white text-[var(--ms-brand-800)] text-[12px] font-semibold cursor-pointer active:scale-95 transition-transform"
             >
-              {entitlements.isPro || entitlements.isTrial ? "Manage →" : "Upgrade →"}
+              {planCtaLabel}
             </button>
           </div>
         </MobileCard>
