@@ -223,10 +223,10 @@ export function MobileDashboardV2() {
             tone={entitlements.isPro || entitlements.isTrial ? "premium" : "neutral"}
             icon={<Crown className="h-3 w-3" />}
             label={(() => {
-              const limit = Number(entitlements.bedsUsage?.max ?? (entitlements as any)?.maxBeds ?? 0);
-              const added = Number(summary.totalBeds ?? 0);
+              const limit = Number(entitlements.maxBeds || entitlements.bedsUsage?.max || 0);
+              const added = Number(entitlements.totalBedsCreated || summary.totalBeds || 0);
               if (entitlements.isTrial) {
-                const days = Number((entitlements as any)?.trialDaysRemaining ?? (entitlements as any)?.daysRemaining ?? 0);
+                const days = Number(entitlements.daysRemaining ?? 0);
                 return days > 0 ? `Pro Trial · ${days} days left` : `${planChipLabel}`;
               }
               return limit > 0 ? `${planChipLabel} · ${limit} beds` : `${planChipLabel} · ${added} beds`;
@@ -234,16 +234,27 @@ export function MobileDashboardV2() {
             onClick={() => navigate("/plans")}
           />
           {(() => {
-            const limit = Number(entitlements.bedsUsage?.max ?? (entitlements as any)?.maxBeds ?? 0);
-            const added = Number(summary.totalBeds ?? 0);
+            const limit = Number(entitlements.maxBeds || entitlements.bedsUsage?.max || 0);
+            const added = Number(entitlements.totalBedsCreated || summary.totalBeds || 0);
             const overLimit = limit > 0 && added > limit;
             return (
-              <StatusChip
-                tone={overLimit ? "pending" : "teal"}
-                icon={<BedDouble className="h-3 w-3" />}
-                label={overLimit ? `${added}/${limit} beds – upgrade` : `${added} beds added`}
-                onClick={() => navigate(overLimit ? "/plans" : "/my-pgs/structure")}
-              />
+              <>
+                <StatusChip
+                  tone={overLimit ? "pending" : "teal"}
+                  icon={<BedDouble className="h-3 w-3" />}
+                  label={overLimit ? `${added}/${limit} beds – upgrade` : `${added} beds added`}
+                  onClick={() => navigate(overLimit ? "/plans" : "/my-pgs/structure")}
+                />
+                {overLimit && (
+                  <button
+                    type="button"
+                    onClick={() => navigate("/plans")}
+                    className="text-[11px] font-bold text-amber-200 underline underline-offset-2 px-1"
+                  >
+                    Upgrade
+                  </button>
+                )}
+              </>
             );
           })()}
           <StatusChip

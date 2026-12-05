@@ -439,7 +439,7 @@ export default function GuestRequestsPage() {
         {/* GROUPED TABLE VIEW BY MONTH & DATE */}
         <Card className="border-border shadow-xs">
           <CardHeader className="pb-3">
-            <CardTitle className="text-lg">Visitor Log Table ({filteredRequests.length})</CardTitle>
+            <CardTitle className="text-lg">Visitor Log ({filteredRequests.length})</CardTitle>
             <CardDescription>
               Grouped by month and arrival date with detailed guest roster, gender, and security status.
             </CardDescription>
@@ -529,21 +529,23 @@ export default function GuestRequestsPage() {
                                 onClick={() => setSelectedRequest(req)}
                                 aria-label="View visitor details"
                                 title="View full visitor details"
-                                className="h-8 w-8 rounded-full border border-slate-200 bg-slate-50 text-slate-600 hover:text-teal-700 hover:border-teal-300 flex items-center justify-center cursor-pointer"
+                                className="h-10 w-10 rounded-full border border-slate-200 bg-slate-50 text-slate-600 hover:text-teal-700 hover:border-teal-300 flex items-center justify-center cursor-pointer shrink-0"
                               >
                                 <Info className="h-4 w-4" />
                               </button>
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 bg-slate-50 rounded-lg px-2.5 py-2 border border-slate-100">
-                            <span>
-                              <strong className="text-slate-700">Arr:</strong>{" "}
+                          <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600 bg-slate-50 rounded-lg px-2.5 py-2 border border-slate-100 whitespace-nowrap overflow-x-auto no-scrollbar">
+                            <span className="inline-flex items-center gap-1 shrink-0">
+                              <Clock className="h-3 w-3 text-teal-600" />
+                              <strong className="text-slate-700">In:</strong>{" "}
                               {arrDateStr ? formatIST(arrDateStr) : "N/A"}
                             </span>
                             {depDateStr && (
-                              <span>
-                                <strong className="text-slate-700">Dep:</strong> {formatIST(depDateStr)}
+                              <span className="inline-flex items-center gap-1 shrink-0">
+                                <Clock className="h-3 w-3 text-amber-600" />
+                                <strong className="text-slate-700">Out:</strong> {formatIST(depDateStr)}
                               </span>
                             )}
                           </div>
@@ -816,9 +818,19 @@ export default function GuestRequestsPage() {
                   <div className="font-bold text-sm text-slate-900">
                     {selectedRequest.tenantName || selectedRequest.tenant?.name || "Registered Tenant"}
                   </div>
-                  <div className="text-slate-600">
-                    Room {selectedRequest.roomNumber || selectedRequest.room?.roomNumber || "N/A"}
-                    {selectedRequest.tenantPhone && ` · ${selectedRequest.tenantPhone}`}
+                  <div className="text-slate-600 flex items-center gap-1.5 flex-wrap">
+                    <span>Room {selectedRequest.roomNumber || selectedRequest.room?.roomNumber || "N/A"}</span>
+                    {selectedRequest.tenantPhone && (
+                      <>
+                        <span>·</span>
+                        <a
+                          href={`tel:${selectedRequest.tenantPhone}`}
+                          className="font-semibold text-teal-700 underline"
+                        >
+                          {selectedRequest.tenantPhone}
+                        </a>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -839,7 +851,11 @@ export default function GuestRequestsPage() {
                         <div key={i} className="flex items-center justify-between p-2 rounded bg-white border border-slate-200/80">
                           <div>
                             <span className="font-bold text-slate-800">{g.name}</span>
-                            {g.phone && <span className="text-slate-500 ml-1.5">({g.phone})</span>}
+                            {g.phone && (
+                              <a href={`tel:${g.phone}`} className="text-teal-700 underline ml-1.5 font-medium">
+                                {g.phone}
+                              </a>
+                            )}
                           </div>
                           {renderGenderBadge(g.gender)}
                         </div>
@@ -849,7 +865,11 @@ export default function GuestRequestsPage() {
                     <div className="flex items-center justify-between p-2 rounded bg-white border border-slate-200/80">
                       <div>
                         <span className="font-bold text-slate-800">{selectedRequest.guestName || "Guest"}</span>
-                        {selectedRequest.guestPhone && <span className="text-slate-500 ml-1.5">({selectedRequest.guestPhone})</span>}
+                        {selectedRequest.guestPhone && (
+                          <a href={`tel:${selectedRequest.guestPhone}`} className="text-teal-700 underline ml-1.5 font-medium">
+                            {selectedRequest.guestPhone}
+                          </a>
+                        )}
                       </div>
                       {renderGenderBadge(selectedRequest.guestGender)}
                     </div>

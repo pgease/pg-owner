@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { MobileRentHeaderSection, type RentMobileSubTab } from "@/mobile/pages/MobileRentV2";
+import { IconTile } from "@/mobile/components/ui/Primitives";
 import {
   IndianRupee,
   Loader2,
@@ -962,7 +963,7 @@ export const RentPayments = () => {
         onSendRemindersClick={() => handleMobileRentSubTab("dues")}
         transactions={historyRows}
       />
-      <div className={cn("space-y-5 pb-8 max-w-7xl", mobileRentSubTab === "recent" ? "hidden md:block" : "px-3 pt-2 md:px-0 md:pt-0")}>
+      <div className={cn("space-y-4 pb-8 max-w-7xl", mobileRentSubTab === "recent" ? "hidden md:block" : "px-3 pt-0 md:px-0 md:pt-0")}>
         {/* Main Header */}
         <PageHeader
           className="hidden md:block"
@@ -1017,40 +1018,75 @@ export const RentPayments = () => {
         {/* TAB 1: Monthly Register & Dues */}
         {activeTab === "register" && (
           <div className="space-y-5">
-            {/* Operational Metrics */}
+            {/* Operational Metrics (ms-tile + IconTile matching Recent tab) */}
             <div className="grid grid-cols-2 gap-3 md:grid-cols-2 lg:grid-cols-4">
-              <MetricDisplay
-                label={`Collected (${MONTH_NAMES[month - 1].slice(0, 3)})`}
-                value={formatINR(totalCollected)}
-                subText={`${counts.paid} paid of ${counts.all} tenants`}
-                tone="success"
-                loading={rentQuery.isLoading}
-              />
-              <MetricDisplay
-                label={`Pending (${MONTH_NAMES[month - 1].slice(0, 3)})`}
-                value={formatINR(totalPending)}
-                subText={`${counts.pending + counts.partial} pending collection`}
-                tone={counts.pending > 0 ? "warning" : "default"}
-                loading={rentQuery.isLoading}
-              />
-              <MetricDisplay
-                label="Overdue rent"
-                value={formatINR(totalOverdue)}
-                subText={`${counts.overdue} tenant${counts.overdue === 1 ? "" : "s"} overdue`}
-                tone={counts.overdue > 0 ? "danger" : "default"}
-                loading={rentQuery.isLoading}
-              />
-              <MetricDisplay
-                label="Verification queue"
-                value={pendingVerifications.length}
-                subText="Lite manual UTR proofs"
-                tone={pendingVerifications.length > 0 ? "warning" : "default"}
+              <div className="ms-tile flex items-center gap-3 p-3.5">
+                <IconTile tone="teal" icon={<CheckCircle2 className="h-4 w-4" />} />
+                <div className="min-w-0">
+                  <div className="text-[11px] font-medium text-[var(--ms-ink-3)] truncate">
+                    Collected ({MONTH_NAMES[month - 1].slice(0, 3)})
+                  </div>
+                  <div className="text-base font-bold text-[var(--ms-ink)] tabular-nums truncate">
+                    {rentQuery.isLoading ? "—" : formatINR(totalCollected)}
+                  </div>
+                  <div className="text-[11px] text-[var(--ms-ink-3)] truncate">
+                    {counts.paid} paid of {counts.all} tenants
+                  </div>
+                </div>
+              </div>
+
+              <div className="ms-tile flex items-center gap-3 p-3.5">
+                <IconTile tone={counts.pending > 0 ? "amber" : "indigo"} icon={<Clock className="h-4 w-4" />} />
+                <div className="min-w-0">
+                  <div className="text-[11px] font-medium text-[var(--ms-ink-3)] truncate">
+                    Pending ({MONTH_NAMES[month - 1].slice(0, 3)})
+                  </div>
+                  <div className="text-base font-bold text-[var(--ms-ink)] tabular-nums truncate">
+                    {rentQuery.isLoading ? "—" : formatINR(totalPending)}
+                  </div>
+                  <div className="text-[11px] text-[var(--ms-ink-3)] truncate">
+                    {counts.pending + counts.partial} pending
+                  </div>
+                </div>
+              </div>
+
+              <div className="ms-tile flex items-center gap-3 p-3.5">
+                <IconTile tone={counts.overdue > 0 ? "rose" : "indigo"} icon={<AlertCircle className="h-4 w-4" />} />
+                <div className="min-w-0">
+                  <div className="text-[11px] font-medium text-[var(--ms-ink-3)] truncate">
+                    Overdue rent
+                  </div>
+                  <div className="text-base font-bold text-[var(--ms-ink)] tabular-nums truncate">
+                    {rentQuery.isLoading ? "—" : formatINR(totalOverdue)}
+                  </div>
+                  <div className="text-[11px] text-[var(--ms-ink-3)] truncate">
+                    {counts.overdue} tenant{counts.overdue === 1 ? "" : "s"} overdue
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
                 onClick={() => {
                   setStatusFilter("verification_pending");
                   const el = document.getElementById("verification-queue");
                   if (el) el.scrollIntoView({ behavior: "smooth" });
                 }}
-              />
+                className="ms-tile flex items-center gap-3 p-3.5 text-left cursor-pointer"
+              >
+                <IconTile tone={pendingVerifications.length > 0 ? "amber" : "indigo"} icon={<ShieldCheck className="h-4 w-4" />} />
+                <div className="min-w-0">
+                  <div className="text-[11px] font-medium text-[var(--ms-ink-3)] truncate">
+                    Verification queue
+                  </div>
+                  <div className="text-base font-bold text-[var(--ms-ink)] tabular-nums truncate">
+                    {pendingVerifications.length}
+                  </div>
+                  <div className="text-[11px] text-[var(--ms-ink-3)] truncate">
+                    Manual UTR proofs
+                  </div>
+                </div>
+              </button>
             </div>
 
             {/* One Filter Bar: Search + Filters button + More (Export CSV) */}

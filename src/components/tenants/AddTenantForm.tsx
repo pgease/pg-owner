@@ -93,7 +93,7 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
   const [bedNumber, setBedNumber] = useState<string>(() => String(navState?.prefillBedNumber || "1"));
   const [bookedBy, setBookedBy] = useState("");
   const [referredBy, setReferredBy] = useState("");
-  const [sendWhatsappReminder, setSendWhatsappReminder] = useState(false);
+  const [sendWhatsappReminder, setSendWhatsappReminder] = useState(true);
   const [expandedOtherDetails, setExpandedOtherDetails] = useState<string>("none");
 
   // Inline Validation Touched States (OW-05)
@@ -1285,6 +1285,9 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
                     )}
                   />
                 </div>
+                <p className="text-[11px] text-muted-foreground mt-1">
+                  WhatsApp OTP will be sent to this number
+                </p>
                 {phoneTouched && phoneValidationError && (
                   <p className="text-xs text-destructive font-medium mt-1">{phoneValidationError}</p>
                 )}
@@ -2833,7 +2836,7 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
 
       {/* WIZARD NAVIGATION */}
       {showFooter && (
-        <div className="flex justify-between items-center gap-3 border-t bg-white pt-4 md:static md:bg-transparent fixed inset-x-0 bottom-0 z-30 px-4 pb-[calc(12px+var(--safe-bottom))] md:px-0 md:pb-0">
+        <div className="flex justify-between items-center gap-3 border-t bg-white pt-4 md:static md:bg-transparent fixed inset-x-0 bottom-0 z-50 px-4 pb-[calc(12px+var(--safe-bottom))] md:px-0 md:pb-0">
           <div className="flex-1 md:flex-none">
             {step > 1 ? (
               <Button type="button" variant="outline" onClick={goBack} className="w-full h-14 rounded-full md:h-10 md:w-auto md:rounded-md">

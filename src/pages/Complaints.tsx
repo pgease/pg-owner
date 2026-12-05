@@ -1,8 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Building2, Check, Clock, MessageSquareWarning } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -133,14 +132,6 @@ const Complaints = () => {
   const handleUpdate = async (statusOverride?: string) => {
     if (!selectedComplaint) return;
     const nextStatus = statusOverride || updateStatus;
-    if (norm(nextStatus) === "resolved" && !updateRemarks.trim()) {
-      toast({
-        title: "Add a note for the tenant",
-        description: "Say what was fixed before closing this complaint.",
-        variant: "destructive",
-      });
-      return;
-    }
     try {
       const payload: UpdateComplaintStatusPayload = {
         status: nextStatus,
@@ -173,12 +164,37 @@ const Complaints = () => {
     }
   };
 
+  const pullStartYRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const onFocus = () => {
+      void refetch();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [refetch]);
+
   const selectedTenant = selectedComplaint?.tenantId ? tenantMap.get(selectedComplaint.tenantId) : undefined;
   const filtersActive = (activeTab === "all" ? 0 : 1) + (priorityFilter === "all" ? 0 : 1) + (searchQuery.trim() ? 1 : 0);
 
   return (
     <CanAccessPage permission="complaint_view_all">
-      <div className="space-y-6 pb-12">
+      <div
+        className="space-y-6 pb-12"
+        onTouchStart={(e) => {
+          if (window.scrollY <= 4) {
+            pullStartYRef.current = e.touches[0]?.clientY ?? null;
+          }
+        }}
+        onTouchEnd={(e) => {
+          const startY = pullStartYRef.current;
+          pullStartYRef.current = null;
+          const endY = e.changedTouches[0]?.clientY;
+          if (startY !== null && endY !== undefined && endY - startY > 75 && !isFetching) {
+            void refetch();
+          }
+        }}
+      >
         <PageHeader
           title="Complaints"
           description={selectedPg ? `Issues raised by tenants at ${selectedPg.name}.` : "Issues raised by tenants from their app."}
@@ -194,27 +210,33 @@ const Complaints = () => {
           <>
             {/* 3 compact stat tiles in one row */}
             <div className="grid grid-cols-3 gap-2.5">
-              <StatCard
-                label="Open"
-                value={isLoading ? "—" : counts.open}
-                tone={counts.open > 0 ? "warning" : "default"}
-                icon={<MessageSquareWarning className="h-4 w-4" />}
-                onClick={() => setActiveTab((tab) => (tab === "open" ? "all" : "open"))}
-              />
-              <StatCard
-                label="In progress"
-                value={isLoading ? "—" : counts.in_progress}
-                tone="info"
-                icon={<Clock className="h-4 w-4" />}
-                onClick={() => setActiveTab((tab) => (tab === "in_progress" ? "all" : "in_progress"))}
-              />
-              <StatCard
-                label="Resolved"
-                value={isLoading ? "—" : counts.resolved}
-                tone="success"
-                icon={<Check className="h-4 w-4" />}
-                onClick={() => setActiveTab((tab) => (tab === "resolved" ? "all" : "resolved"))}
-              />
+              <div className={cn("rounded-2xl transition-all", activeTab === "open" && "ring-2 ring-[#008080] ring-offset-1")}>
+                <StatCard
+                  label="Open"
+                  value={isLoading ? "—" : counts.open}
+                  tone={counts.open > 0 ? "warning" : "default"}
+                  icon={<MessageSquareWarning className="h-4 w-4" />}
+                  onClick={() => setActiveTab((tab) => (tab === "open" ? "all" : "open"))}
+                />
+              </div>
+              <div className={cn("rounded-2xl transition-all", activeTab === "in_progress" && "ring-2 ring-[#008080] ring-offset-1")}>
+                <StatCard
+                  label="In progress"
+                  value={isLoading ? "—" : counts.in_progress}
+                  tone="info"
+                  icon={<Clock className="h-4 w-4" />}
+                  onClick={() => setActiveTab((tab) => (tab === "in_progress" ? "all" : "in_progress"))}
+                />
+              </div>
+              <div className={cn("rounded-2xl transition-all", activeTab === "resolved" && "ring-2 ring-[#008080] ring-offset-1")}>
+                <StatCard
+                  label="Resolved"
+                  value={isLoading ? "—" : counts.resolved}
+                  tone="success"
+                  icon={<Check className="h-4 w-4" />}
+                  onClick={() => setActiveTab((tab) => (tab === "resolved" ? "all" : "resolved"))}
+                />
+              </div>
             </div>
 
             {/* Search + 1 Filters button opening shared FilterSheet */}
@@ -371,24 +393,16 @@ const Complaints = () => {
           </>
         )}
 
-        <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-          <SheetContent side={isMobile ? "bottom" : "right"} className="flex w-full flex-col overflow-y-auto p-0 sm:max-w-md max-h-[90dvh] rounded-t-[24px] md:rounded-none">
-            <SheetHeader className="border-b border-[var(--gray-200)] p-6">
-              <div className="flex items-center justify-between gap-3">
-                <span className="font-mono text-xs text-[var(--gray-500)]">#{selectedComplaint?.id?.slice(0, 8)}</span>
-                {selectedComplaint ? (
-                  <StatusBadge label={statusLabel(selectedComplaint.status)} tone={statusTone(selectedComplaint.status)} size="sm" />
-                ) : null}
-              </div>
-              <SheetTitle className="mt-1 text-lg font-semibold text-[var(--gray-900)]">
-                {selectedComplaint?.subject?.trim() || "Complaint"}
-              </SheetTitle>
-              <SheetDescription>
-                Raised {selectedComplaint?.createdAt ? formatDate(selectedComplaint.createdAt) : "—"}
-              </SheetDescription>
-            </SheetHeader>
-
-            <div className="flex-1 space-y-6 p-6">
+        <FilterSheet
+          open={drawerOpen}
+          onClose={() => setDrawerOpen(false)}
+          title={selectedComplaint?.subject?.trim() || "Complaint"}
+        >
+            <div className="space-y-5">
+              <p className="text-xs text-[var(--gray-500)]">
+                #{selectedComplaint?.id?.slice(0, 8) || ""} · Raised{" "}
+                {selectedComplaint?.createdAt ? formatDate(selectedComplaint.createdAt) : "—"}
+              </p>
               <div className="space-y-2 rounded-md border border-[var(--gray-200)] bg-[var(--gray-50)] p-4">
                 <p className="text-xs font-medium uppercase tracking-wide text-[var(--gray-500)]">Tenant</p>
                 <div className="flex items-center justify-between gap-3">
@@ -470,8 +484,7 @@ const Complaints = () => {
                 </div>
               </CanAccess>
             </div>
-          </SheetContent>
-        </Sheet>
+        </FilterSheet>
       </div>
     </CanAccessPage>
   );

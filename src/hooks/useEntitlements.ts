@@ -38,6 +38,10 @@ export interface EntitlementsInfo {
   hasFeature: (featureKey: string) => boolean;
   /** Bed quota usage if plan has bed constraints */
   bedsUsage?: { used: number; max: number };
+  /** Plan max beds limit from GET /property-owners/plans/current */
+  maxBeds: number;
+  /** Total beds created from GET /property-owners/plans/current */
+  totalBedsCreated: number;
   /** True if bed quota has reached or exceeded max limit */
   isBedQuotaFull: boolean;
   /** Available bed slots before reaching quota (Infinity if unlimited) */
@@ -241,8 +245,8 @@ export function useEntitlements(): EntitlementsInfo {
       }
     }
 
-    // 2. Resolve trial days and dates
-    let daysRemaining = rawStatus === "PLAN_REQUIRED" || rawStatus === "EXPIRED" ? 0 : 45;
+    // 2. Resolve trial days and dates from API (no hardcoded 45-day fallback)
+    let daysRemaining = 0;
     let trialEndsAt: string | null = null;
     let trialExpiresAtDate: Date | null = null;
 
@@ -250,11 +254,6 @@ export function useEntitlements(): EntitlementsInfo {
       daysRemaining = Math.max(0, apiSub.daysRemaining);
     } else if (typeof currentPlanData?.daysRemaining === "number") {
       daysRemaining = Math.max(0, currentPlanData.daysRemaining);
-    } else if (rawStatus === "TRIAL") {
-      const createdRaw = (owner as any)?.createdAt;
-      const createdTime = createdRaw ? new Date(createdRaw).getTime() : Date.now();
-      const elapsedDays = Math.floor((Date.now() - createdTime) / (1000 * 60 * 60 * 24));
-      daysRemaining = Math.max(0, 45 - elapsedDays);
     }
 
     if (apiSub?.trialEndsAt) {
@@ -263,11 +262,6 @@ export function useEntitlements(): EntitlementsInfo {
     } else if (currentPlanData?.expiresAt) {
       trialEndsAt = currentPlanData.expiresAt;
       trialExpiresAtDate = new Date(currentPlanData.expiresAt);
-    } else if (rawStatus === "TRIAL") {
-      const createdRaw = (owner as any)?.createdAt;
-      const createdDate = createdRaw ? new Date(createdRaw) : new Date();
-      trialExpiresAtDate = new Date(createdDate.getTime() + 45 * 24 * 60 * 60 * 1000);
-      trialEndsAt = trialExpiresAtDate.toISOString();
     }
 
     const daysCameFromApi =
@@ -311,7 +305,7 @@ export function useEntitlements(): EntitlementsInfo {
       }
     })();
 
-    if (demoState && (hasUrlQueryOverride || !hasActivePaidServerPlan)) {
+    if (import.meta.env.DEV && demoState && (hasUrlQueryOverride || !hasActivePaidServerPlan)) {
       if (demoState === "expired") {
         rawStatus = "EXPIRED";
         daysRemaining = 0;
@@ -472,7 +466,20 @@ export function useEntitlements(): EntitlementsInfo {
       ]);
     };
 
-    const bedsUsage = currentPlanData?.bedsUsage;
+    const maxBeds = Number(
+      currentPlanData?.bedsUsage?.max ??
+      (currentPlanData as any)?.maxBeds ??
+      (currentPlanData as any)?.currentPlan?.maxBeds ??
+      (apiSub as any)?.maxBeds ??
+      0
+    ) || 0;
+    const totalBedsCreated = Number(
+      currentPlanData?.bedsUsage?.used ??
+      (currentPlanData as any)?.totalBedsCreated ??
+      (currentPlanData as any)?.bedsUsed ??
+      0
+    ) || 0;
+    const bedsUsage = currentPlanData?.bedsUsage || (maxBeds > 0 || totalBedsCreated > 0 ? { used: totalBedsCreated, max: maxBeds } : undefined);
     const isBedQuotaFull = Boolean(bedsUsage && bedsUsage.max > 0 && bedsUsage.used >= bedsUsage.max);
     const availableBedsQuota = bedsUsage && bedsUsage.max > 0
       ? Math.max(0, bedsUsage.max - bedsUsage.used)
@@ -494,6 +501,8 @@ export function useEntitlements(): EntitlementsInfo {
       featuresMap,
       hasFeature,
       bedsUsage,
+      maxBeds,
+      totalBedsCreated,
       isBedQuotaFull,
       availableBedsQuota,
       isLoading: isFeaturesLoading || isPlanLoading,
