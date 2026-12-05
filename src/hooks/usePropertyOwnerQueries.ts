@@ -514,23 +514,62 @@ export function useComplaints(propertyId?: string | null, priority?: string) {
   });
 }
 
-export function useUpdateComplaintStatus(propertyId?: string | null, priority?: string) {
+export function normalizeComplaintStatus(value?: string | null): string {
+  const raw = String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+  if (raw === "in_progress" || raw === "inprogress" || raw === "started") return "in_progress";
+  if (raw === "resolved" || raw === "closed" || raw === "done") return "resolved";
+  if (raw === "open" || raw === "pending") return "open";
+  return raw || "open";
+}
+
+function patchComplaintInCache(old: any, complaintId: string, nextFields: { status?: string; remarks?: string }) {
+  const apply = (list: any[]) =>
+    list.map((c: any) =>
+      c && String(c.id) === String(complaintId)
+        ? {
+            ...c,
+            ...(nextFields.status !== undefined ? { status: normalizeComplaintStatus(nextFields.status) } : {}),
+            ...(nextFields.remarks !== undefined ? { remarks: nextFields.remarks } : {}),
+          }
+        : c,
+    );
+  if (Array.isArray(old)) return apply(old);
+  if (old && Array.isArray(old.data)) return { ...old, data: apply(old.data) };
+  if (old && Array.isArray(old.complaints)) return { ...old, complaints: apply(old.complaints) };
+  return old;
+}
+
+export function useUpdateComplaintStatus(propertyId?: string | null, _priority?: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ complaintId, payload }: { complaintId: string; payload: UpdateComplaintStatusPayload }) =>
-      updateComplaintStatus(complaintId, payload),
+      updateComplaintStatus(complaintId, {
+        ...payload,
+        ...(payload.status ? { status: normalizeComplaintStatus(payload.status) } : {}),
+      }),
     onMutate: async ({ complaintId, payload }) => {
       await qc.cancelQueries({ queryKey: ["property", propertyId, "complaints"] });
       const prev = qc.getQueriesData<any>({ queryKey: ["property", propertyId, "complaints"] });
-      qc.setQueriesData<any>({ queryKey: ["property", propertyId, "complaints"] }, (old: any) => {
-        if (!Array.isArray(old)) return old;
-        return old.map((c: any) =>
-          c.id === complaintId
-            ? { ...c, status: payload.status ?? c.status, remarks: payload.remarks ?? c.remarks }
-            : c,
-        );
-      });
+      qc.setQueriesData<any>({ queryKey: ["property", propertyId, "complaints"] }, (old: any) =>
+        patchComplaintInCache(old, complaintId, {
+          status: payload.status,
+          remarks: payload.remarks,
+        }),
+      );
       return { prev };
+    },
+    onSuccess: (serverComplaint, { complaintId, payload }) => {
+      const resolvedStatus = normalizeComplaintStatus((serverComplaint as any)?.status ?? payload.status);
+      qc.setQueriesData<any>({ queryKey: ["property", propertyId, "complaints"] }, (old: any) =>
+        patchComplaintInCache(old, complaintId, {
+          status: resolvedStatus,
+          remarks: (serverComplaint as any)?.remarks ?? payload.remarks,
+        }),
+      );
+      qc.invalidateQueries({ queryKey: ["property", propertyId, "summary"] });
     },
     onError: (_err, _vars, ctx: any) => {
       if (ctx?.prev) {
@@ -538,10 +577,6 @@ export function useUpdateComplaintStatus(propertyId?: string | null, priority?: 
           qc.setQueryData(key, data);
         }
       }
-    },
-    onSettled: () => {
-      qc.invalidateQueries({ queryKey: ["property", propertyId, "complaints"] });
-      qc.invalidateQueries({ queryKey: ["property", propertyId, "summary"] });
     },
   });
 }

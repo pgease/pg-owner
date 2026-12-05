@@ -91,18 +91,28 @@ export default function MobileMenuV2() {
     return p != null && Number(p) > 0 ? Number(p) : null;
   })();
 
-  const planTitle = entitlements.isExpired
+  const bedLimit = Number(entitlements.maxBeds || entitlements.bedsUsage?.max || 0);
+  const pgBeds = Number(entitlements.totalBedsCreated || summary.totalBeds || 0);
+  const isOverBedLimit = bedLimit > 0 && pgBeds > bedLimit;
+  const expiryStr = entitlements.trialExpiresAtDate
+    ? entitlements.trialExpiresAtDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
+    : null;
+  const daysLeft = Math.max(0, Number(entitlements.daysRemaining ?? 0));
+
+  const planTitle = entitlements.isExpired || entitlements.planRequired
     ? "Plan Required"
-    : entitlements.isPro
-      ? "PG Ease Plan"
-      : "Active Plan";
-  const planSub = entitlements.isPro
+    : `Already on ${entitlements.planDisplayName || "Pro Plan"}`;
+  const planSub = entitlements.isExpired || entitlements.planRequired
     ? dynamicBedPrice
-      ? `₹${dynamicBedPrice}/bed/month · Active subscription`
-      : "Active subscription"
-    : dynamicBedPrice
       ? `₹${dynamicBedPrice}/bed/month · Subscribe to unlock all features`
-      : "Subscribe to unlock all features";
+      : "Subscribe to unlock all features"
+    : [
+        bedLimit > 0 ? `Plan covers ${bedLimit} beds · This PG has ${pgBeds} beds` : `This PG has ${pgBeds} beds`,
+        expiryStr ? `Expires on ${expiryStr} · ${daysLeft} days left` : null,
+        isOverBedLimit ? `Upgrade needed (+${pgBeds - bedLimit} beds)` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
 
   const manageRows: Array<{ title: string; sub: string; tone: IconTone; icon: React.ReactNode; to: string; dangerIcon?: boolean }> = [
     { title: "Staff Management", sub: "Manage your team & roles", tone: "blue", icon: <UserCog className="h-5 w-5" />, to: "/team" },

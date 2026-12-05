@@ -21,6 +21,21 @@ import { StatusBadge } from "@/components/common/StatusBadge";
 import { EmptyState } from "@/components/common/EmptyState";
 import { formatDate } from "@/lib/formatters";
 import { FilterChips, StatusChip } from "@/mobile/components/ui/Primitives";
+import { SegmentedChips } from "@/components/shared/UiKit";
+
+function capitalizeLabel(value?: string | null, fallback = "General") {
+  const s = String(value ?? "").trim();
+  if (!s) return fallback;
+  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+}
+
+function getExpiryToneClass(expiresAt?: string | null) {
+  if (!expiresAt) return "text-[var(--gray-500)]";
+  const diffDays = Math.ceil((new Date(expiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  if (diffDays <= 0) return "text-[#B42318] font-medium";
+  if (diffDays <= 3) return "text-[#B54708] font-medium";
+  return "text-[var(--gray-500)]";
+}
 
 export default function PropertyNoticesPage() {
   const { selectedPgId, properties } = useApp();
@@ -162,30 +177,34 @@ export default function PropertyNoticesPage() {
                   Notices currently visible on the tenant mobile app ({filteredNotices.length})
                 </p>
               </div>
-              <FilterChips
-                items={[
-                  { id: "all", label: "All Categories" },
-                  { id: "general", label: "General" },
-                  { id: "maintenance", label: "Maintenance" },
-                  { id: "complaint", label: "Complaint" },
-                  { id: "food", label: "Food" },
-                  { id: "rules", label: "Rules" },
-                  { id: "event", label: "Event" },
-                ]}
-                value={categoryFilter}
-                onChange={setCategoryFilter}
-              />
-              <FilterChips
-                items={[
-                  { id: "all", label: "All Priorities" },
-                  { id: "urgent", label: "Urgent" },
-                  { id: "high", label: "High" },
-                  { id: "normal", label: "Normal" },
-                  { id: "low", label: "Low" },
-                ]}
-                value={priorityFilter}
-                onChange={setPriorityFilter}
-              />
+              <div className="overflow-x-auto pb-1">
+                <SegmentedChips
+                  options={[
+                    { id: "all", label: "All Categories" },
+                    { id: "general", label: "General" },
+                    { id: "maintenance", label: "Maintenance" },
+                    { id: "complaint", label: "Complaint" },
+                    { id: "food", label: "Food" },
+                    { id: "rules", label: "Rules" },
+                    { id: "event", label: "Event" },
+                  ]}
+                  value={categoryFilter}
+                  onChange={setCategoryFilter}
+                />
+              </div>
+              <div className="overflow-x-auto pb-1">
+                <SegmentedChips
+                  options={[
+                    { id: "all", label: "All Priorities" },
+                    { id: "urgent", label: "Urgent" },
+                    { id: "high", label: "High" },
+                    { id: "normal", label: "Normal" },
+                    { id: "low", label: "Low" },
+                  ]}
+                  value={priorityFilter}
+                  onChange={setPriorityFilter}
+                />
+              </div>
             </div>
 
             {whatsAppError && (
@@ -236,7 +255,7 @@ export default function PropertyNoticesPage() {
                             </h3>
                             <StatusChip
                               tone="teal"
-                              label={notice.category || "General"}
+                              label={capitalizeLabel(notice.category, "General")}
                             />
                             {isUrgent ? (
                               <StatusBadge label="Urgent" tone="error" size="sm" />
@@ -263,7 +282,7 @@ export default function PropertyNoticesPage() {
                               </span>
                             )}
                             {notice.expiresAt && (
-                              <span className="flex items-center gap-1.5 text-[var(--warning)] tabular-nums">
+                              <span className={`flex items-center gap-1.5 tabular-nums ${getExpiryToneClass(notice.expiresAt)}`}>
                                 <Calendar className="h-3.5 w-3.5" />
                                 Expires {formatDate(notice.expiresAt)}
                               </span>

@@ -233,13 +233,49 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
                       </div>
                       {!compact && (
                         <div className="flex flex-wrap gap-1.5 mt-2">
-                          <StatusChip label="Occupied" tone="success" />
-                          <StatusChip
-                            label={verified ? "KYC Verified" : "KYC Pending"}
-                            tone={verified ? "success" : "pending"}
-                            icon={verified ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
-                          />
-                          {onNotice && <StatusChip label="On Notice" tone="pending" />}
+                          {(() => {
+                            const rentStatus = String(t.rentStatus || "pending").toLowerCase();
+                            const dueAmt = Number(t.dueAmount || 0);
+                            const rentLabel =
+                              rentStatus === "paid"
+                                ? "Rent paid"
+                                : rentStatus === "partial"
+                                  ? `Partial${dueAmt > 0 ? ` · ${formatINR(dueAmt)}` : ""}`
+                                  : rentStatus === "overdue"
+                                    ? `Overdue${dueAmt > 0 ? ` · ${formatINR(dueAmt)}` : ""}`
+                                    : `Rent pending${dueAmt > 0 ? ` · ${formatINR(dueAmt)}` : ""}`;
+                            const rentTone =
+                              rentStatus === "paid"
+                                ? "success"
+                                : rentStatus === "overdue"
+                                  ? "error"
+                                  : "pending";
+                            const agrStatus = String(t.agreementStatus || "none").toLowerCase();
+                            const agrLabel =
+                              agrStatus === "signed"
+                                ? "Agreement signed"
+                                : agrStatus === "pending"
+                                  ? "Agreement pending"
+                                  : "No agreement";
+                            const agrTone =
+                              agrStatus === "signed"
+                                ? "success"
+                                : agrStatus === "pending"
+                                  ? "pending"
+                                  : "neutral";
+                            return (
+                              <>
+                                <StatusChip label={rentLabel} tone={rentTone} />
+                                <StatusChip
+                                  label={verified ? "KYC Verified" : "KYC Pending"}
+                                  tone={verified ? "success" : "pending"}
+                                  icon={verified ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
+                                />
+                                <StatusChip label={agrLabel} tone={agrTone} />
+                                {onNotice && <StatusChip label="On Notice" tone="pending" />}
+                              </>
+                            );
+                          })()}
                         </div>
                       )}
                     </div>

@@ -17,7 +17,8 @@ import {
   Eye,
   Info,
 } from "lucide-react";
-import { Chip } from "@/components/shared/UiKit";
+import { Chip, StatTile, StatTileGrid, SegmentedChips, SoftBlock } from "@/components/shared/UiKit";
+import { ChevronRight } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -357,7 +358,7 @@ export default function GuestRequestsPage() {
     <CanAccessPage permission="guest_log">
       <div className="w-full max-w-6xl mx-auto space-y-6 animate-fade-in pb-24">
         {/* TOP HEADER */}
-        <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="space-y-3">
           <div>
             <h1 className="text-page-title flex items-center gap-2">
               <UserCheck className="h-6 w-6 text-teal-600" /> Visitor Movement Register
@@ -367,61 +368,57 @@ export default function GuestRequestsPage() {
             </p>
           </div>
 
-          <Button
-            className="bg-teal-600 hover:bg-teal-700 text-white font-bold gap-1.5 shadow-sm"
+          <SoftBlock
+            icon={<Plus className="h-5 w-5" />}
+            tone="teal"
+            title="Add guest log on behalf of tenant"
+            subtitle="Record visitor arrival, headcount, and expected departure"
+            right={<ChevronRight className="h-4 w-4 text-slate-400" />}
             onClick={() => setAddGuestModalOpen(true)}
-          >
-            <Plus className="h-4 w-4" /> Add Guest Log (On Behalf of Tenant)
-          </Button>
+          />
         </div>
 
         {/* METRICS SUMMARY CARDS */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <Card className="p-3.5 border-border shadow-xs">
-            <div className="text-xs text-muted-foreground font-medium">Total Entries</div>
-            <div className="text-2xl font-black text-slate-800 mt-1">{metrics.total}</div>
-          </Card>
-          <Card className="p-3.5 border-border shadow-xs">
-            <div className="text-xs text-indigo-700 font-medium flex items-center gap-1">
-              <Users className="h-3.5 w-3.5" /> Total Headcount
-            </div>
-            <div className="text-2xl font-black text-indigo-600 mt-1">{metrics.totalHeadcount}</div>
-          </Card>
-          <Card className="p-3.5 border-border shadow-xs">
-            <div className="text-xs text-emerald-700 font-medium flex items-center gap-1">
-              <CheckCircle2 className="h-3.5 w-3.5" /> Visiting Today
-            </div>
-            <div className="text-2xl font-black text-emerald-600 mt-1">{metrics.visitingToday}</div>
-          </Card>
-          <Card className="p-3.5 border-border shadow-xs">
-            <div className="text-xs text-blue-700 font-medium flex items-center gap-1">
-              <Calendar className="h-3.5 w-3.5" /> Upcoming Visits
-            </div>
-            <div className="text-2xl font-black text-blue-600 mt-1">{metrics.upcoming}</div>
-          </Card>
-        </div>
+        <StatTileGrid cols={2} className="md:grid-cols-4">
+          <StatTile
+            tone="teal"
+            icon={<Calendar className="h-5 w-5" />}
+            value={metrics.total}
+            label="Total Entries"
+          />
+          <StatTile
+            tone="indigo"
+            icon={<Users className="h-5 w-5" />}
+            value={metrics.totalHeadcount}
+            label="Total Headcount"
+          />
+          <StatTile
+            tone="green"
+            icon={<CheckCircle2 className="h-5 w-5" />}
+            value={metrics.visitingToday}
+            label="Visiting Today"
+          />
+          <StatTile
+            tone="blue"
+            icon={<Clock className="h-5 w-5" />}
+            value={metrics.upcoming}
+            label="Upcoming Visits"
+          />
+        </StatTileGrid>
 
         {/* CONTROLS: TIMELINE FILTER & SEARCH */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-          <div className="flex flex-wrap gap-2">
-            {[
-              { key: "all", label: `All Entries (${metrics.total})` },
-              { key: "today", label: `Visiting Today (${metrics.visitingToday})` },
-              { key: "upcoming", label: `Upcoming (${metrics.upcoming})` },
-              { key: "past", label: `Past Visits (${metrics.past})` },
-            ].map(({ key, label }) => (
-              <Button
-                key={key}
-                variant={timelineFilter === key ? "default" : "outline"}
-                size="sm"
-                onClick={() => setTimelineFilter(key as VisitorTimelineFilter)}
-                className={`font-bold text-xs ${
-                  timelineFilter === key ? "bg-teal-600 text-white hover:bg-teal-700" : ""
-                }`}
-              >
-                {label}
-              </Button>
-            ))}
+          <div className="overflow-x-auto pb-1">
+            <SegmentedChips
+              value={timelineFilter}
+              onChange={(key) => setTimelineFilter(key as VisitorTimelineFilter)}
+              options={[
+                { id: "all", label: "All Entries", count: metrics.total },
+                { id: "today", label: "Visiting Today", count: metrics.visitingToday },
+                { id: "upcoming", label: "Upcoming", count: metrics.upcoming },
+                { id: "past", label: "Past Visits", count: metrics.past },
+              ]}
+            />
           </div>
 
           <div className="relative w-full max-w-xs">

@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Plus, Trash2, AlertTriangle, Building2 } from "lucide-react";
+import { Plus, Trash2, AlertTriangle, Building2, IndianRupee, Users, Zap, Wrench } from "lucide-react";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/common/PageHeader";
-import { MetricDisplay } from "@/components/common/MetricDisplay";
+import { StatTile, StatTileGrid } from "@/components/shared/UiKit";
 import { SearchInput } from "@/components/common/SearchInput";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import {
@@ -76,6 +76,7 @@ const Expenses = () => {
   const { selectedPgId } = useApp();
   const [allExpenses, setAllExpenses] = useState<ExpenseItem[]>(loadExpenses);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [serverSyncError, setServerSyncError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!selectedPgId) return;
@@ -83,12 +84,21 @@ const Expenses = () => {
     (async () => {
       try {
         let remote = await listOps(selectedPgId, "expense");
-        const local = loadExpenses().filter((item) => item.propertyId === selectedPgId);
+        const localAll = loadExpenses();
+        const local = localAll.filter((item) => item.propertyId === selectedPgId);
         if (remote.length === 0 && local.length > 0) {
           await importOps(selectedPgId, "expense", local as any);
           remote = await listOps(selectedPgId, "expense");
         }
+        if (local.length > 0) {
+          const remaining = localAll.filter((item) => item.propertyId !== selectedPgId);
+          try {
+            if (remaining.length === 0) localStorage.removeItem(STORAGE_KEY);
+            else localStorage.setItem(STORAGE_KEY, JSON.stringify(remaining));
+          } catch {}
+        }
         if (!cancelled) {
+          setServerSyncError(null);
           setAllExpenses(remote.map((item) => ({
             id: item.id,
             propertyId: selectedPgId,
@@ -101,8 +111,10 @@ const Expenses = () => {
             paymentMode: item.paymentMode ? String(item.paymentMode) : undefined,
           })));
         }
-      } catch {
-        /* keep the browser copy */
+      } catch (err) {
+        if (!cancelled) {
+          setServerSyncError(err instanceof Error ? err.message : "Could not reach server");
+        }
       }
     })();
     return () => {
@@ -173,8 +185,12 @@ const Expenses = () => {
       try {
         const saved = await createOps(selectedPgId, "expense", newItem as any);
         newItem.id = saved.id;
+        setServerSyncError(null);
       } catch (error) {
-        toast({ title: error instanceof Error ? error.message : "Saved on this device only", variant: "destructive" });
+        const msg = error instanceof Error ? error.message : "Could not save expense on server";
+        setServerSyncError(msg);
+        toast({ title: "Failed to save on server", description: msg, variant: "destructive" });
+        return;
       }
     }
     setAllExpenses((prev) => [newItem, ...prev]);
@@ -213,18 +229,19 @@ const Expenses = () => {
           }
         />
 
-        {/* P0 Bug 9: Prominent Device-only Storage Warning */}
-        <div className="flex items-start gap-3 rounded-md border border-[var(--warning)] bg-[#FFF7E6] p-3 text-xs text-[var(--gray-800)]">
-          <AlertTriangle className="h-4 w-4 text-[var(--warning)] shrink-0 mt-0.5" />
-          <div className="space-y-0.5">
-            <span className="font-semibold text-[#A15C07]">
-              Saved on this device only
-            </span>
-            <p className="text-[var(--gray-700)] leading-relaxed">
-              Expenses are saved for this PG. Reports can include them after the server update is deployed.
-            </p>
+        {serverSyncError && (
+          <div className="flex items-start gap-3 rounded-xl border border-[var(--warning)] bg-[#FFF7E6] p-3 text-xs text-[var(--gray-800)]">
+            <AlertTriangle className="h-4 w-4 text-[var(--warning)] shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <span className="font-semibold text-[#A15C07]">
+                Not synced with server
+              </span>
+              <p className="text-[var(--gray-700)] leading-relaxed">
+                {serverSyncError}. Expenses shown here may be cached locally until connection is restored.
+              </p>
+            </div>
           </div>
-        </div>
+        )}
 
         {!selectedPgId ? (
           <div className="bg-white rounded-md border border-[var(--gray-200)] p-8">
@@ -237,32 +254,32 @@ const Expenses = () => {
         ) : (
           <>
             {/* Outflow Metrics */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <MetricDisplay
-                label="Total Outflow"
+            <StatTileGrid cols={2} className="lg:grid-cols-4">
+              <StatTile
+                tone="red"
+                icon={<IndianRupee className="h-5 w-5" />}
                 value={formatINR(stats.total)}
-                hint={`${filteredExpenses.length} expense ${filteredExpenses.length === 1 ? "entry" : "entries"} recorded`}
-                tone={stats.total > 0 ? "error" : "neutral"}
+                label="Total Outflow"
               />
-              <MetricDisplay
-                label="Salaries"
+              <StatTile
+                tone="blue"
+                icon={<Users className="h-5 w-5" />}
                 value={formatINR(stats.categoryTotals.SALARY || 0)}
-                hint="Warden & staff compensation"
-                tone="neutral"
+                label="Salaries"
               />
-              <MetricDisplay
-                label="Utilities"
+              <StatTile
+                tone="amber"
+                icon={<Zap className="h-5 w-5" />}
                 value={formatINR(stats.categoryTotals.ELECTRICITY || 0)}
-                hint="Electricity, water & gas bills"
-                tone="neutral"
+                label="Utilities"
               />
-              <MetricDisplay
-                label="Food & Maintenance"
+              <StatTile
+                tone="teal"
+                icon={<Wrench className="h-5 w-5" />}
                 value={formatINR((stats.categoryTotals.FOOD || 0) + (stats.categoryTotals.MAINTENANCE || 0))}
-                hint="Mess supplies & repair costs"
-                tone="neutral"
+                label="Food & Maintenance"
               />
-            </div>
+            </StatTileGrid>
 
             {/* Expenses Register Table */}
             <div className="bg-white rounded-md border border-[var(--gray-200)] p-4 space-y-4">

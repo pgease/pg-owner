@@ -59,6 +59,10 @@ import { useApp } from "@/context/AppContext";
 import { getActivityLogs, type ActivityLogItem } from "@/api/propertyOwner";
 import { FeatureGuard } from "@/components/common/FeatureGuard";
 import { cn } from "@/lib/utils";
+import { SegmentedChips } from "@/components/shared/UiKit";
+import { BottomSheet, ListRow } from "@/mobile/components/ui/Primitives";
+import { toast } from "@/components/ui/use-toast";
+import { Copy, Info } from "lucide-react";
 
 // Translate technical routes or endpoints into natural, friendly language
 function getFriendlyActionDescription(log: ActivityLogItem): {
@@ -339,6 +343,25 @@ const getActorDisplay = (type: string, snapshot: any) => {
             </div>
           </div>
 
+          <div className="overflow-x-auto pb-1">
+            <SegmentedChips
+              value={category}
+              onChange={(val) => {
+                setCategory(val);
+                setPage(1);
+              }}
+              options={[
+                { id: "all", label: "All" },
+                { id: "payment", label: "Rent & Payments" },
+                { id: "tenant_management", label: "Tenants" },
+                { id: "kyc", label: "KYC" },
+                { id: "support", label: "Complaints" },
+                { id: "property_settings", label: "Property" },
+                { id: "staff_management", label: "Staff" },
+              ]}
+            />
+          </div>
+
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t">
             <div className="relative w-full sm:w-80">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -385,8 +408,39 @@ const getActorDisplay = (type: string, snapshot: any) => {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <>
+              <div className="md:hidden divide-y divide-border/60">
+                {filteredLogs.map((item) => {
+                  const parsedAction = getFriendlyActionDescription(item);
+                  const ActionIcon = parsedAction.icon;
+                  return (
+                    <ListRow
+                      key={item.id}
+                      tone="teal"
+                      icon={<ActionIcon className="h-4 w-4" />}
+                      title={parsedAction.title}
+                      subtitle={`${formatRelativeTime(item.createdAt)} · ${parsedAction.categoryLabel}`}
+                      onClick={() => setSelectedLog(item)}
+                      right={
+                        <button
+                          type="button"
+                          aria-label="Log details"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedLog(item);
+                          }}
+                          className="h-8 w-8 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted cursor-pointer"
+                        >
+                          <Info className="h-4 w-4" />
+                        </button>
+                      }
+                    />
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-xs">
                 <thead className="bg-muted/40 border-b text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                   <tr>
                     <th className="py-3.5 px-4">When</th>
@@ -454,7 +508,8 @@ const getActorDisplay = (type: string, snapshot: any) => {
                   })}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
 
           {/* PAGINATION BAR */}

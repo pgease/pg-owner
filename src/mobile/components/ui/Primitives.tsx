@@ -79,52 +79,6 @@ export function MobileCard({
   );
 }
 
-export function StatTile({
-  icon,
-  value,
-  label,
-  onClick,
-  tone = "teal",
-  iconBgClass,
-  className,
-}: {
-  icon: React.ReactNode;
-  value: React.ReactNode;
-  label: string;
-  onClick?: () => void;
-  tone?: IconTone;
-  iconBgClass?: string;
-  className?: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "ms-tile w-full p-3.5 text-left flex flex-col justify-between gap-2.5 min-h-[104px] transition-transform active:scale-[0.98] cursor-pointer",
-        className,
-      )}
-    >
-      <div className="flex items-center justify-between w-full">
-        {iconBgClass ? (
-          <span className={cn("h-9 w-9 rounded-xl flex items-center justify-center shrink-0", iconBgClass)}>
-            {icon}
-          </span>
-        ) : (
-          <IconTile icon={icon} tone={tone} size="md" className="h-9 w-9" />
-        )}
-        {onClick && <ChevronRight className="h-4 w-4 text-[var(--ms-ink-3)] shrink-0" />}
-      </div>
-      <div>
-        <div className="text-[22px] leading-tight font-semibold tracking-tight text-[var(--ms-ink)] tabular-nums truncate">
-          {value}
-        </div>
-        <div className="text-[12px] leading-4 text-[var(--ms-ink-3)] mt-0.5 truncate">{label}</div>
-      </div>
-    </button>
-  );
-}
-
 export function SectionHeader({
   title,
   actionLabel,
@@ -867,4 +821,229 @@ export function MoneyText({
   className?: string;
 }) {
   return <span className={cn("tabular-nums", className)}>{formatINR(amount, { compact })}</span>;
+}
+
+export type StatTileTone = "teal" | "success" | "warning" | "danger" | "neutral" | "info" | IconTone;
+
+const STAT_TONE_MAP: Record<string, IconTone> = {
+  teal: "teal",
+  success: "emerald",
+  warning: "amber",
+  danger: "rose",
+  neutral: "indigo",
+  info: "blue",
+};
+
+/**
+ * Shared soft capsule stat tile matching the Rent & Payments Operational Metrics cards.
+ */
+export function StatTile({
+  icon,
+  tone = "teal",
+  value,
+  label,
+  sub,
+  active,
+  onClick,
+  compact,
+  className,
+}: {
+  icon: React.ReactNode;
+  tone?: StatTileTone;
+  value: React.ReactNode;
+  label: string;
+  sub?: React.ReactNode;
+  active?: boolean;
+  onClick?: () => void;
+  compact?: boolean;
+  className?: string;
+}) {
+  const Tag = onClick ? "button" : "div";
+  return (
+    <Tag
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
+      className={cn(
+        "ms-tile flex flex-col items-start text-left transition-all",
+        compact ? "gap-1.5 p-2.5" : "gap-2 p-3.5",
+        onClick && "cursor-pointer active:scale-[0.98]",
+        active && "ring-2 ring-[#008080] border-[#008080]",
+        className,
+      )}
+    >
+      <IconTile tone={(STAT_TONE_MAP[tone] ?? tone) as IconTone} icon={icon} size={compact ? "sm" : "md"} />
+      <div className="min-w-0 w-full">
+        <div
+          className={cn(
+            "font-semibold text-[var(--ms-ink)] tabular-nums leading-tight",
+            compact ? "text-[18px]" : "text-[22px]",
+          )}
+        >
+          {value}
+        </div>
+        <div
+          className={cn(
+            "font-medium text-[var(--ms-ink-3)] whitespace-normal leading-snug mt-0.5",
+            compact ? "text-[11px]" : "text-[12px]",
+          )}
+        >
+          {label}
+        </div>
+        {sub !== undefined && sub !== null && (
+          <div className="text-[11px] text-[var(--ms-ink-3)] whitespace-normal leading-snug mt-0.5">
+            {sub}
+          </div>
+        )}
+      </div>
+    </Tag>
+  );
+}
+
+/**
+ * Responsive grid for StatTile items (2x2 on phones, 4-col on wide; or 3-col single row when cols=3).
+ */
+export function StatTileGrid({
+  children,
+  cols,
+  className,
+}: {
+  children: React.ReactNode;
+  cols?: 2 | 3 | 4;
+  className?: string;
+}) {
+  const gridCls =
+    cols === 3
+      ? "grid-cols-3 gap-2"
+      : cols === 2
+        ? "grid-cols-2 gap-3"
+        : "grid-cols-2 gap-3 lg:grid-cols-4";
+  return <div className={cn("grid", gridCls, className)}>{children}</div>;
+}
+
+/**
+ * Soft capsule action block matching Rent page "Send Reminders" / "Payment History".
+ */
+export function SoftBlock({
+  icon,
+  tone = "teal",
+  title,
+  subtitle,
+  right,
+  onClick,
+  className,
+}: {
+  icon: React.ReactNode;
+  tone?: IconTone;
+  title: string;
+  subtitle?: string;
+  right?: React.ReactNode;
+  onClick?: () => void;
+  className?: string;
+}) {
+  const Tag = onClick ? "button" : "div";
+  return (
+    <Tag
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
+      className={cn(
+        "ms-tile p-4 text-left flex flex-col gap-3 w-full transition-transform",
+        onClick && "cursor-pointer active:scale-[0.98]",
+        className,
+      )}
+    >
+      <div className="flex items-center justify-between w-full gap-2">
+        <IconTile icon={icon} tone={tone} size="md" />
+        {right}
+      </div>
+      <div className="min-w-0 w-full">
+        <div className="text-[14px] font-semibold text-[var(--ms-ink)] whitespace-normal leading-snug">
+          {title}
+        </div>
+        {subtitle && (
+          <div className="text-[12px] text-[var(--ms-ink-3)] whitespace-normal leading-snug mt-0.5">
+            {subtitle}
+          </div>
+        )}
+      </div>
+    </Tag>
+  );
+}
+
+/**
+ * Single soft capsule filter chip (rounded-full, 36px high, 14px horizontal padding).
+ */
+export function FilterChip({
+  label,
+  active,
+  badge,
+  icon,
+  onClick,
+  className,
+}: {
+  label: string;
+  active?: boolean;
+  badge?: number;
+  icon?: React.ReactNode;
+  onClick?: () => void;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "inline-flex items-center justify-center gap-1.5 rounded-full h-9 px-3.5 text-[12px] font-semibold border whitespace-nowrap shrink-0 transition-all cursor-pointer active:scale-95",
+        active
+          ? "bg-[#008080] text-white border-[#008080] shadow-xs"
+          : "bg-[var(--ms-card)] text-[var(--ms-ink-2)] border-[var(--ms-border)] hover:border-[#008080]/40",
+        className,
+      )}
+    >
+      {icon}
+      <span>{label}</span>
+      {badge !== undefined && (
+        <span
+          className={cn(
+            "rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums",
+            active ? "bg-white/20 text-white" : "bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)]",
+          )}
+        >
+          {badge}
+        </span>
+      )}
+    </button>
+  );
+}
+
+/**
+ * Horizontally scrollable capsule chip bar with edge padding so chips never clip.
+ */
+export function SegmentedChips<T extends string = string>({
+  items,
+  options,
+  value,
+  onChange,
+  className,
+}: {
+  items?: Array<{ id: string; label: string; badge?: number; count?: number; icon?: React.ReactNode }>;
+  options?: Array<{ id: string; label: string; badge?: number; count?: number; icon?: React.ReactNode }>;
+  value: T;
+  onChange: (id: T) => void;
+  className?: string;
+}) {
+  const list = items || options || [];
+  return (
+    <div className={cn("flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 -mx-3 px-3 pr-5", className)}>
+      {list.map((item) => (
+        <FilterChip
+          key={item.id}
+          label={item.label}
+          badge={item.badge ?? item.count}
+          icon={item.icon}
+          active={item.id === value}
+          onClick={() => onChange(item.id as T)}
+        />
+      ))}
+    </div>
+  );
 }

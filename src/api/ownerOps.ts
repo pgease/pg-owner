@@ -48,3 +48,28 @@ export async function importOps(propertyId: string, kind: string, items: Record<
     body: { items },
   });
 }
+
+export interface PropertyFinanceSummary {
+  propertyId: string;
+  month: number;
+  year: number;
+  periodType: "monthly" | "yearly";
+  collected: number;
+  pending: number;
+  pendingAmount: number;
+  securityDepositHeld: number;
+  expenseTotal: number;
+  net: number;
+}
+
+export async function getPropertyFinanceSummary(
+  propertyId: string,
+  month: number,
+  year: number,
+  periodType: "monthly" | "yearly" = "monthly",
+) {
+  return httpRequest<PropertyFinanceSummary>(
+    `${BASE}/properties/${propertyId}/finance-summary?month=${month}&year=${year}&periodType=${periodType}`,
+    { auth: true },
+  );
+}

@@ -68,6 +68,8 @@ import { SearchInput } from "@/components/common/SearchInput";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { ActionMenu } from "@/components/common/ActionMenu";
 import { EmptyState } from "@/components/common/EmptyState";
+import { StatTile, StatTileGrid, SegmentedChips } from "@/components/shared/UiKit";
+import { Users, Home } from "lucide-react";
 import { formatINR, formatDate, formatIST } from "@/lib/formatters";
 
 export default function NoticePeriodPage() {
@@ -422,72 +424,49 @@ export default function NoticePeriodPage() {
         ) : (
           <>
             {/* KPI Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <MetricDisplay
-                label="Active Notices"
+            <StatTileGrid cols={2} className="lg:grid-cols-4">
+              <StatTile
+                tone={activeNoticeCount > 0 ? "amber" : "teal"}
+                icon={<Clock className="h-5 w-5" />}
                 value={activeNoticeCount}
-                hint="Tenants serving checkout notice"
-                tone={activeNoticeCount > 0 ? "warning" : "neutral"}
+                label="Active Notices"
+                onClick={() => setActiveTab("active")}
               />
-              <MetricDisplay
-                label="Leaving Soon"
+              <StatTile
+                tone={urgentCount > 0 ? "red" : "amber"}
+                icon={<AlertCircle className="h-5 w-5" />}
                 value={urgentCount}
-                hint="Vacating within 7 days"
-                tone={urgentCount > 0 ? "error" : "neutral"}
+                label="Leaving Soon (≤7d)"
+                onClick={() => setActiveTab("urgent")}
               />
-              <MetricDisplay
-                label="Vacating This Month"
+              <StatTile
+                tone="blue"
+                icon={<Calendar className="h-5 w-5" />}
                 value={leavingThisMonthCount}
-                hint="Beds freeing within 30 days"
-                tone="neutral"
+                label="Vacating This Month"
               />
-              <MetricDisplay
-                label="Total Residents"
+              <StatTile
+                tone="indigo"
+                icon={<Users className="h-5 w-5" />}
                 value={tenants.length}
-                hint="Active occupants in PG"
-                tone="neutral"
+                label="Total Residents"
+                onClick={() => setActiveTab("all")}
               />
-            </div>
+            </StatTileGrid>
 
             {/* Main Notice List Card */}
-            <div className="bg-white rounded-md border border-[var(--gray-200)] space-y-4 p-4 sm:p-5">
+            <div className="bg-white rounded-[16px] md:rounded-md border border-[var(--gray-200)] space-y-4 p-4 sm:p-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--gray-200)] pb-3">
                 {/* Filter Tabs */}
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("active")}
-                    className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                      activeTab === "active"
-                        ? "bg-[var(--brand-50)] text-[var(--brand-700)] font-semibold"
-                        : "text-[var(--gray-600)] hover:text-[var(--gray-900)] hover:bg-[var(--gray-100)]"
-                    }`}
-                  >
-                    Active notices ({activeNoticeCount})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("urgent")}
-                    className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                      activeTab === "urgent"
-                        ? "bg-[#FEF1F0] text-[#B42318] font-semibold"
-                        : "text-[var(--gray-600)] hover:text-[var(--gray-900)] hover:bg-[var(--gray-100)]"
-                    }`}
-                  >
-                    Urgent ≤ 7 days ({urgentCount})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("all")}
-                    className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                      activeTab === "all"
-                        ? "bg-[var(--brand-50)] text-[var(--brand-700)] font-semibold"
-                        : "text-[var(--gray-600)] hover:text-[var(--gray-900)] hover:bg-[var(--gray-100)]"
-                    }`}
-                  >
-                    All residents ({tenants.length})
-                  </button>
-                </div>
+                <SegmentedChips
+                  value={activeTab}
+                  onChange={(id) => setActiveTab(id as "active" | "urgent" | "all")}
+                  options={[
+                    { id: "active", label: "Active notices", count: activeNoticeCount },
+                    { id: "urgent", label: "Urgent ≤ 7d", count: urgentCount },
+                    { id: "all", label: "All residents", count: tenants.length },
+                  ]}
+                />
 
                 {/* Search Box */}
                 <div className="w-full sm:w-72">

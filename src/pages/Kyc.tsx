@@ -54,6 +54,9 @@ import { MetricDisplay } from "@/components/common/MetricDisplay";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { ActionMenu } from "@/components/common/ActionMenu";
 import { EmptyState } from "@/components/common/EmptyState";
+import { StatTile, StatTileGrid, SegmentedChips } from "@/components/shared/UiKit";
+import { ListRow } from "@/mobile/components/ui/Primitives";
+import { MoreVertical } from "lucide-react";
 import {
   useApproveKycMutation,
   useKycApplications,
@@ -562,65 +565,44 @@ export default function Kyc() {
           }
         />
 
-            <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-[var(--gray-200)] bg-white md:grid-cols-4">
-              <div className="border-b border-r border-[var(--gray-200)] px-4 py-3 md:border-b-0">
-                <p className="text-xs text-[var(--gray-500)]">Credits left</p>
-                <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--gray-900)]">{isBalanceLoading ? "—" : totalCreditsAvailable}</p>
-              </div>
-              <div className="border-b border-[var(--gray-200)] px-4 py-3 md:border-b-0 md:border-r">
-                <p className="text-xs text-[var(--gray-500)]">Free quota left</p>
-                <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--gray-900)]">{freeCreditsRemaining}<span className="text-sm font-medium text-[var(--gray-500)]"> / {freeCreditsGiven}</span></p>
-              </div>
-              <div className="border-r border-[var(--gray-200)] px-4 py-3">
-                <p className="text-xs text-[var(--gray-500)]">Purchased</p>
-                <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--gray-900)]">{purchasedCredits}</p>
-              </div>
-              <div className="px-4 py-3">
-                <p className="text-xs text-[var(--gray-500)]">Verifications used</p>
-                <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--gray-900)]">{totalCreditsUsed}</p>
-              </div>
-            </div>
-
-
+            <StatTileGrid cols={2} className="md:grid-cols-4">
+              <StatTile
+                tone="teal"
+                icon={<CreditCard className="h-5 w-5" />}
+                value={isBalanceLoading ? "—" : totalCreditsAvailable}
+                label="Credits left"
+              />
+              <StatTile
+                tone="indigo"
+                icon={<Sparkles className="h-5 w-5" />}
+                value={`${freeCreditsRemaining} / ${freeCreditsGiven}`}
+                label="Free quota left"
+              />
+              <StatTile
+                tone="green"
+                icon={<ArrowUpRight className="h-5 w-5" />}
+                value={purchasedCredits}
+                label="Purchased"
+              />
+              <StatTile
+                tone="amber"
+                icon={<ShieldCheck className="h-5 w-5" />}
+                value={totalCreditsUsed}
+                label="Verifications used"
+              />
+            </StatTileGrid>
 
         {/* Tabs Bar */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-[var(--gray-200)] pb-2">
-          <button
-            type="button"
-            onClick={() => setActiveTab("kyc")}
-            className={`shrink-0 whitespace-nowrap min-h-10 px-3.5 py-1.5 text-sm font-medium rounded-lg transition-colors ${
-              activeTab === "kyc"
-                ? "bg-[var(--brand-50)] text-[var(--brand-700)] font-semibold border border-[var(--brand-200)]"
-                : "text-[var(--gray-600)] hover:text-[var(--gray-900)] hover:bg-[var(--gray-100)]"
-            }`}
-          >
-            Aadhaar KYC ({kycList.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("agreements")}
-            className={`shrink-0 whitespace-nowrap min-h-10 px-3.5 py-1.5 text-sm font-medium rounded-lg transition-colors ${
-              activeTab === "agreements"
-                ? "bg-[var(--brand-50)] text-[var(--brand-700)] font-semibold border border-[var(--brand-200)]"
-                : "text-[var(--gray-600)] hover:text-[var(--gray-900)] hover:bg-[var(--gray-100)]"
-            }`}
-          >
-            Rental Agreements ({agreementsList.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("credits")}
-            className={`shrink-0 whitespace-nowrap min-h-10 px-3.5 py-1.5 text-sm font-medium rounded-lg transition-colors flex items-center gap-1.5 ${
-              activeTab === "credits"
-                ? "bg-[var(--brand-50)] text-[var(--brand-700)] font-semibold border border-[var(--brand-200)]"
-                : "text-[var(--gray-600)] hover:text-[var(--gray-900)] hover:bg-[var(--gray-100)]"
-            }`}
-          >
-            <span>Credits & Passbook</span>
-            <span className="px-1.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums bg-white/80">
-              {totalCreditsAvailable}
-            </span>
-          </button>
+        <div className="overflow-x-auto pb-1">
+          <SegmentedChips
+            value={activeTab}
+            onChange={(val) => setActiveTab(val as any)}
+            options={[
+              { id: "kyc", label: "Aadhaar KYC", count: kycList.length },
+              { id: "agreements", label: "Rental Agreements", count: agreementsList.length },
+              { id: "credits", label: "Credits & Passbook", count: totalCreditsAvailable },
+            ]}
+          />
         </div>
 
         {/* TAB 1: KYC APPLICATIONS */}
@@ -647,7 +629,40 @@ export default function Kyc() {
                 }
               />
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-[var(--gray-200)]">
+              <>
+                <div className="md:hidden divide-y divide-[var(--gray-200)] rounded-xl border border-[var(--gray-200)] overflow-hidden">
+                  {kycList.map((row: any, i: number) => {
+                    const id = row.id || row.kycId;
+                    const status = (row.status || "pending").toLowerCase();
+                    const isVerified = status === "completed" || status === "approved" || row.processing_done;
+                    const tenantName = row.tenantName || row.name || row.tenant?.name || row.roomTenant?.tenant?.name || row.roomTenant?.name || "Tenant";
+                    const phone = row.mobileNumber || row.phone || row.tenant?.phone || row.roomTenant?.tenant?.phone || row.roomTenant?.phone || "—";
+                    return (
+                      <ListRow
+                        key={id || String(i)}
+                        tone={isVerified ? "green" : status === "rejected" ? "red" : "amber"}
+                        icon={isVerified ? <CheckCircle2 className="h-4 w-4" /> : <Clock className="h-4 w-4" />}
+                        title={tenantName}
+                        subtitle={`${phone} · ${isVerified ? "Verified" : status === "rejected" ? "Rejected" : "Pending OTP"}`}
+                        onClick={() => setDetailId(id)}
+                        right={
+                          <button
+                            type="button"
+                            aria-label="KYC details"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDetailId(id);
+                            }}
+                            className="h-8 w-8 rounded-full flex items-center justify-center text-[var(--gray-500)] cursor-pointer"
+                          >
+                            <MoreVertical className="h-4 w-4" />
+                          </button>
+                        }
+                      />
+                    );
+                  })}
+                </div>
+                <div className="hidden md:block overflow-x-auto rounded-lg border border-[var(--gray-200)]">
                 <Table className="min-w-[680px]">
                   <TableHeader className="bg-[var(--gray-100)] text-xs text-[var(--gray-600)]">
                     <TableRow className="hover:bg-transparent">
@@ -737,7 +752,8 @@ export default function Kyc() {
                     })}
                   </TableBody>
                 </Table>
-              </div>
+                </div>
+              </>
             )}
           </div>
         )}
@@ -784,7 +800,40 @@ export default function Kyc() {
                 }
               />
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-[var(--gray-200)]">
+              <>
+                <div className="md:hidden divide-y divide-[var(--gray-200)] rounded-xl border border-[var(--gray-200)] overflow-hidden">
+                  {kycList.map((row: any, i: number) => {
+                    const id = row.id || row.kycId;
+                    const status = (row.status || "pending").toLowerCase();
+                    const isVerified = status === "completed" || status === "approved" || row.processing_done;
+                    const tenantName = row.tenantName || row.name || row.tenant?.name || row.roomTenant?.tenant?.name || row.roomTenant?.name || "Tenant";
+                    const phone = row.mobileNumber || row.phone || row.tenant?.phone || row.roomTenant?.tenant?.phone || row.roomTenant?.phone || "—";
+                    return (
+                      <ListRow
+                        key={id || String(i)}
+                        tone={isVerified ? "green" : status === "rejected" ? "red" : "amber"}
+                        icon={isVerified ? <CheckCircle2 className="h-4 w-4" /> : <Clock className="h-4 w-4" />}
+                        title={tenantName}
+                        subtitle={`${phone} · ${isVerified ? "Verified" : status === "rejected" ? "Rejected" : "Pending OTP"}`}
+                        onClick={() => setDetailId(id)}
+                        right={
+                          <button
+                            type="button"
+                            aria-label="KYC details"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDetailId(id);
+                            }}
+                            className="h-8 w-8 rounded-full flex items-center justify-center text-[var(--gray-500)] cursor-pointer"
+                          >
+                            <MoreVertical className="h-4 w-4" />
+                          </button>
+                        }
+                      />
+                    );
+                  })}
+                </div>
+                <div className="hidden md:block overflow-x-auto rounded-lg border border-[var(--gray-200)]">
                 <Table className="min-w-[680px]">
                   <TableHeader className="bg-[var(--gray-100)] text-xs text-[var(--gray-600)]">
                     <TableRow className="hover:bg-transparent">
@@ -873,7 +922,8 @@ export default function Kyc() {
                     })}
                   </TableBody>
                 </Table>
-              </div>
+                </div>
+              </>
             )}
           </div>
           </FeatureGuard>

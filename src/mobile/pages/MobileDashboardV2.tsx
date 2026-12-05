@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { getPropertyInquiries, type PropertyInquiryItem } from "@/api/propertyOwner";
+import { getPropertyFinanceSummary } from "@/api/ownerOps";
 import {
   AlertCircle,
   BedDouble,
@@ -47,8 +49,10 @@ import {
   OutlineButton,
   PrimaryButton,
   SectionHeader,
+  SegmentedChips,
   SkeletonBlock,
   StatTile,
+  StatTileGrid,
   StatusChip,
 } from "@/mobile/components/ui/Primitives";
 import { MascotErrorState } from "@/mobile/components/ui/MascotStates";
@@ -69,7 +73,16 @@ export function MobileDashboardV2() {
   const now = new Date();
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
+  const [periodType, setPeriodType] = useState<"monthly" | "yearly">("monthly");
+  const [monthPickerOpen, setMonthPickerOpen] = useState(false);
+  const [pickerYear, setPickerYear] = useState(now.getFullYear());
   const kpis = useMonthlyOwnerKpis(selectedPgId, selectedMonth, selectedYear);
+  const financeQuery = useQuery({
+    queryKey: ["propertyFinanceSummary", selectedPgId, selectedMonth, selectedYear, periodType],
+    queryFn: () => getPropertyFinanceSummary(selectedPgId!, selectedMonth, selectedYear, periodType),
+    enabled: Boolean(selectedPgId),
+    staleTime: 30_000,
+  });
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -253,12 +266,14 @@ export function MobileDashboardV2() {
             icon={<Crown className="h-3 w-3" />}
             label={(() => {
               const limit = Number(entitlements.maxBeds || entitlements.bedsUsage?.max || 0);
-              const added = Number(entitlements.totalBedsCreated || summary.totalBeds || 0);
               if (entitlements.isTrial) {
                 const days = Number(entitlements.daysRemaining ?? 0);
                 return days > 0 ? `Pro Trial · ${days} days left` : `${planChipLabel}`;
               }
-              return limit > 0 ? `${planChipLabel} · ${limit} beds` : `${planChipLabel} · ${added} beds`;
+              if (limit === 0) {
+                return "Plan required";
+              }
+              return `${planChipLabel} · ${limit} beds`;
             })()}
             onClick={() => navigate("/plans")}
           />
@@ -348,11 +363,16 @@ export function MobileDashboardV2() {
                           </button>
                         )}
                       </div>
-                      <div className="text-[32px] font-semibold leading-tight text-[var(--ms-ink)] tabular-nums">
-                        {formatCount(summary.occupiedBeds)}
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-[32px] font-semibold leading-tight text-[var(--ms-ink)] tabular-nums">
+                          {formatCount(summary.occupiedBeds)}
+                        </span>
+                        <span className="text-[15px] font-medium text-[var(--ms-ink-3)] tabular-nums">
+                          / {formatCount(summary.totalBeds)} beds
+                        </span>
                       </div>
                       <div className="text-[12px] text-[var(--ms-ink-3)]">
-                        across {formatCount(summary.totalBeds)} total beds · {formatCount(summary.totalTenants)} residents
+                        Occupied {formatCount(summary.occupiedBeds)} · Vacant {formatCount(Math.max(0, summary.totalBeds - summary.occupiedBeds))} · {formatCount(summary.totalTenants)} residents
                       </div>
                     </div>
                     <OccupancyRing pct={summary.occupancyPct} />
@@ -414,89 +434,95 @@ export function MobileDashboardV2() {
             {/* Monthly Overview */}
             <section className="space-y-3">
               <SectionHeader
-                title={`Monthly Overview · ${MONTHS[selectedMonth - 1]} ${selectedYear}`}
+                title={
+                  periodType === "yearly"
+                    ? `Yearly Overview · ${selectedYear}`
+                    : `Monthly Overview · ${MONTHS[selectedMonth - 1].slice(0, 3)} ${selectedYear}`
+                }
                 actionLabel="View Reports"
                 onAction={() => navigate("/reports")}
               />
 
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex items-center gap-1.5 bg-[var(--ms-card)] border border-[var(--ms-border)] rounded-xl px-2.5 h-9">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPickerYear(selectedYear);
+                    setMonthPickerOpen(true);
+                  }}
+                  className="inline-flex items-center gap-2 bg-[var(--ms-card)] border border-[var(--ms-border)] rounded-full px-3.5 h-9 text-[13px] font-medium text-[var(--ms-ink)] cursor-pointer hover:border-[var(--ms-brand-600)]"
+                >
                   <Calendar className="h-3.5 w-3.5 text-[var(--ms-brand-text)]" />
-                  <select
-                    aria-label="Select Month"
-                    value={selectedMonth}
-                    onChange={(e) => setSelectedMonth(Number(e.target.value))}
-                    className="bg-transparent text-[12px] font-medium text-[var(--ms-ink)] focus:outline-none"
-                  >
-                    {MONTHS.map((m, idx) => (
-                      <option key={m} value={idx + 1}>{m.slice(0, 3)}</option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Select Year"
-                    value={selectedYear}
-                    onChange={(e) => setSelectedYear(Number(e.target.value))}
-                    className="bg-transparent text-[12px] font-medium text-[var(--ms-ink)] focus:outline-none"
-                  >
-                    {[2024, 2025, 2026, 2027].map((y) => (
-                      <option key={y} value={y}>{y}</option>
-                    ))}
-                  </select>
-                </div>
+                  <span>
+                    {periodType === "yearly"
+                      ? `${selectedYear}`
+                      : `${MONTHS[selectedMonth - 1].slice(0, 3)} ${selectedYear}`}
+                  </span>
+                </button>
 
+                <SegmentedChips
+                  value={periodType}
+                  onChange={(id) => setPeriodType(id as "monthly" | "yearly")}
+                  options={[
+                    { id: "monthly", label: "Monthly" },
+                    { id: "yearly", label: "Yearly" },
+                  ]}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="px-2.5 py-1 rounded-full bg-[var(--ms-card)] border border-[var(--ms-border)] text-[11px] font-medium text-[var(--ms-ink-3)]">
-                  {kpis.data?.period?.daysInMonth ?? 30} days
+                  {periodType === "yearly" ? "365 days" : `${kpis.data?.period?.daysInMonth ?? 30} days`}
                 </span>
-
                 <span className="px-2.5 py-1 rounded-full bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)] text-[11px] font-medium">
                   {moveIns} Move ins · {moveOuts} Move outs
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <StatTileGrid cols={2}>
                 <StatTile
                   tone="green"
                   icon={<IndianRupee className="h-5 w-5" />}
-                  value={<MoneyText amount={monthlyRevenue} compact />}
-                  label="Monthly Revenue"
+                  value={<MoneyText amount={financeQuery.data?.collected ?? monthlyRevenue} compact />}
+                  label="Collected"
                   onClick={() => navigate("/rent-payments")}
                 />
                 <StatTile
-                  tone="teal"
-                  icon={<Users className="h-5 w-5" />}
-                  value={formatCount(summary.occupiedBeds)}
-                  label="Occupied Beds"
-                  onClick={() => navigate("/tenants")}
+                  tone="amber"
+                  icon={<Clock className="h-5 w-5" />}
+                  value={<MoneyText amount={financeQuery.data?.pending ?? financeQuery.data?.pendingAmount ?? 0} compact />}
+                  label="Pending"
+                  onClick={() => navigate("/rent-payments/dues")}
                 />
                 <StatTile
-                  tone="blue"
-                  icon={<BedDouble className="h-5 w-5" />}
-                  value={formatCount(summary.vacantBeds)}
-                  label="Vacant Beds"
-                  onClick={() => navigate("/my-pgs/structure")}
+                  tone="teal"
+                  icon={<ShieldCheck className="h-5 w-5" />}
+                  value={<MoneyText amount={financeQuery.data?.securityDepositHeld ?? 0} compact />}
+                  label="Security deposit held"
+                  onClick={() => navigate("/rent-payments")}
                 />
                 <StatTile
                   tone="red"
+                  icon={<TrendingUp className="h-5 w-5" />}
+                  value={<MoneyText amount={financeQuery.data?.expenseTotal ?? 0} compact />}
+                  label="Expenses"
+                  onClick={() => navigate("/expenses")}
+                />
+                <StatTile
+                  tone="indigo"
+                  icon={<Coins className="h-5 w-5" />}
+                  value={<MoneyText amount={financeQuery.data?.net ?? 0} compact />}
+                  label="Net"
+                  onClick={() => navigate("/reports")}
+                />
+                <StatTile
+                  tone="blue"
                   icon={<MessageSquareWarning className="h-5 w-5" />}
                   value={formatCount(summary.totalOpenTickets)}
                   label="Complaints"
                   onClick={() => navigate("/complaints")}
                 />
-                <StatTile
-                  tone="amber"
-                  icon={<ShieldCheck className="h-5 w-5" />}
-                  value={formatCount(summary.kycPendingTenants)}
-                  label="Pending KYC"
-                  onClick={() => navigate("/tenants/kyc")}
-                />
-                <StatTile
-                  tone="indigo"
-                  icon={<Building2 className="h-5 w-5" />}
-                  value={formatCount(list.length)}
-                  label="Properties"
-                  onClick={() => navigate("/my-pgs")}
-                />
-              </div>
+              </StatTileGrid>
             </section>
 
             {/* Property Details */}
@@ -800,6 +826,58 @@ export function MobileDashboardV2() {
                 <div className="p-4 text-center text-[13px] text-[var(--ms-ink-3)]">No matching actions found</div>
               )}
             </div>
+          </div>
+        </div>
+      </BottomSheet>
+
+      {/* Month-Year Bottom Sheet Picker */}
+      <BottomSheet open={monthPickerOpen} onClose={() => setMonthPickerOpen(false)} title="Select Month & Year">
+        <div className="space-y-4">
+          <div className="flex items-center justify-between px-2">
+            <button
+              type="button"
+              onClick={() => setPickerYear((y) => Math.max(2020, y - 1))}
+              className="h-9 px-3 rounded-xl border border-[var(--ms-border)] text-[13px] font-medium text-[var(--ms-ink)] cursor-pointer"
+            >
+              ‹ {pickerYear - 1}
+            </button>
+            <div className="text-[16px] font-semibold text-[var(--ms-ink)] tabular-nums">{pickerYear}</div>
+            <button
+              type="button"
+              disabled={pickerYear >= now.getFullYear()}
+              onClick={() => setPickerYear((y) => Math.min(now.getFullYear(), y + 1))}
+              className="h-9 px-3 rounded-xl border border-[var(--ms-border)] text-[13px] font-medium text-[var(--ms-ink)] cursor-pointer disabled:opacity-40"
+            >
+              {pickerYear + 1} ›
+            </button>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {MONTHS.map((m, idx) => {
+              const monthNum = idx + 1;
+              const isFuture =
+                pickerYear > now.getFullYear() ||
+                (pickerYear === now.getFullYear() && monthNum > now.getMonth() + 1);
+              const isSelected = pickerYear === selectedYear && monthNum === selectedMonth;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  disabled={isFuture}
+                  onClick={() => {
+                    setSelectedYear(pickerYear);
+                    setSelectedMonth(monthNum);
+                    setMonthPickerOpen(false);
+                  }}
+                  className={`h-11 rounded-xl text-[13px] font-medium border transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+                    isSelected
+                      ? "bg-[var(--ms-brand-600)] text-white border-[var(--ms-brand-600)]"
+                      : "bg-[var(--ms-card)] text-[var(--ms-ink)] border-[var(--ms-border)] hover:border-[var(--ms-brand-600)]"
+                  }`}
+                >
+                  {m.slice(0, 3)}
+                </button>
+              );
+            })}
           </div>
         </div>
       </BottomSheet>

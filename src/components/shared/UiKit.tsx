@@ -1,9 +1,14 @@
 import React from "react";
 import {
   BottomSheet,
+  FilterChip,
   FilterChips,
   OutlineButton,
   PrimaryButton,
+  SegmentedChips,
+  SoftBlock,
+  StatTile,
+  StatTileGrid,
   StatusChip,
   SwipeTabs,
 } from "@/mobile/components/ui/Primitives";
@@ -11,6 +16,7 @@ import {
 export const Chip = StatusChip;
 export const ChipGroup = FilterChips;
 export const Tabs = SwipeTabs;
+export { FilterChip, SegmentedChips, SoftBlock, StatTile, StatTileGrid };
 
 /**
  * Shared keyboard-aware FilterSheet used across Owner Dashboard, Rent, Notices, and Tenants.

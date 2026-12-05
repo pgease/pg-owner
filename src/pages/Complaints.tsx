@@ -8,14 +8,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useApp } from "@/context/AppContext";
 import { toast } from "@/components/ui/use-toast";
 import { type Complaint, type UpdateComplaintStatusPayload, type PropertyTenant } from "@/api/propertyOwner";
-import { useComplaints, useUpdateComplaintStatus, usePropertyTenants } from "@/hooks/usePropertyOwnerQueries";
+import { useComplaints, useUpdateComplaintStatus, usePropertyTenants, normalizeComplaintStatus } from "@/hooks/usePropertyOwnerQueries";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { FilterBar } from "@/components/common/FilterBar";
-import { StatCard } from "@/components/common/StatCard";
-import { FilterSheet, Chip } from "@/components/shared/UiKit";
+import { FilterSheet, Chip, StatTile, StatTileGrid } from "@/components/shared/UiKit";
 import { ActiveFilterPills, FilterButton } from "@/mobile/components/ui/Primitives";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CanAccess, CanAccessPage } from "@/components/PermissionGuard";
@@ -32,7 +31,7 @@ const STATUS_OPTIONS: { value: Exclude<StatusTab, "all">; label: string }[] = [
 ];
 
 function norm(value?: string) {
-  return String(value ?? "").toLowerCase().trim();
+  return normalizeComplaintStatus(value);
 }
 
 function statusLabel(status?: string) {
@@ -84,6 +83,7 @@ const Complaints = () => {
   const [draftPriority, setDraftPriority] = useState<string>("all");
   const [updateStatus, setUpdateStatus] = useState<string>("open");
   const [updateRemarks, setUpdateRemarks] = useState("");
+  const [updatingComplaintId, setUpdatingComplaintId] = useState<string | null>(null);
 
   const { data: rawComplaints = [], isLoading, isError, isFetching, refetch } = useComplaints(selectedPgId);
   const tenantsQuery = usePropertyTenants(selectedPgId);
@@ -147,20 +147,23 @@ const Complaints = () => {
   };
 
   const handleQuickStatusChange = async (complaint: Complaint, nextStatus: string) => {
-    if (norm(nextStatus) === "resolved") {
+    const normalizedNext = normalizeComplaintStatus(nextStatus);
+    if (normalizedNext === "resolved") {
       setSelectedComplaint(complaint);
       setUpdateStatus("resolved");
       setUpdateRemarks(complaint.remarks || "");
       setDrawerOpen(true);
       return;
     }
+    setUpdatingComplaintId(complaint.id);
     try {
-      const payload: UpdateComplaintStatusPayload = { status: nextStatus };
+      const payload: UpdateComplaintStatusPayload = { status: normalizedNext };
       await updateMutation.mutateAsync({ complaintId: complaint.id, payload });
-      await refetch();
-      toast({ title: `Complaint marked as ${statusLabel(nextStatus).toLowerCase()}` });
+      toast({ title: `Complaint marked as ${statusLabel(normalizedNext).toLowerCase()}` });
     } catch {
       toast({ title: "Couldn't update this complaint", description: "Try again in a moment.", variant: "destructive" });
+    } finally {
+      setUpdatingComplaintId(null);
     }
   };
 
@@ -218,36 +221,41 @@ const Complaints = () => {
           />
         ) : (
           <>
-            {/* 3 compact stat tiles in one row */}
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className={cn("rounded-2xl transition-all", activeTab === "open" && "ring-2 ring-[#008080] ring-offset-1")}>
-                <StatCard
-                  label="Open"
-                  value={isLoading ? "—" : counts.open}
-                  tone={counts.open > 0 ? "warning" : "default"}
-                  icon={<MessageSquareWarning className="h-4 w-4" />}
-                  onClick={() => setActiveTab((tab) => (tab === "open" ? "all" : "open"))}
-                />
-              </div>
-              <div className={cn("rounded-2xl transition-all", activeTab === "in_progress" && "ring-2 ring-[#008080] ring-offset-1")}>
-                <StatCard
-                  label="In progress"
-                  value={isLoading ? "—" : counts.in_progress}
-                  tone="info"
-                  icon={<Clock className="h-4 w-4" />}
-                  onClick={() => setActiveTab((tab) => (tab === "in_progress" ? "all" : "in_progress"))}
-                />
-              </div>
-              <div className={cn("rounded-2xl transition-all", activeTab === "resolved" && "ring-2 ring-[#008080] ring-offset-1")}>
-                <StatCard
-                  label="Resolved"
-                  value={isLoading ? "—" : counts.resolved}
-                  tone="success"
-                  icon={<Check className="h-4 w-4" />}
-                  onClick={() => setActiveTab((tab) => (tab === "resolved" ? "all" : "resolved"))}
-                />
-              </div>
-            </div>
+            {/* 2x2 stat tiles with full non-truncated labels */}
+            <StatTileGrid cols={2}>
+              <StatTile
+                tone="amber"
+                icon={<MessageSquareWarning className="h-5 w-5" />}
+                value={isLoading ? "—" : counts.open}
+                label="Open"
+                onClick={() => setActiveTab((tab) => (tab === "open" ? "all" : "open"))}
+                className={cn(activeTab === "open" && "ring-2 ring-[#008080] ring-offset-1")}
+              />
+              <StatTile
+                tone="blue"
+                icon={<Clock className="h-5 w-5" />}
+                value={isLoading ? "—" : counts.in_progress}
+                label="In progress"
+                onClick={() => setActiveTab((tab) => (tab === "in_progress" ? "all" : "in_progress"))}
+                className={cn(activeTab === "in_progress" && "ring-2 ring-[#008080] ring-offset-1")}
+              />
+              <StatTile
+                tone="green"
+                icon={<Check className="h-5 w-5" />}
+                value={isLoading ? "—" : counts.resolved}
+                label="Resolved"
+                onClick={() => setActiveTab((tab) => (tab === "resolved" ? "all" : "resolved"))}
+                className={cn(activeTab === "resolved" && "ring-2 ring-[#008080] ring-offset-1")}
+              />
+              <StatTile
+                tone="teal"
+                icon={<Building2 className="h-5 w-5" />}
+                value={isLoading ? "—" : rawComplaints.length}
+                label="All complaints"
+                onClick={() => setActiveTab("all")}
+                className={cn(activeTab === "all" && "ring-2 ring-[#008080] ring-offset-1")}
+              />
+            </StatTileGrid>
 
             {/* Search + 1 Filters button opening shared FilterSheet */}
             <div className="flex items-center gap-2">
@@ -374,8 +382,13 @@ const Complaints = () => {
                           <CanAccess permission="complaint_edit_assign">
                             <div className="flex shrink-0 gap-2">
                               {status === "open" ? (
-                                <Button size="sm" variant="outline" onClick={() => void handleQuickStatusChange(complaint, "in_progress")}>
-                                  Start
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={updatingComplaintId === complaint.id}
+                                  onClick={() => void handleQuickStatusChange(complaint, "in_progress")}
+                                >
+                                  {updatingComplaintId === complaint.id ? "Starting…" : "Start"}
                                 </Button>
                               ) : null}
                               {status !== "resolved" ? (
