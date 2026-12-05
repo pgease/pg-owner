@@ -77,6 +77,22 @@ export function MobileDashboardV2() {
   const [countInfoOpen, setCountInfoOpen] = useState(false);
   const [inquiriesOpen, setInquiriesOpen] = useState(false);
   const [inquiries, setInquiries] = useState<PropertyInquiryItem[]>([]);
+  const [contactedIds, setContactedIds] = useState<Record<string, boolean>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("pgease_contacted_inquiries") || "{}") || {};
+    } catch {
+      return {};
+    }
+  });
+  const toggleInquiryContacted = (id: string) => {
+    setContactedIds((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      try {
+        localStorage.setItem("pgease_contacted_inquiries", JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!selectedPgId) {
@@ -647,22 +663,62 @@ export function MobileDashboardV2() {
           {inquiries.length === 0 ? (
             <p className="text-xs text-[var(--ms-ink-3)] py-4 text-center">No inquiries yet.</p>
           ) : (
-            inquiries.map((inq) => (
-              <div key={inq.id} className="rounded-xl border border-[var(--ms-divider)] p-3 space-y-1 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-[var(--ms-ink)]">{inq.tenantName}</span>
-                  <span className="text-[10px] text-[var(--ms-ink-3)]">
-                    {inq.createdAt ? new Date(inq.createdAt).toLocaleString("en-IN") : ""}
-                  </span>
+            inquiries.map((inq) => {
+              const isNew =
+                Boolean(inq.createdAt) &&
+                Date.now() - new Date(inq.createdAt).getTime() < 24 * 60 * 60 * 1000;
+              const isContacted = Boolean(contactedIds[inq.id]);
+              const cleanPhone = String(inq.tenantPhone || "").replace(/\D/g, "").slice(-10);
+              return (
+                <div key={inq.id} className="rounded-xl border border-[var(--ms-divider)] p-3 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="font-bold text-[var(--ms-ink)] truncate">{inq.tenantName}</span>
+                      {isNew && (
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                          New
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[10px] text-[var(--ms-ink-3)] shrink-0">
+                      {inq.createdAt ? new Date(inq.createdAt).toLocaleString("en-IN") : ""}
+                    </span>
+                  </div>
+                  {inq.message && <p className="text-[var(--ms-ink-2)]">{inq.message}</p>}
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    {inq.tenantPhone && (
+                      <a
+                        href={`tel:${inq.tenantPhone}`}
+                        className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 font-semibold text-[#008080]"
+                      >
+                        Call {inq.tenantPhone}
+                      </a>
+                    )}
+                    {cleanPhone.length === 10 && (
+                      <a
+                        href={`https://wa.me/91${cleanPhone}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 font-semibold text-emerald-700"
+                      >
+                        WhatsApp
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => toggleInquiryContacted(inq.id)}
+                      className={`ml-auto rounded-lg border px-2.5 py-1.5 font-semibold ${
+                        isContacted
+                          ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                          : "border-[var(--ms-divider)] text-[var(--ms-ink-2)]"
+                      }`}
+                    >
+                      {isContacted ? "Contacted ✓" : "Mark contacted"}
+                    </button>
+                  </div>
                 </div>
-                {inq.tenantPhone && (
-                  <a href={`tel:${inq.tenantPhone}`} className="inline-block font-semibold text-[#008080] underline">
-                    {inq.tenantPhone}
-                  </a>
-                )}
-                {inq.message && <p className="text-[var(--ms-ink-2)]">{inq.message}</p>}
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </BottomSheet>

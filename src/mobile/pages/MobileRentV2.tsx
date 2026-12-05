@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, FileText, History, Plus, Search } from "lucide-react";
+import { Bell, Check, Copy, FileText, History, Plus, Search, Share2 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { usePropertySummary } from "@/mobile/hooks/usePropertySummary";
 import { useNetworkStatus } from "@/mobile/hooks/useNetworkStatus";
@@ -56,6 +56,7 @@ export function MobileRentHeaderSection({
     createdAt?: string;
     status?: string;
     utrNumber?: string;
+    reference?: string;
     receiptNumber?: string;
     notes?: string | Record<string, any> | null;
     collectedBy?: string;
@@ -68,6 +69,7 @@ export function MobileRentHeaderSection({
   const { isOffline, lastUpdated } = useNetworkStatus();
 
   const [search, setSearch] = useState("");
+  const [copiedUtr, setCopiedUtr] = useState(false);
   const [methodFilter, setMethodFilter] = useState<"all" | "Cash" | "UPI" | "Bank Transfer">("all");
   const [filterOpen, setFilterOpen] = useState(false);
   const [draftMethod, setDraftMethod] = useState<"all" | "Cash" | "UPI" | "Bank Transfer">("all");
@@ -402,10 +404,27 @@ export function MobileRentHeaderSection({
                   {selectedTx.receiptNumber || "—"}
                 </div>
               </div>
-              {selectedTx.utrNumber && (
+              {(selectedTx.utrNumber || selectedTx.reference) && (
                 <div className="col-span-2">
                   <div className="text-[11px] text-[var(--ms-ink-3)]">UTR / Ref</div>
-                  <div className="font-mono text-[12px] text-[var(--ms-ink)] mt-0.5">{selectedTx.utrNumber}</div>
+                  <div className="mt-0.5 flex items-center justify-between gap-2">
+                    <span className="font-mono text-[12px] text-[var(--ms-ink)] break-all">
+                      {selectedTx.utrNumber || selectedTx.reference}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const val = String(selectedTx.utrNumber || selectedTx.reference || "");
+                        navigator.clipboard?.writeText(val);
+                        setCopiedUtr(true);
+                        setTimeout(() => setCopiedUtr(false), 1800);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--ms-divider)] px-2 py-1 text-[11px] font-medium text-[var(--ms-ink-2)] shrink-0"
+                    >
+                      {copiedUtr ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                      <span>{copiedUtr ? "Copied" : "Copy"}</span>
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -421,7 +440,24 @@ export function MobileRentHeaderSection({
               </div>
             )}
 
-            <div className="pt-2 border-t border-[var(--ms-divider)] flex items-center justify-end gap-2">
+            <div className="pt-2 border-t border-[var(--ms-divider)] flex items-center gap-2">
+              {selectedTx.receiptNumber && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const msg = `PG Ease Rent Receipt #${selectedTx.receiptNumber}\nTenant: ${selectedTx.tenantName || "Resident"}\nRoom: ${selectedTx.roomNumber || "—"}\nAmount: ₹${selectedTx.amountPaid}`;
+                    if (navigator.share) {
+                      navigator.share({ title: `Receipt #${selectedTx.receiptNumber}`, text: msg }).catch(() => {});
+                    } else {
+                      navigator.clipboard?.writeText(msg);
+                    }
+                  }}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--ms-divider)] px-3.5 py-2.5 text-xs font-semibold text-[var(--ms-ink)]"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  Share receipt
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
