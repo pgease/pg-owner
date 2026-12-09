@@ -22,7 +22,12 @@ import { useSubscriptionAccess } from "@/hooks/useSubscriptionAccess";
 import { useApp } from "@/context/AppContext";
 import { toast } from "@/components/ui/use-toast";
 import { formatDate, formatINR } from "@/lib/formatters";
-import { getPaymentSettings, updatePaymentSettings } from "@/api/propertyOwner";
+import {
+  getPaymentSettings,
+  updatePaymentSettings,
+  getPlanAutopayStatus,
+  cancelPlanAutopay,
+} from "@/api/propertyOwner";
 import { SUPPORT_PHONE_TEL, supportWhatsAppUrl } from "@/config/links";
 import { cn } from "@/lib/utils";
 import { launchEasebuzzCheckout } from "@/lib/easebuzzCheckout";
@@ -168,6 +173,38 @@ export default function Plans() {
   const createOrderMut = useCreatePlanCheckoutOrderMutation();
   const [lastInvoice, setLastInvoice] = useState<{ invoiceNumber?: string; invoiceUrl?: string | null } | null>(null);
   const verifyPaymentMut = useVerifyPlanPaymentMutation();
+  const [enableAutopay, setEnableAutopay] = useState(true);
+  const [autopayState, setAutopayState] = useState<{
+    hasAutopay: boolean;
+    mandate: { status: string; authType: string; nextDebitAt: string | null } | null;
+  } | null>(null);
+  const [cancellingAutopay, setCancellingAutopay] = useState(false);
+
+  const refreshAutopayStatus = async () => {
+    try {
+      const res = await getPlanAutopayStatus(selectedPgId);
+      setAutopayState({ hasAutopay: res.hasAutopay, mandate: res.mandate });
+    } catch {
+      setAutopayState(null);
+    }
+  };
+
+  useEffect(() => {
+    void refreshAutopayStatus();
+  }, [selectedPgId]);
+
+  const handleCancelAutopay = async () => {
+    setCancellingAutopay(true);
+    try {
+      const res = await cancelPlanAutopay(selectedPgId);
+      toast({ title: "AutoPay Cancelled", description: res.message });
+      await refreshAutopayStatus();
+    } catch (err: any) {
+      toast({ title: "Could not cancel AutoPay", description: err?.message, variant: "destructive" });
+    } finally {
+      setCancellingAutopay(false);
+    }
+  };
 
   useEffect(() => {
     if (!selectedPgId) {
@@ -303,6 +340,8 @@ export default function Plans() {
         billingCycle,
         numberOfBeds: selectedBeds,
         gateway: "easebuzz",
+        enableAutopay,
+        authType: "upi_autopay",
       });
 
       if (!order.access_key) {
@@ -802,6 +841,45 @@ export default function Plans() {
               <span>{formatINR(planTotal)}</span>
             </div>
           </div>
+        </div>
+
+        <div className="mt-3 rounded-lg border border-[#E2E6EA] bg-[#F8FAFB] p-3">
+          <div className="flex items-start justify-between gap-3">
+            <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#18212B]">
+              <input
+                type="checkbox"
+                checked={enableAutopay}
+                onChange={(e) => setEnableAutopay(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-[#008080] rounded"
+              />
+              <div>
+                <span className="font-semibold block">
+                  Enable Auto-Pay via Easebuzz (UPI AutoPay)
+                </span>
+                <span className="text-[#556270]">
+                  Automatically renew your {billingCycle === "annual" ? "yearly" : "monthly"} plan before expiry. Cancel anytime.
+                </span>
+              </div>
+            </label>
+          </div>
+          {autopayState?.hasAutopay && autopayState.mandate && (
+            <div className="mt-2.5 pt-2.5 border-t border-[#E2E6EA] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-[#065F46] font-medium">
+                Auto-Pay Active ({autopayState.mandate.authType.replace("_", " ").toUpperCase()})
+                {autopayState.mandate.nextDebitAt
+                  ? ` · Next renewal ${new Date(autopayState.mandate.nextDebitAt).toLocaleDateString("en-IN")}`
+                  : ""}
+              </span>
+              <button
+                type="button"
+                onClick={handleCancelAutopay}
+                disabled={cancellingAutopay}
+                className="text-red-600 hover:text-red-700 font-semibold underline disabled:opacity-50"
+              >
+                {cancellingAutopay ? "Cancelling..." : "Cancel Auto-Pay"}
+              </button>
+            </div>
+          )}
         </div>
 
         <p className="mt-3 text-xs text-[#6B7785]">

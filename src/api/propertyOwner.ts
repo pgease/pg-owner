@@ -2653,12 +2653,50 @@ export async function getCurrentPlan(propertyId?: string | null) {
 
 export async function createPlanCheckoutOrder(
   planId: string,
-  payload?: { propertyId?: string; numberOfBeds?: number; durationMonths?: number; billingCycle?: 'monthly' | 'annual'; gateway?: 'easebuzz' } | 'monthly' | 'annual'
+  payload?: {
+    propertyId?: string;
+    numberOfBeds?: number;
+    durationMonths?: number;
+    billingCycle?: 'monthly' | 'annual';
+    gateway?: 'easebuzz';
+    enableAutopay?: boolean;
+    authType?: 'upi_autopay' | 'enach';
+  } | 'monthly' | 'annual'
 ) {
   const body = typeof payload === 'object' ? { ...payload, gateway: 'easebuzz' } : { billingCycle: payload || 'monthly', gateway: 'easebuzz' };
   return httpRequest<RazorpayOrderResponse>(`${PROPERTY_OWNER_BASE}/plans/${planId}/checkout-order`, {
     method: 'POST',
     body,
+    auth: true,
+  });
+}
+
+export async function getPlanAutopayStatus(propertyId?: string | null) {
+  const qs = propertyId ? `?propertyId=${encodeURIComponent(propertyId)}` : '';
+  return httpRequest<{
+    success: boolean;
+    hasAutopay: boolean;
+    mandate: {
+      id: string;
+      status: string;
+      authType: string;
+      billingCycle: string;
+      numberOfBeds: number;
+      maxAmountPaise: number;
+      nextDebitAt: string | null;
+      lastDebitAt: string | null;
+      lastDebitStatus: string | null;
+      customerAuthenticationId: string;
+    } | null;
+  }>(`${PROPERTY_OWNER_BASE}/plans/autopay-status${qs}`, {
+    auth: true,
+  });
+}
+
+export async function cancelPlanAutopay(propertyId?: string | null) {
+  return httpRequest<{ success: boolean; message: string }>(`${PROPERTY_OWNER_BASE}/plans/cancel-autopay`, {
+    method: 'POST',
+    body: propertyId ? { propertyId } : {},
     auth: true,
   });
 }

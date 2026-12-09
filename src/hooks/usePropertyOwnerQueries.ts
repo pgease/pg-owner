@@ -1089,6 +1089,8 @@ export function useCreatePlanCheckoutOrderMutation() {
       durationMonths,
       billingCycle,
       gateway,
+      enableAutopay,
+      authType,
     }: {
       planId: string;
       propertyId?: string;
@@ -1096,8 +1098,18 @@ export function useCreatePlanCheckoutOrderMutation() {
       durationMonths?: number;
       billingCycle?: 'monthly' | 'annual';
       gateway?: 'easebuzz';
+      enableAutopay?: boolean;
+      authType?: 'upi_autopay' | 'enach';
     }) =>
-      createPlanCheckoutOrder(planId, { propertyId, numberOfBeds, durationMonths, billingCycle, gateway }),
+      createPlanCheckoutOrder(planId, {
+        propertyId,
+        numberOfBeds,
+        durationMonths,
+        billingCycle,
+        gateway,
+        enableAutopay,
+        authType,
+      }),
   });
 }
 
