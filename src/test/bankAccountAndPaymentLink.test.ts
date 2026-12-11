@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vite
 import {
   getSettlementBankAccount,
   updateSettlementBankAccount,
+  addSettlementBankAccount,
+  updatePaymentSettings,
+  initiateEasebuzzOnboarding,
   lookupIfsc,
   getTenantPaymentLink,
 } from "../api/propertyOwner";
@@ -13,6 +16,48 @@ describe("Settlement Bank Account & Tenant Payment Link APIs", () => {
     globalThis.fetch = vi.fn().mockImplementation(async (url: RequestInfo | URL, options?: RequestInit) => {
       const urlStr = String(url);
       const method = options?.method || "GET";
+
+      if (urlStr.includes("/property-owners/bank-accounts") && method === "POST") {
+        const body = JSON.parse(String(options?.body || "{}"));
+        return {
+          ok: true,
+          status: 201,
+          headers: { get: () => "application/json" },
+          json: async () => ({
+            success: true,
+            message: "Added",
+            account: { id: "acc-1", ...body },
+            accounts: [{ id: "acc-1", ...body }],
+            primaryAccount: { id: "acc-1", ...body },
+          }),
+        };
+      }
+
+      if (urlStr.includes("/owner/payment-settings") && method === "PATCH") {
+        const body = JSON.parse(String(options?.body || "{}"));
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: () => "application/json" },
+          json: async () => ({ success: true, ...body }),
+        };
+      }
+
+      if (urlStr.includes("/owner/easebuzz/submerchant/initiate-onboarding") && method === "POST") {
+        const body = JSON.parse(String(options?.body || "{}"));
+        return {
+          ok: true,
+          status: 201,
+          headers: { get: () => "application/json" },
+          json: async () => ({
+            success: true,
+            status: "KYC_PENDING",
+            submerchantId: "sub-1",
+            message: "Initiated",
+            echo: body,
+          }),
+        };
+      }
 
       if (urlStr.includes("/property-owners/bank-account/lookup-ifsc/")) {
         return {
@@ -224,6 +269,80 @@ describe("Settlement Bank Account & Tenant Payment Link APIs", () => {
       expect(balanceDue).toBe(110);
       expect(isFullyPaid).toBe(false);
       expect(roomNumber).toBe("G004");
+    });
+  });
+
+  describe("Item O: Exact Request Payloads", () => {
+    it("sends exact CreateSettlementBankAccountDto payload on POST /property-owners/bank-accounts", async () => {
+      await addSettlementBankAccount({
+        accountHolderName: "PG Ease Owner",
+        accountNumber: "123456789012",
+        ifscCode: "HDFC0000001",
+        bankName: "HDFC Bank",
+        branch: "Nariman Point",
+        accountType: "current",
+        isPrimary: true,
+      });
+
+      const mockFetch = globalThis.fetch as unknown as Mock;
+      const [url, options] = mockFetch.mock.calls[0];
+      expect(url).toContain("/property-owners/bank-accounts");
+      expect(options.method).toBe("POST");
+      const sent = JSON.parse(String(options.body));
+      expect(sent).toEqual({
+        accountHolderName: "PG Ease Owner",
+        accountNumber: "123456789012",
+        ifscCode: "HDFC0000001",
+        bankName: "HDFC Bank",
+        branch: "Nariman Point",
+        accountType: "current",
+        isPrimary: true,
+      });
+    });
+
+    it("sends exact MANUAL UPI payload on PATCH /owner/payment-settings", async () => {
+      await updatePaymentSettings({ paymentMode: "MANUAL", upiId: "owner@okicici" });
+      const mockFetch = globalThis.fetch as unknown as Mock;
+      const [url, options] = mockFetch.mock.calls[0];
+      expect(url).toContain("/owner/payment-settings");
+      expect(options.method).toBe("PATCH");
+      expect(JSON.parse(String(options.body))).toEqual({
+        paymentMode: "MANUAL",
+        upiId: "owner@okicici",
+      });
+    });
+
+    it("sends exact InitiateSubmerchantOnboardingDto payload (with `ifsc`, not `ifscCode`)", async () => {
+      await initiateEasebuzzOnboarding({
+        businessName: "Comfort Stay PG",
+        entityType: "individual",
+        panNumber: "ABCDE1234F",
+        aadhaarNumber: "123456789012",
+        accountHolderName: "Comfort Stay",
+        bankName: "HDFC Bank",
+        accountNumber: "123456789012",
+        ifsc: "HDFC0000001",
+        branch: "Nariman Point",
+      });
+
+      const mockFetch = globalThis.fetch as unknown as Mock;
+      const [url, options] = mockFetch.mock.calls[0];
+      expect(url).toContain("/owner/easebuzz/submerchant/initiate-onboarding");
+      expect(options.method).toBe("POST");
+      const sent = JSON.parse(String(options.body));
+      expect(sent).toEqual({
+        businessName: "Comfort Stay PG",
+        entityType: "individual",
+        panNumber: "ABCDE1234F",
+        aadhaarNumber: "123456789012",
+        accountHolderName: "Comfort Stay",
+        bankName: "HDFC Bank",
+        accountNumber: "123456789012",
+        ifsc: "HDFC0000001",
+        branch: "Nariman Point",
+      });
+      expect(sent.ifscCode).toBeUndefined();
+      expect(sent.confirmAccountNumber).toBeUndefined();
     });
   });
 });

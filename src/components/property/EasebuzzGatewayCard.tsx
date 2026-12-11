@@ -17,13 +17,18 @@ import {
   Smartphone,
   Lock,
   FileText,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { SegmentedTabs } from "@/mobile/components/ui/Primitives";
+import { cn } from "@/lib/utils";
 import {
   Select,
   SelectContent,
@@ -47,6 +52,8 @@ import {
   lookupIfsc,
   initiateEasebuzzOnboarding,
   refreshEasebuzzKycLink,
+  verifyEasebuzzKycOtp,
+  resendEasebuzzKycOtp,
   syncEasebuzzStatus,
   resetEasebuzzSubmerchant,
   getEasebuzzTestPaymentLink,
@@ -75,6 +82,8 @@ export const EasebuzzGatewayCard = () => {
   const [entityType, setEntityType] = useState("individual");
   const [panNumber, setPanNumber] = useState("");
   const [aadhaarNumber, setAadhaarNumber] = useState("");
+  const [showPan, setShowPan] = useState(false);
+  const [showAadhaar, setShowAadhaar] = useState(false);
 
   // Form State: Settlement Bank Details
   const [accountHolderName, setAccountHolderName] = useState("");
@@ -82,8 +91,15 @@ export const EasebuzzGatewayCard = () => {
   const [branch, setBranch] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [confirmAccountNumber, setConfirmAccountNumber] = useState("");
+  const [showAccountNumber, setShowAccountNumber] = useState(false);
   const [ifsc, setIfsc] = useState("");
   const [isLookingUpIfsc, setIsLookingUpIfsc] = useState(false);
+  const [ifscLookupOk, setIfscLookupOk] = useState(false);
+  const [consentChecked, setConsentChecked] = useState(false);
+
+  // Step 2 KYC OTP State
+  const [kycOtp, setKycOtp] = useState("");
+  const [otpResendTimer, setOtpResendTimer] = useState(0);
 
   // Official Easebuzz KYC Link State
   const [kycDashboardUrl, setKycDashboardUrl] = useState("");
@@ -162,18 +178,28 @@ export const EasebuzzGatewayCard = () => {
     fetchSettings();
   }, [selectedPgId]);
 
+  useEffect(() => {
+    if (otpResendTimer <= 0) return;
+    const t = window.setTimeout(() => setOtpResendTimer((v) => Math.max(0, v - 1)), 1000);
+    return () => window.clearTimeout(t);
+  }, [otpResendTimer]);
+
   // Automatic IFSC Lookup
   const handleIfscChange = async (val: string) => {
     const clean = val.toUpperCase().trim();
     setIfsc(clean);
+    setIfscLookupOk(false);
     if (/^[A-Z]{4}0[A-Z0-9]{6}$/.test(clean)) {
       setIsLookingUpIfsc(true);
       try {
         const info = await lookupIfsc(clean);
-        if (info?.bank) setBankName(info.bank);
+        if (info?.bank) {
+          setBankName(info.bank);
+          setIfscLookupOk(true);
+        }
         if (info?.branch) setBranch(info.branch);
       } catch {
-        // quiet fallback
+        setIfscLookupOk(false);
       } finally {
         setIsLookingUpIfsc(false);
       }
@@ -184,8 +210,18 @@ export const EasebuzzGatewayCard = () => {
   const handleInitiateOnboarding = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (!consentChecked) {
+      toast({ title: "Consent Required", description: "Please confirm these details belong to you or your business.", variant: "destructive" });
+      return;
+    }
+
     if (!businessName.trim()) {
       toast({ title: "Business Name Required", description: "Please enter your PG or Business Name.", variant: "destructive" });
+      return;
+    }
+
+    if (!accountHolderName.trim()) {
+      toast({ title: "Account Holder Name Required", description: "Please enter settlement account holder name.", variant: "destructive" });
       return;
     }
 
@@ -194,12 +230,19 @@ export const EasebuzzGatewayCard = () => {
       return;
     }
 
-    if (!accountNumber.trim()) {
+    const cleanAadhaar = aadhaarNumber.replace(/\D/g, "");
+    if (cleanAadhaar && !/^\d{12}$/.test(cleanAadhaar)) {
+      toast({ title: "Invalid Aadhaar Number", description: "Aadhaar must be 12 digits.", variant: "destructive" });
+      return;
+    }
+
+    const cleanAcc = accountNumber.replace(/\D/g, "");
+    if (!cleanAcc) {
       toast({ title: "Account Number Required", description: "Please enter your bank account number.", variant: "destructive" });
       return;
     }
 
-    if (accountNumber.trim() !== confirmAccountNumber.trim()) {
+    if (cleanAcc !== confirmAccountNumber.replace(/\D/g, "")) {
       toast({ title: "Account Numbers Do Not Match", description: "Please ensure both account number fields match exactly.", variant: "destructive" });
       return;
     }
@@ -215,10 +258,10 @@ export const EasebuzzGatewayCard = () => {
         businessName: businessName.trim(),
         entityType,
         panNumber: panNumber.trim().toUpperCase() || undefined,
-        aadhaarNumber: aadhaarNumber.replace(/\D/g, "") || undefined,
-        accountHolderName: accountHolderName.trim() || businessName.trim(),
+        aadhaarNumber: cleanAadhaar || undefined,
+        accountHolderName: accountHolderName.trim(),
         bankName: bankName.trim() || "Bank",
-        accountNumber: accountNumber.trim(),
+        accountNumber: cleanAcc,
         ifsc: ifsc.trim().toUpperCase(),
         branch: branch.trim() || undefined,
       });
@@ -517,68 +560,102 @@ export const EasebuzzGatewayCard = () => {
 
             {/* Form */}
             <form onSubmit={handleInitiateOnboarding} className="space-y-5">
-              <div className="border border-border/80 rounded-xl p-4 bg-white/50 space-y-4">
+              {/* Section 1: Business details */}
+              <div className="border border-border/80 rounded-2xl p-4 bg-card space-y-4">
                 <div className="flex items-center gap-2 text-xs font-bold text-foreground">
                   <Building className="h-4 w-4 text-primary" />
-                  <span>Business & Identity Details</span>
+                  <span>Business details</span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-3.5">
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">Business / PG Name *</Label>
                     <Input
                       value={businessName}
                       onChange={(e) => setBusinessName(e.target.value)}
-                      placeholder="e.g. Shivam PG"
+                      placeholder="e.g. Comfort Stay PG"
                       required
-                      className="h-9 text-xs"
+                      className="h-10 text-xs rounded-xl"
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <Label className="text-xs font-semibold">Entity Type *</Label>
-                    <Select value={entityType} onValueChange={setEntityType}>
-                      <SelectTrigger className="h-9 text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="individual">Individual / Sole Proprietor</SelectItem>
-                        <SelectItem value="partnership">Partnership Firm</SelectItem>
-                        <SelectItem value="private_limited">Private Limited Company</SelectItem>
-                        <SelectItem value="llp">Limited Liability Partnership (LLP)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1">
-                    <Label className="text-xs font-semibold">PAN Number (Proprietor / Entity)</Label>
-                    <Input
-                      value={panNumber}
-                      onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
-                      placeholder="e.g. ABCDE1234F"
-                      maxLength={10}
-                      className="h-9 text-xs font-mono uppercase"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <Label className="text-xs font-semibold">Aadhaar Number (for OTP e-KYC)</Label>
-                    <Input
-                      value={aadhaarNumber}
-                      onChange={(e) => setAadhaarNumber(e.target.value)}
-                      placeholder="e.g. 1234 5678 9012"
-                      maxLength={14}
-                      className="h-9 text-xs font-mono"
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold">Account Type *</Label>
+                    <SegmentedTabs<"individual" | "partnership" | "private_limited" | "llp">
+                      value={entityType as any}
+                      onChange={(val) => setEntityType(val)}
+                      tabs={[
+                        { id: "individual", label: "Individual" },
+                        { id: "partnership", label: "Partnership" },
+                        { id: "private_limited", label: "Pvt Ltd" },
+                        { id: "llp", label: "LLP" },
+                      ]}
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Settlement Bank Details */}
-              <div className="border border-border/80 rounded-xl p-4 bg-white/50 space-y-4">
+              {/* Section 2: KYC */}
+              <div className="border border-border/80 rounded-2xl p-4 bg-card space-y-4">
+                <div className="flex items-center gap-2 text-xs font-bold text-foreground">
+                  <ShieldCheck className="h-4 w-4 text-teal-600" />
+                  <span>KYC details</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <Label className="text-xs font-semibold">PAN Number</Label>
+                    <div className="relative">
+                      <Input
+                        value={panNumber}
+                        onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
+                        type={showPan ? "text" : "password"}
+                        placeholder="ABCDE1234F"
+                        maxLength={10}
+                        className="h-10 text-xs font-mono uppercase pr-9 rounded-xl"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPan((v) => !v)}
+                        aria-label={showPan ? "Hide PAN" : "Show PAN"}
+                        className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground"
+                      >
+                        {showPan ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-xs font-semibold">Aadhaar Number</Label>
+                    <div className="relative">
+                      <Input
+                        value={aadhaarNumber}
+                        onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, "").slice(0, 12))}
+                        type={showAadhaar ? "text" : "password"}
+                        inputMode="numeric"
+                        placeholder="12-digit Aadhaar number"
+                        maxLength={12}
+                        className="h-10 text-xs font-mono pr-9 rounded-xl"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowAadhaar((v) => !v)}
+                        aria-label={showAadhaar ? "Hide Aadhaar" : "Show Aadhaar"}
+                        className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground"
+                      >
+                        {showAadhaar ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">12 digits · Used only for Easebuzz KYC verification</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 3: Settlement bank account */}
+              <div className="border border-border/80 rounded-2xl p-4 bg-card space-y-4">
                 <div className="flex items-center gap-2 text-xs font-bold text-foreground">
                   <CreditCard className="h-4 w-4 text-teal-600" />
-                  <span>Settlement Bank Account (Where Tenant Rent Will Be Deposited)</span>
+                  <span>Settlement bank account</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -587,9 +664,9 @@ export const EasebuzzGatewayCard = () => {
                     <Input
                       value={accountHolderName}
                       onChange={(e) => setAccountHolderName(e.target.value)}
-                      placeholder="e.g. Shivam"
+                      placeholder="Legal name on bank account"
                       required
-                      className="h-9 text-xs"
+                      className="h-10 text-xs rounded-xl"
                     />
                   </div>
 
@@ -599,10 +676,10 @@ export const EasebuzzGatewayCard = () => {
                       <Input
                         value={ifsc}
                         onChange={(e) => handleIfscChange(e.target.value)}
-                        placeholder="e.g. BARB0GONDAX"
+                        placeholder="e.g. HDFC0000001"
                         required
                         maxLength={11}
-                        className="h-9 text-xs font-mono uppercase pr-8"
+                        className="h-10 text-xs font-mono uppercase pr-8 rounded-xl"
                       />
                       {isLookingUpIfsc && (
                         <RefreshCw className="h-3.5 w-3.5 animate-spin text-muted-foreground absolute right-2.5 top-3" />
@@ -615,9 +692,10 @@ export const EasebuzzGatewayCard = () => {
                     <Input
                       value={bankName}
                       onChange={(e) => setBankName(e.target.value)}
-                      placeholder="e.g. Bank of Baroda"
+                      readOnly={ifscLookupOk && Boolean(bankName)}
+                      placeholder="Auto-filled from IFSC"
                       required
-                      className="h-9 text-xs"
+                      className={cn("h-10 text-xs rounded-xl", ifscLookupOk && bankName && "bg-muted/50")}
                     />
                   </div>
 
@@ -626,51 +704,83 @@ export const EasebuzzGatewayCard = () => {
                     <Input
                       value={branch}
                       onChange={(e) => setBranch(e.target.value)}
-                      placeholder="e.g. Gonda Main Branch"
-                      className="h-9 text-xs"
+                      readOnly={ifscLookupOk && Boolean(branch)}
+                      placeholder="Auto-filled from IFSC"
+                      className={cn("h-10 text-xs rounded-xl", ifscLookupOk && branch && "bg-muted/50")}
                     />
                   </div>
 
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">Account Number *</Label>
-                    <Input
-                      value={accountNumber}
-                      onChange={(e) => setAccountNumber(e.target.value)}
-                      placeholder="e.g. 12345678859"
-                      required
-                      className="h-9 text-xs font-mono"
-                    />
+                    <div className="relative">
+                      <Input
+                        value={accountNumber}
+                        onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ""))}
+                        type={showAccountNumber ? "text" : "password"}
+                        inputMode="numeric"
+                        placeholder="Enter account number"
+                        required
+                        className="h-10 text-xs font-mono pr-9 rounded-xl"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowAccountNumber((v) => !v)}
+                        aria-label={showAccountNumber ? "Hide account number" : "Show account number"}
+                        className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground"
+                      >
+                        {showAccountNumber ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
                   </div>
 
                   <div className="space-y-1">
                     <Label className="text-xs font-semibold">Confirm Account Number *</Label>
                     <Input
                       value={confirmAccountNumber}
-                      onChange={(e) => setConfirmAccountNumber(e.target.value)}
-                      placeholder="Re-enter Account Number"
+                      onChange={(e) => setConfirmAccountNumber(e.target.value.replace(/\D/g, ""))}
+                      inputMode="numeric"
+                      placeholder="Re-enter account number"
                       required
-                      className="h-9 text-xs font-mono"
+                      className={cn(
+                        "h-10 text-xs font-mono rounded-xl",
+                        confirmAccountNumber && accountNumber !== confirmAccountNumber
+                          ? "border-destructive focus-visible:ring-destructive"
+                          : "",
+                      )}
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Action Button */}
-              <div className="flex items-center justify-between pt-2">
+              {/* Consent + 0.2% Fee Note */}
+              <div className="space-y-3 rounded-2xl border border-border/80 bg-muted/30 p-4">
+                <label className="flex items-start gap-2.5 cursor-pointer text-xs text-foreground">
+                  <Checkbox
+                    checked={consentChecked}
+                    onCheckedChange={(v) => setConsentChecked(Boolean(v))}
+                    className="mt-0.5"
+                  />
+                  <span>I confirm these details belong to me / my business</span>
+                </label>
+
                 <p className="text-xs text-muted-foreground">
-                  🔒 Encrypted bank settlement integration via Easebuzz. 0% transaction fee.
+                  Online payments: 0.2% per transaction is deducted before settlement.
                 </p>
+              </div>
+
+              {/* Sticky Action Button */}
+              <div className="sticky bottom-0 bg-background/95 backdrop-blur-xs pt-3 pb-1 border-t flex justify-end">
                 <Button
                   type="submit"
-                  disabled={actionLoading}
-                  className="bg-primary hover:bg-primary/90 text-white font-bold text-xs h-10 px-5 gap-2"
+                  disabled={actionLoading || !consentChecked}
+                  className="w-full sm:w-auto bg-[#008080] hover:bg-[#006666] text-white font-bold text-xs h-11 px-6 rounded-xl gap-2"
                 >
                   {actionLoading ? (
                     <RefreshCw className="h-4 w-4 animate-spin" />
                   ) : (
                     <ArrowRight className="h-4 w-4" />
                   )}
-                  {actionLoading ? "Registering on Easebuzz..." : "Register Sub-Merchant & Open KYC Portal"}
+                  {actionLoading ? "Starting verification..." : "Start verification"}
                 </Button>
               </div>
             </form>
@@ -800,6 +910,62 @@ export const EasebuzzGatewayCard = () => {
                   <CheckCircle2 className="h-4 w-4" />
                   Check status
                 </Button>
+              </div>
+
+              {/* Direct 6-digit OTP verification */}
+              <div className="rounded-xl border border-border/80 bg-muted/20 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-foreground">Verify KYC OTP</span>
+                  <button
+                    type="button"
+                    disabled={otpResendTimer > 0 || actionLoading}
+                    onClick={async () => {
+                      setActionLoading(true);
+                      try {
+                        await resendEasebuzzKycOtp();
+                        setOtpResendTimer(30);
+                        toast({ title: "OTP resent" });
+                      } catch (err: any) {
+                        toast({ title: "Could not resend OTP", description: err?.message, variant: "destructive" });
+                      } finally {
+                        setActionLoading(false);
+                      }
+                    }}
+                    className="text-[11px] font-semibold text-[#008080] disabled:text-muted-foreground hover:underline cursor-pointer"
+                  >
+                    {otpResendTimer > 0 ? `Resend in ${otpResendTimer}s` : "Resend OTP"}
+                  </button>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Input
+                    value={kycOtp}
+                    onChange={(e) => setKycOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    inputMode="numeric"
+                    maxLength={6}
+                    placeholder="Enter 6-digit OTP"
+                    className="h-10 text-xs font-mono tracking-[0.25em] text-center sm:max-w-[200px] rounded-xl"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={kycOtp.length !== 6 || actionLoading}
+                    onClick={async () => {
+                      setActionLoading(true);
+                      try {
+                        await verifyEasebuzzKycOtp({ otp: kycOtp });
+                        toast({ title: "OTP verified!" });
+                        await fetchSettings();
+                      } catch (err: any) {
+                        toast({ title: "Verification failed", description: err?.message, variant: "destructive" });
+                      } finally {
+                        setActionLoading(false);
+                      }
+                    }}
+                    className="h-10 px-4 rounded-xl bg-[#008080] hover:bg-[#006666] text-white text-xs font-semibold"
+                  >
+                    Verify OTP
+                  </Button>
+                </div>
               </div>
 
               {/* Direct Link Preview & Copy */}

@@ -41,6 +41,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
+import { SegmentedTabs } from "@/mobile/components/ui/Primitives";
 import { toast } from "@/components/ui/use-toast";
 import { authStorage } from "@/api/http";
 import {
@@ -89,6 +91,7 @@ export const BankAccountManager = () => {
   const [branch, setBranch] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [confirmAccountNumber, setConfirmAccountNumber] = useState("");
+  const [showAccNum, setShowAccNum] = useState(false);
   const [ifscCode, setIfscCode] = useState("");
   const [accountType, setAccountType] = useState<"savings" | "current">("current");
   const [isPrimaryNew, setIsPrimaryNew] = useState(false);
@@ -96,6 +99,7 @@ export const BankAccountManager = () => {
 
   // UPI Form State
   const [upiInput, setUpiInput] = useState("");
+  const [confirmUpiInput, setConfirmUpiInput] = useState("");
   const [upiPayeeName, setUpiPayeeName] = useState("");
   const [upiErrors, setUpiErrors] = useState<string[]>([]);
 
@@ -219,13 +223,16 @@ export const BankAccountManager = () => {
       setBranch("");
       setAccountNumber("");
       setConfirmAccountNumber("");
+      setShowAccNum(false);
       setIfscCode("");
       setAccountType("current");
       setIsPrimaryNew(accounts.length === 0);
       setIfscResult(null);
       setIfscError(null);
     } else {
-      setUpiInput(ownerUpiId || primaryAccount?.upiId || "");
+      const existingUpi = ownerUpiId || primaryAccount?.upiId || "";
+      setUpiInput(existingUpi);
+      setConfirmUpiInput(existingUpi);
       setUpiPayeeName(selectedPg?.name || currentOwner?.name || "PG Ease Stay");
     }
     setIsModalOpen(true);
@@ -240,7 +247,7 @@ export const BankAccountManager = () => {
     const problems: string[] = [];
 
     if (!accountHolder.trim()) problems.push("Account holder name is required.");
-    if (!/^\d{9,18}$/.test(cleanAcc)) problems.push("Account number must be 9 to 18 digits.");
+    if (!/^\d{8,24}$/.test(cleanAcc)) problems.push("Account number must be 8 to 24 digits.");
     if (cleanAcc !== confirmAccountNumber.replace(/\s/g, "")) problems.push("Account numbers do not match.");
     if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(cleanIfsc)) problems.push("Enter a valid 11-digit IFSC code (e.g. HDFC0001234).");
 
@@ -292,12 +299,15 @@ export const BankAccountManager = () => {
     e.preventDefault();
 
     const cleanUpi = upiInput.trim().toLowerCase();
+    const cleanConfirmUpi = confirmUpiInput.trim().toLowerCase();
     const problems: string[] = [];
 
     if (!cleanUpi) {
       problems.push("UPI ID is required.");
     } else if (!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(cleanUpi)) {
-      problems.push("Invalid UPI ID format. Must look like name@bank (e.g. rahul@okhdfcbank, shreepg@icici).");
+      problems.push("Invalid UPI ID format. Must look like name@bank (e.g. pg@okhdfcbank, pg@icici).");
+    } else if (cleanUpi !== cleanConfirmUpi) {
+      problems.push("UPI IDs do not match.");
     }
 
     if (problems.length > 0) {
@@ -795,42 +805,34 @@ export const BankAccountManager = () => {
             </DialogDescription>
           </DialogHeader>
 
-          {/* TAB SELECTOR: BANK vs UPI */}
-          <div className="grid grid-cols-2 p-1 bg-muted/60 rounded-xl my-2 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => {
-                setModalTab("bank");
+          <div className="rounded-xl border border-teal-200 dark:border-teal-900/50 bg-teal-50/70 dark:bg-teal-950/30 px-3 py-2 text-[11px] text-teal-900 dark:text-teal-200">
+            Your bank details are stored securely. Only the last 4 digits are shown.
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Where should payments go?
+            </Label>
+            <SegmentedTabs<"bank" | "upi">
+              value={modalTab}
+              onChange={(next) => {
+                setModalTab(next);
                 setBankErrors([]);
-              }}
-              className={cn(
-                "py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-all",
-                modalTab === "bank"
-                  ? "bg-background text-foreground shadow-xs font-bold"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Building className="h-3.5 w-3.5 text-teal-600" />
-              Bank Account
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setModalTab("upi");
                 setUpiErrors([]);
-                if (!upiInput) setUpiInput(ownerUpiId || primaryAccount?.upiId || "");
-                if (!upiPayeeName) setUpiPayeeName(selectedPg?.name || currentOwner?.name || "PG Ease Stay");
+                if (next === "upi") {
+                  if (!upiInput) {
+                    const existing = ownerUpiId || primaryAccount?.upiId || "";
+                    setUpiInput(existing);
+                    setConfirmUpiInput(existing);
+                  }
+                  if (!upiPayeeName) setUpiPayeeName(selectedPg?.name || currentOwner?.name || "PG Ease Stay");
+                }
               }}
-              className={cn(
-                "py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-all",
-                modalTab === "upi"
-                  ? "bg-background text-foreground shadow-xs font-bold"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <QrCode className="h-3.5 w-3.5 text-teal-600" />
-              UPI ID (VPA)
-            </button>
+              tabs={[
+                { id: "bank", label: "Bank account" },
+                { id: "upi", label: "UPI" },
+              ]}
+            />
           </div>
 
           {/* TAB CONTENT 1: BANK ACCOUNT ONLY */}
@@ -923,8 +925,9 @@ export const BankAccountManager = () => {
                     id={`${formId}-bankName`}
                     value={bankName}
                     onChange={(e) => setBankName(e.target.value)}
+                    readOnly={Boolean(ifscResult?.valid && ifscResult?.bank)}
                     placeholder="e.g. HDFC Bank"
-                    className="h-9 text-xs rounded-xl font-medium"
+                    className={cn("h-9 text-xs rounded-xl font-medium", ifscResult?.valid && ifscResult?.bank && "bg-muted/50")}
                   />
                 </div>
 
@@ -936,8 +939,9 @@ export const BankAccountManager = () => {
                     id={`${formId}-branch`}
                     value={branch}
                     onChange={(e) => setBranch(e.target.value)}
+                    readOnly={Boolean(ifscResult?.valid && ifscResult?.branch)}
                     placeholder="e.g. Nariman Point"
-                    className="h-9 text-xs rounded-xl font-medium"
+                    className={cn("h-9 text-xs rounded-xl font-medium", ifscResult?.valid && ifscResult?.branch && "bg-muted/50")}
                   />
                 </div>
               </div>
@@ -948,25 +952,37 @@ export const BankAccountManager = () => {
                   <Label htmlFor={`${formId}-accNum`} className="text-xs font-semibold">
                     Account Number *
                   </Label>
-                  <Input
-                    id={`${formId}-accNum`}
-                    value={accountNumber}
-                    onChange={(e) => setAccountNumber(e.target.value.replace(/\s+/g, ""))}
-                    type="password"
-                    placeholder="Enter account number"
-                    required
-                    className="h-9 text-xs rounded-xl font-mono"
-                  />
+                  <div className="relative">
+                    <Input
+                      id={`${formId}-accNum`}
+                      value={accountNumber}
+                      onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ""))}
+                      type={showAccNum ? "text" : "password"}
+                      inputMode="numeric"
+                      placeholder="8–24 digit account number"
+                      required
+                      className="h-9 text-xs rounded-xl font-mono pr-9"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAccNum((v) => !v)}
+                      aria-label={showAccNum ? "Hide account number" : "Show account number"}
+                      className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground"
+                    >
+                      {showAccNum ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-1">
                   <Label htmlFor={`${formId}-confirmAcc`} className="text-xs font-semibold">
-                    Confirm Account *
+                    Confirm account number *
                   </Label>
                   <Input
                     id={`${formId}-confirmAcc`}
                     value={confirmAccountNumber}
-                    onChange={(e) => setConfirmAccountNumber(e.target.value.replace(/\s+/g, ""))}
+                    onChange={(e) => setConfirmAccountNumber(e.target.value.replace(/\D/g, ""))}
+                    inputMode="numeric"
                     placeholder="Re-enter account number"
                     required
                     className={cn(
@@ -980,37 +996,31 @@ export const BankAccountManager = () => {
               </div>
 
               {/* Account Type */}
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label className="text-xs font-semibold">Account Type</Label>
-                <Select
+                <SegmentedTabs<"savings" | "current">
                   value={accountType}
-                  onValueChange={(val: "savings" | "current") => setAccountType(val)}
-                >
-                  <SelectTrigger className="h-9 text-xs rounded-xl">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="current">Current Account (Business)</SelectItem>
-                    <SelectItem value="savings">Savings Account (Individual)</SelectItem>
-                  </SelectContent>
-                </Select>
+                  onChange={setAccountType}
+                  tabs={[
+                    { id: "current", label: "Current" },
+                    { id: "savings", label: "Savings" },
+                  ]}
+                />
               </div>
 
-              {/* Set as Primary Checkbox */}
-              <div className="pt-1 flex items-center gap-2">
-                <input
-                  type="checkbox"
+              {/* Make this my primary account switch */}
+              <div className="flex items-center justify-between gap-3 rounded-xl border p-3">
+                <Label htmlFor={`${formId}-primary`} className="text-xs cursor-pointer font-medium">
+                  Make this my primary account
+                </Label>
+                <Switch
                   id={`${formId}-primary`}
                   checked={isPrimaryNew}
-                  onChange={(e) => setIsPrimaryNew(e.target.checked)}
-                  className="h-4 w-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
+                  onCheckedChange={setIsPrimaryNew}
                 />
-                <Label htmlFor={`${formId}-primary`} className="text-xs cursor-pointer font-medium text-muted-foreground">
-                  Set as default primary account for rent collections
-                </Label>
               </div>
 
-              <DialogFooter className="pt-3">
+              <DialogFooter className="sticky bottom-0 bg-background pt-3 border-t">
                 <Button
                   type="button"
                   variant="outline"
@@ -1024,8 +1034,8 @@ export const BankAccountManager = () => {
                   disabled={isSaving}
                   className="bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs gap-1.5"
                 >
-                  {isSaving ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
-                  Add Bank Account
+                  {isSaving ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
+                  Save account
                 </Button>
               </DialogFooter>
             </form>
@@ -1051,13 +1061,32 @@ export const BankAccountManager = () => {
                   id={`${formId}-upiId`}
                   value={upiInput}
                   onChange={(e) => setUpiInput(e.target.value.toLowerCase())}
-                  placeholder="e.g. rahul@okaxis or shreepg@icici"
+                  placeholder="e.g. yourpg@okhdfcbank"
                   required
                   className="h-9 text-xs rounded-xl font-mono font-medium"
                 />
                 <p className="text-[10px] text-muted-foreground">
                   Enter your VPA linked to GPay, PhonePe, Paytm, or BHIM.
                 </p>
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor={`${formId}-confirmUpiId`} className="text-xs font-semibold">
+                  Confirm UPI ID *
+                </Label>
+                <Input
+                  id={`${formId}-confirmUpiId`}
+                  value={confirmUpiInput}
+                  onChange={(e) => setConfirmUpiInput(e.target.value.toLowerCase())}
+                  placeholder="Re-enter UPI ID"
+                  required
+                  className={cn(
+                    "h-9 text-xs rounded-xl font-mono font-medium",
+                    confirmUpiInput && upiInput.trim().toLowerCase() !== confirmUpiInput.trim().toLowerCase()
+                      ? "border-destructive focus-visible:ring-destructive"
+                      : "",
+                  )}
+                />
               </div>
 
               {/* Display / Payee Name */}
