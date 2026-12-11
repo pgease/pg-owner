@@ -206,7 +206,7 @@ export const RentPayments = () => {
   const handleSendWhatsAppReminder = async (row: RentDashboardTenantRow) => {
     if (selectedPgId && row.roomTenantId) {
       try {
-        const res = await sendWhatsAppRentReminder(selectedPgId, row.roomTenantId, { customAmount: row.amountDue });
+        const res = await sendWhatsAppRentReminder(selectedPgId, row.roomTenantId, { amount: row.amountDue });
         toast({ title: "WhatsApp reminder sent", description: res?.message || "Reminder sent successfully via WhatsApp." });
         return;
       } catch (err: any) {

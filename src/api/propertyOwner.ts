@@ -3649,7 +3649,7 @@ export async function updatePublicListing(propertyId: string, payload: any) {
 export async function sendWhatsAppRentReminder(
   propertyId: string,
   roomTenantId: string,
-  data?: { customAmount?: number; dueDate?: string }
+  data?: { amount?: number; dueDate?: string; forceResend?: boolean }
 ) {
   return httpRequest<{ success: boolean; message: string }>(
     `${PROPERTY_OWNER_BASE}/properties/${propertyId}/room-tenants/${roomTenantId}/reminders/rent`,
