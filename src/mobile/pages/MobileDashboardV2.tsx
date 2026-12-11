@@ -16,15 +16,19 @@ import {
   DoorOpen,
   FileSpreadsheet,
   FileText,
+  HelpCircle,
   IndianRupee,
   Info,
   Megaphone,
+  MessageCircle,
   MessageSquareWarning,
   MoreHorizontal,
+  PlayCircle,
   Plus,
   Search,
   ShieldCheck,
   TrendingUp,
+  UserCheck,
   UserPlus,
   Users,
   UtensilsCrossed,
@@ -34,6 +38,9 @@ import { useEntitlements } from "@/hooks/useEntitlements";
 import { useMonthlyOwnerKpis } from "@/hooks/usePropertyOwnerQueries";
 import { usePropertySummary } from "@/mobile/hooks/usePropertySummary";
 import { useNetworkStatus } from "@/mobile/hooks/useNetworkStatus";
+import { useSupportLinks } from "@/hooks/useSupportLinks";
+import { openExternalUrl } from "@/config/links";
+import { AccountManagerSheet } from "@/components/common/AccountManagerSheet";
 import { formatCount } from "@/mobile/utils/formatters";
 import { NAV_REGISTRY, searchNavRegistry } from "@/mobile/navRegistry";
 import { tokens, type IconTone } from "@/mobile/tokens";
@@ -89,6 +96,22 @@ export function MobileDashboardV2() {
   const [moreActionsOpen, setMoreActionsOpen] = useState(false);
   const [countInfoOpen, setCountInfoOpen] = useState(false);
   const [inquiriesOpen, setInquiriesOpen] = useState(false);
+  const [managerSheetOpen, setManagerSheetOpen] = useState(false);
+  const {
+    manager,
+    hasManager,
+    whatsappCommunityUrl,
+    helpCenterUrl,
+    hasSeenAutoSheet,
+    markAutoSheetSeen,
+  } = useSupportLinks();
+
+  useEffect(() => {
+    if (hasManager && !hasSeenAutoSheet && !isOffline) {
+      markAutoSheetSeen();
+      setManagerSheetOpen(true);
+    }
+  }, [hasManager, hasSeenAutoSheet, isOffline, markAutoSheetSeen]);
   const [inquiries, setInquiries] = useState<PropertyInquiryItem[]>([]);
   const [contactedIds, setContactedIds] = useState<Record<string, boolean>>(() => {
     try {
@@ -688,6 +711,74 @@ export function MobileDashboardV2() {
                 <ChevronRight className="h-4 w-4 text-[#008080] shrink-0" />
               </button>
             )}
+
+            {/* Item S: 2x2 Support & Community Blocks */}
+            <section className="space-y-3 pt-1">
+              <SectionHeader title="Support & Community" />
+              <div className="grid grid-cols-2 gap-2.5">
+                <MobileCard
+                  onClick={() => openExternalUrl(whatsappCommunityUrl)}
+                  className="p-3.5 space-y-2.5"
+                >
+                  <IconTile icon={<MessageCircle className="h-5 w-5" />} tone="emerald" size="md" />
+                  <div>
+                    <p className="text-[13.5px] font-semibold text-[var(--ms-ink)] leading-snug">
+                      WhatsApp Community
+                    </p>
+                    <p className="text-[11.5px] text-[var(--ms-ink-3)] truncate mt-0.5">
+                      Offers & owner updates
+                    </p>
+                  </div>
+                </MobileCard>
+
+                {hasManager && manager && (
+                  <MobileCard
+                    onClick={() => setManagerSheetOpen(true)}
+                    className="p-3.5 space-y-2.5"
+                  >
+                    <IconTile icon={<UserCheck className="h-5 w-5" />} tone="violet" size="md" />
+                    <div>
+                      <p className="text-[13.5px] font-semibold text-[var(--ms-ink)] leading-snug">
+                        Account Manager
+                      </p>
+                      <p className="text-[11.5px] text-[var(--ms-ink-3)] truncate mt-0.5">
+                        {manager.name}
+                      </p>
+                    </div>
+                  </MobileCard>
+                )}
+
+                <MobileCard
+                  onClick={() => openExternalUrl(helpCenterUrl)}
+                  className="p-3.5 space-y-2.5"
+                >
+                  <IconTile icon={<PlayCircle className="h-5 w-5" />} tone="sky" size="md" />
+                  <div>
+                    <p className="text-[13.5px] font-semibold text-[var(--ms-ink)] leading-snug">
+                      Video Guides
+                    </p>
+                    <p className="text-[11.5px] text-[var(--ms-ink-3)] truncate mt-0.5">
+                      help.pgease.com
+                    </p>
+                  </div>
+                </MobileCard>
+
+                <MobileCard
+                  onClick={() => navigate("/support")}
+                  className="p-3.5 space-y-2.5"
+                >
+                  <IconTile icon={<HelpCircle className="h-5 w-5" />} tone="amber" size="md" />
+                  <div>
+                    <p className="text-[13.5px] font-semibold text-[var(--ms-ink)] leading-snug">
+                      Help & Support
+                    </p>
+                    <p className="text-[11.5px] text-[var(--ms-ink-3)] truncate mt-0.5">
+                      Call or chat with team
+                    </p>
+                  </div>
+                </MobileCard>
+              </div>
+            </section>
           </>
         )}
       </div>
@@ -869,6 +960,8 @@ export function MobileDashboardV2() {
           ))}
         </div>
       </BottomSheet>
+
+      <AccountManagerSheet open={managerSheetOpen} onOpenChange={setManagerSheetOpen} />
     </PageScaffold>
   );
 }

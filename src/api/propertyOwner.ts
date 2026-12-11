@@ -4590,6 +4590,28 @@ export async function sendTenantPush(
   );
 }
 
+export interface AccountManagerPublicView {
+  id: string;
+  name: string;
+  designation: string | null;
+  phone: string;
+  whatsappPhone: string | null;
+  email: string | null;
+  photoUrl: string | null;
+  workingHours: string | null;
+  languages: string[] | null;
+}
+
+export async function getAccountManager(propertyId?: string | null): Promise<{
+  manager: AccountManagerPublicView | null;
+  matchedBy: "city" | "default" | null;
+}> {
+  const qs = propertyId ? `?propertyId=${encodeURIComponent(propertyId)}` : "";
+  return httpRequest(`${PROPERTY_OWNER_BASE}/account-manager${qs}`, {
+    auth: true,
+  });
+}
+
 
 
 

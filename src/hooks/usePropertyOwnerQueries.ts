@@ -35,6 +35,7 @@ import {
   deleteTenantDue,
   getTenantTimeline,
   getTenantMessagingCapabilities,
+  getAccountManager,
   type TenantTimelineFilter,
   type CreateTenantDueDto,
   getPropertyTenantById,
@@ -1573,6 +1574,14 @@ export function useTenantMessagingCapabilities(
     queryFn: () => getTenantMessagingCapabilities(propertyId!, roomTenantId!),
     enabled: Boolean(propertyId && roomTenantId && enabled),
     staleTime: 15_000,
+  });
+}
+
+export function useAccountManager(propertyId?: string | null) {
+  return useQuery({
+    queryKey: ["account-manager", propertyId || "default"],
+    queryFn: () => getAccountManager(propertyId),
+    staleTime: 10 * 60 * 1000,
   });
 }
 

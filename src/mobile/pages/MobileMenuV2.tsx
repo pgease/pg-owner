@@ -24,8 +24,11 @@ import {
   ShieldCheck,
   Sun,
   Trash2,
+  UserCheck,
   UserCog,
 } from "lucide-react";
+import { useSupportLinks } from "@/hooks/useSupportLinks";
+import { AccountManagerSheet } from "@/components/common/AccountManagerSheet";
 import { authStorage, performLogout } from "@/api/http";
 import { useApp } from "@/context/AppContext";
 import { useEntitlements } from "@/hooks/useEntitlements";
@@ -54,6 +57,8 @@ export default function MobileMenuV2() {
   const { summary } = usePropertySummary(selectedPgId);
   const { isOffline, lastUpdated } = useNetworkStatus();
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [managerSheetOpen, setManagerSheetOpen] = useState(false);
+  const { manager, hasManager, supportPhoneDisplay } = useSupportLinks();
   const [appVersion, setAppVersion] = useState("1.0.13");
   const [isDark, setIsDark] = useState(() =>
     typeof document !== "undefined" ? document.documentElement.classList.contains("dark") : false,
@@ -266,11 +271,20 @@ export default function MobileMenuV2() {
         <section className="space-y-2.5">
           <SectionHeader title="Help & Support" />
           <MobileCard className="p-0 overflow-hidden divide-y divide-[var(--ms-divider)]">
+            {hasManager && manager && (
+              <ListRow
+                tone="violet"
+                icon={<UserCheck className="h-5 w-5" />}
+                title="Account Manager"
+                subtitle={`${manager.name} · Meet & Book Demo`}
+                onClick={() => setManagerSheetOpen(true)}
+              />
+            )}
             <ListRow
               tone="blue"
               icon={<HelpCircle className="h-5 w-5" />}
               title="Help & Support"
-              subtitle="WhatsApp & Call +91 77019 53356"
+              subtitle={`WhatsApp & Call ${supportPhoneDisplay}`}
               onClick={() => navigate("/support")}
             />
             <ListRow
@@ -348,6 +362,7 @@ export default function MobileMenuV2() {
         destructive
         onConfirm={() => performLogout("manual")}
       />
+      <AccountManagerSheet open={managerSheetOpen} onOpenChange={setManagerSheetOpen} />
     </PageScaffold>
   );
 }

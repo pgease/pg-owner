@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Phone, Mail, MessageCircle, Sparkles, Clock, BookOpen, ExternalLink, Send } from "lucide-react";
+import { Phone, Mail, MessageCircle, Sparkles, Clock, BookOpen, ExternalLink, Send, UserCheck } from "lucide-react";
+import { AccountManagerSheet } from "@/components/common/AccountManagerSheet";
+import { useSupportLinks } from "@/hooks/useSupportLinks";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,6 +70,8 @@ const FAQS: { q: string; a: string; to?: string; toLabel?: string }[] = [
 const Support = () => {
   const { properties, selectedPgId } = useApp();
   const selectedPg = properties.find((p) => p.id === selectedPgId);
+  const { manager, hasManager } = useSupportLinks();
+  const [managerSheetOpen, setManagerSheetOpen] = useState(false);
   const ownerName = authStorage.getPropertyOwner()?.name ?? "";
 
   const [category, setCategory] = useState(CATEGORIES[0]);
@@ -136,6 +140,19 @@ const Support = () => {
           }
           meta={SUPPORT_HOURS}
         />
+        {hasManager && manager && (
+          <ChannelCard
+            icon={<UserCheck className="h-5 w-5" />}
+            title="Account Manager"
+            description={manager.designation || "Direct onboarding & PG setup guidance."}
+            action={
+              <Button type="button" variant="outline" className="w-full" onClick={() => setManagerSheetOpen(true)}>
+                Meet {manager.name}
+              </Button>
+            }
+            meta={manager.workingHours || manager.phone}
+          />
+        )}
         <ChannelCard
           icon={<Mail className="h-5 w-5" />}
           title="Email"
@@ -253,6 +270,7 @@ const Support = () => {
           </CardContent>
         </Card>
       </div>
+      <AccountManagerSheet open={managerSheetOpen} onOpenChange={setManagerSheetOpen} />
     </div>
   );
 };

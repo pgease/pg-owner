@@ -145,9 +145,9 @@ export const EaseBuddyAI: React.FC<{
 
   return (
     <>
-      {/* Floating Action Button - Positioned safely above bottom nav & clear of table actions */}
+      {/* Floating Action Button - Above floating navbar on phones (12+64+12=88px) */}
       {!isOpen && (
-        <div className="fixed bottom-8 right-4 z-30 hidden sm:right-6 md:block">
+        <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+88px)] right-4 z-30 md:bottom-8 md:right-6">
           <button
             type="button"
             onClick={() => setIsOpen(true)}

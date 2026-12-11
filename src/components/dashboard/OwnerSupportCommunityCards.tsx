@@ -8,7 +8,8 @@ import {
   CheckCircle2,
   X,
 } from "lucide-react";
-import { AccountManagerModal } from "@/components/common/AccountManagerModal";
+import { AccountManagerSheet } from "@/components/common/AccountManagerSheet";
+import { useSupportLinks } from "@/hooks/useSupportLinks";
 import {
   Dialog,
   DialogContent,
@@ -26,9 +27,21 @@ import {
 export const OwnerSupportCommunityCards: React.FC = () => {
   const [managerModalOpen, setManagerModalOpen] = useState(false);
   const [supportModalOpen, setSupportModalOpen] = useState(false);
+  const {
+    manager,
+    hasManager,
+    whatsappCommunityUrl,
+    helpCenterUrl,
+  } = useSupportLinks();
 
-  const whatsappCommunityUrl =
-    "https://whatsapp.com/channel/0029VbCFK1QATRSlDPtgms2e";
+  const managerInitials = manager?.name
+    ? manager.name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((p) => p[0]?.toUpperCase() || "")
+        .join("")
+    : "";
 
   return (
     <div className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm">
@@ -121,75 +134,62 @@ export const OwnerSupportCommunityCards: React.FC = () => {
           </div>
         </a>
 
-        {/* Card 2: Dedicated Account Manager */}
-        <div
-          onClick={() => setManagerModalOpen(true)}
-          className="group relative flex flex-col justify-between rounded-2xl sm:rounded-3xl bg-[#F4F0FF] border border-[#E5DBFF] p-4 sm:p-5 h-[200px] sm:h-[220px] transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-purple-900/5 cursor-pointer overflow-hidden"
-          title="Connect with Rahul Sharma (Senior PG Specialist)"
-        >
-          <div>
-            <h4 className="text-[16px] sm:text-[18px] font-bold text-slate-900 leading-tight">
-              Your Personal
-              <br />
-              Account Manager
-            </h4>
-            <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-purple-600/10 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-purple-700">
-              <span className="h-1.5 w-1.5 rounded-full bg-purple-500" />
-              Call / Contact
-            </span>
-          </div>
+        {/* Card 2: Dedicated Account Manager (hidden if no manager configured) */}
+        {hasManager && manager && (
+          <div
+            onClick={() => setManagerModalOpen(true)}
+            className="group relative flex flex-col justify-between rounded-2xl sm:rounded-3xl bg-[#F4F0FF] border border-[#E5DBFF] p-4 sm:p-5 h-[200px] sm:h-[220px] transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-purple-900/5 cursor-pointer overflow-hidden"
+            title={`Your account manager · ${manager.name}`}
+          >
+            <div>
+              <h4 className="text-[16px] sm:text-[18px] font-bold text-slate-900 leading-tight">
+                Your Account
+                <br />
+                Manager
+              </h4>
+              <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-purple-600/10 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-purple-700 max-w-full truncate">
+                <span className="h-1.5 w-1.5 rounded-full bg-purple-500 shrink-0" />
+                <span className="truncate">{manager.name}</span>
+              </span>
+            </div>
 
-          {/* 3D Dedicated Manager / Support Specialist Card Illustration */}
-          <div className="relative mx-auto w-full flex items-center justify-center pt-2">
-            <svg
-              className="w-24 sm:w-28 h-24 sm:h-28 drop-shadow-md transition-transform duration-300 group-hover:scale-105"
-              viewBox="0 0 120 120"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              {/* Background Glow Badge */}
-              <circle cx="60" cy="58" r="40" fill="#E9D8FD" />
-              <circle cx="60" cy="58" r="32" fill="#D6BCFA" />
-
-              {/* Headset arc */}
-              <path
-                d="M36 56C36 42.745 46.745 32 60 32C73.255 32 84 42.745 84 56"
-                stroke="#6B46C1"
-                strokeWidth="4"
-                strokeLinecap="round"
-              />
-              {/* Headset Ear Cushions */}
-              <rect x="32" y="52" width="7" height="15" rx="3.5" fill="#553C9A" />
-              <rect x="81" y="52" width="7" height="15" rx="3.5" fill="#553C9A" />
-              {/* Mic wire */}
-              <path d="M36 65C36 74 46 76 52 76" stroke="#553C9A" strokeWidth="2.5" strokeLinecap="round" />
-              <circle cx="53" cy="76" r="3" fill="#319795" />
-
-              {/* Manager Avatar Icon */}
-              <circle cx="60" cy="50" r="14" fill="#6B46C1" />
-              {/* Face/Initials */}
-              <text x="60" y="55" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="bold" fontFamily="sans-serif">
-                RS
-              </text>
-              {/* Torso/Shoulders */}
-              <path d="M42 78C42 68 50 66 60 66C70 66 78 68 78 78" fill="#553C9A" />
-
-              {/* Floating Call Pill */}
-              <g transform="translate(24, 76)">
-                <rect width="72" height="24" rx="12" fill="#FFFFFF" stroke="#D6BCFA" strokeWidth="2" filter="drop-shadow(0px 2px 4px rgba(107,70,193,0.15))" />
-                <circle cx="14" cy="12" r="7" fill="#10B981" />
-                <path d="M11.5 10.5C11.5 13 13 14.5 15.5 14.5" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" />
-                <text x="44" y="15" textAnchor="middle" fill="#4A5568" fontSize="9" fontWeight="bold" fontFamily="sans-serif">
-                  Anil Singh
+            <div className="relative mx-auto w-full flex items-center justify-center pt-2">
+              <svg
+                className="w-24 sm:w-28 h-24 sm:h-28 drop-shadow-md transition-transform duration-300 group-hover:scale-105"
+                viewBox="0 0 120 120"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <circle cx="60" cy="58" r="40" fill="#E9D8FD" />
+                <circle cx="60" cy="58" r="32" fill="#D6BCFA" />
+                <path
+                  d="M36 56C36 42.745 46.745 32 60 32C73.255 32 84 42.745 84 56"
+                  stroke="#6B46C1"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                />
+                <rect x="32" y="52" width="7" height="15" rx="3.5" fill="#553C9A" />
+                <rect x="81" y="52" width="7" height="15" rx="3.5" fill="#553C9A" />
+                <circle cx="60" cy="50" r="14" fill="#6B46C1" />
+                <text x="60" y="55" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="bold" fontFamily="sans-serif">
+                  {managerInitials || "AM"}
                 </text>
-              </g>
-            </svg>
+                <path d="M42 78C42 68 50 66 60 66C70 66 78 68 78 78" fill="#553C9A" />
+                <g transform="translate(24, 76)">
+                  <rect width="72" height="24" rx="12" fill="#FFFFFF" stroke="#D6BCFA" strokeWidth="2" />
+                  <circle cx="14" cy="12" r="7" fill="#10B981" />
+                  <text x="45" y="15" textAnchor="middle" fill="#4A5568" fontSize="8.5" fontWeight="bold" fontFamily="sans-serif">
+                    {manager.name.split(" ")[0]}
+                  </text>
+                </g>
+              </svg>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Card 3: Tutorial help.pgease.com page */}
         <a
-          href="https://help.pgease.com"
+          href={helpCenterUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="group relative flex flex-col justify-between rounded-2xl sm:rounded-3xl bg-[#EBF5FE] border border-[#D0E9FD] p-4 sm:p-5 h-[200px] sm:h-[220px] transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-blue-900/5 cursor-pointer overflow-hidden"
@@ -264,7 +264,7 @@ export const OwnerSupportCommunityCards: React.FC = () => {
 
         {/* Card 4: Help and Support */}
         <a
-          href="https://help.pgease.com"
+          href={helpCenterUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="group relative flex flex-col justify-between rounded-2xl sm:rounded-3xl bg-[#FFF9EC] border border-[#FDE8BF] p-4 sm:p-5 h-[200px] sm:h-[220px] transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-amber-900/5 cursor-pointer overflow-hidden"
@@ -325,8 +325,8 @@ export const OwnerSupportCommunityCards: React.FC = () => {
         </a>
       </div>
 
-      {/* Account Manager Modal */}
-      <AccountManagerModal
+      {/* Account Manager Sheet */}
+      <AccountManagerSheet
         open={managerModalOpen}
         onOpenChange={setManagerModalOpen}
       />
@@ -391,7 +391,7 @@ export const OwnerSupportCommunityCards: React.FC = () => {
                 <p className="text-[11px] text-slate-500">Video guides for bed setup & rent invoices</p>
               </div>
               <a
-                href="https://help.pgease.com"
+                href={helpCenterUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 underline"

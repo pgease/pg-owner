@@ -2,7 +2,15 @@ import React from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Phone, MessageCircle, Mail, HeadphonesIcon, Clock, CheckCircle } from "lucide-react";
+import { Phone, MessageCircle, Mail, HeadphonesIcon, Clock } from "lucide-react";
+import {
+  SUPPORT_EMAIL,
+  SUPPORT_HOURS,
+  SUPPORT_PHONE_DISPLAY,
+  SUPPORT_PHONE_TEL,
+  supportMailtoUrl,
+  supportWhatsAppUrl,
+} from "@/config/links";
 
 interface SupportModalProps {
   open: boolean;
@@ -30,7 +38,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({ open, onOpenChange }
 
         <div className="space-y-3 mt-3">
           <a
-            href="https://wa.me/917500294131?text=Hi%20PG%20Ease%20Support,%20I%20need%20assistance."
+            href={supportWhatsAppUrl("Hi PG Ease Support, I need assistance.")}
             target="_blank"
             rel="noreferrer"
             className="flex items-center justify-between p-3.5 rounded-2xl bg-emerald-950/40 border border-emerald-500/30 hover:bg-emerald-900/40 transition-all group cursor-pointer"
@@ -48,7 +56,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({ open, onOpenChange }
           </a>
 
           <a
-            href="tel:+917500294131"
+            href={SUPPORT_PHONE_TEL}
             className="flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.08] transition-all group cursor-pointer"
           >
             <div className="flex items-center gap-3">
@@ -57,14 +65,14 @@ export const SupportModal: React.FC<SupportModalProps> = ({ open, onOpenChange }
               </div>
               <div>
                 <p className="text-xs font-bold text-white group-hover:text-teal-300 transition-colors">Phone Helpline</p>
-                <p className="text-[11px] text-slate-400">+91 75002 94131</p>
+                <p className="text-[11px] text-slate-400">{SUPPORT_PHONE_DISPLAY} · {SUPPORT_HOURS}</p>
               </div>
             </div>
             <span className="text-xs font-bold text-teal-400">Call &rarr;</span>
           </a>
 
           <a
-            href="mailto:support@pgease.com?subject=PG%20Ease%20Owner%20Support%20Request"
+            href={supportMailtoUrl("PG Ease Owner Support Request")}
             className="flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.08] transition-all group cursor-pointer"
           >
             <div className="flex items-center gap-3">
@@ -73,7 +81,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({ open, onOpenChange }
               </div>
               <div>
                 <p className="text-xs font-bold text-white group-hover:text-indigo-300 transition-colors">Email Desk</p>
-                <p className="text-[11px] text-slate-400">support@pgease.com</p>
+                <p className="text-[11px] text-slate-400">{SUPPORT_EMAIL}</p>
               </div>
             </div>
             <span className="text-xs font-bold text-indigo-400">Email &rarr;</span>

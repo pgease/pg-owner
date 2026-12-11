@@ -9,7 +9,37 @@ const env = import.meta.env as Record<string, string | undefined>;
 export const HELP_CENTER_URL = (env.VITE_HELP_CENTER_URL || "https://help.pgease.com").replace(/\/+$/, "");
 
 /** Public marketing website. */
-export const MARKETING_SITE_URL = "https://pgease.com";
+export const MARKETING_SITE_URL = (env.VITE_LANDING_URL || "https://pgease.com").replace(/\/+$/, "");
+
+export const WHATSAPP_COMMUNITY_URL =
+  "https://whatsapp.com/channel/0029VbCFK1QATRSlDPtgms2e";
+
+export function buildBookDemoUrl(params?: {
+  name?: string | null;
+  phone?: string | null;
+  pgName?: string | null;
+}): string {
+  const sp = new URLSearchParams();
+  if (params?.name?.trim()) sp.set("name", params.name.trim());
+  if (params?.phone?.trim()) sp.set("phone", params.phone.trim());
+  if (params?.pgName?.trim()) sp.set("pg", params.pgName.trim());
+  const qs = sp.toString();
+  return `${MARKETING_SITE_URL}/book-demo${qs ? `?${qs}` : ""}`;
+}
+
+export async function openExternalUrl(url: string): Promise<void> {
+  try {
+    const Browser = (window as any)?.Capacitor?.Plugins?.Browser;
+    const isNative = Boolean((window as any)?.Capacitor?.isNativePlatform?.());
+    if (isNative && Browser?.open) {
+      await Browser.open({ url });
+      return;
+    }
+  } catch {
+    // fallback to window.open
+  }
+  window.open(url, "_blank", "noopener,noreferrer");
+}
 
 /**
  * Live public listing. pgease.in does not serve the listing (SSL fails).
