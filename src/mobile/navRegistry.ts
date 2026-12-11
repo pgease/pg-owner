@@ -283,6 +283,17 @@ export const NAV_REGISTRY: NavRegistryItem[] = [
     gating: { permission: "tenant_view" },
   },
   {
+    id: "tenants.journey",
+    label: "Tenant Journey",
+    subtitle: "Chronological stay, payments & complaints timeline",
+    icon: "History",
+    route: "/tenants",
+    tab: "tenants",
+    category: "tenants",
+    keywords: ["tenant journey", "timeline", "history", "stay", "payments"],
+    gating: { permission: "tenant_view" },
+  },
+  {
     id: "tenants.add",
     label: "Add Tenant",
     subtitle: "Check in a new resident & allocate bed",

@@ -6,7 +6,6 @@ import { getTenantActivityLogs } from "@/api/propertyOwner";
 import { tenantDisplayName, tenantRoomNo } from "@/lib/tenantDisplay";
 import {
   ActivityLogsTimelineFeed,
-  DEFAULT_ACTIVITY_LOGS,
   formatActivityLogToTimelineItem,
   type ActivityTimelineItem,
 } from "@/components/activity-logs/ActivityLogsTimelineFeed";
@@ -46,11 +45,10 @@ export function TenantActivityLogsDrawer({
     enabled: open && !!propId && !!tenantId,
   });
 
-  // Format real or reference timeline items matching the photo
   const timelineItems: ActivityTimelineItem[] = useMemo(() => {
     const rawItems = logsQuery.data?.items || [];
     if (rawItems.length === 0) {
-      return DEFAULT_ACTIVITY_LOGS;
+      return [];
     }
 
     return rawItems.map((log) =>

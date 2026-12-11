@@ -13,6 +13,9 @@ export function isMobileTabRoot(pathname: string): boolean {
 }
 
 export function getParentRoute(pathname: string): string {
+  if (pathname.startsWith("/tenants/") && pathname.endsWith("/journey")) {
+    return pathname.replace(/\/journey$/, "") || "/tenants";
+  }
   if (pathname.startsWith("/tenants/")) return "/tenants";
   if (pathname.startsWith("/rent-payments/") || pathname.startsWith("/payment-approvals")) return "/rent-payments";
   if (pathname.startsWith("/my-pgs/")) return "/my-pgs";
@@ -30,6 +33,7 @@ const TITLE_RULES: { test: (path: string) => boolean; title: string }[] = [
   { test: (p) => p === "/tenants/kyc", title: "KYC" },
   { test: (p) => p.startsWith("/tenants/notice"), title: "Notice period" },
   { test: (p) => p.startsWith("/tenants/guests"), title: "Guests" },
+  { test: (p) => p.startsWith("/tenants/") && p.endsWith("/journey"), title: "Tenant journey" },
   { test: (p) => p.startsWith("/tenants/") && p !== "/tenants", title: "Tenant" },
   { test: (p) => p.startsWith("/leads"), title: "Leads" },
   { test: (p) => p === "/tenants", title: "Tenants" },

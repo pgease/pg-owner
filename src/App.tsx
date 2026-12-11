@@ -10,6 +10,7 @@ import Dashboard from "./pages/Dashboard";
 import Tenants from "./pages/Tenants";
 import AddTenantPage from "./pages/tenants/AddTenantPage";
 import TenantDetailPage from "./pages/tenants/TenantDetailPage";
+import TenantJourneyPage from "./pages/tenants/TenantJourneyPage";
 import MyPGs from "./pages/MyPGs";
 import RentPayments from "./pages/RentPayments";
 import Finance from "./pages/Finance";
@@ -227,6 +228,7 @@ const App = () => {
                         <Route path="/tenants/notice" element={<NoticePeriodPage />} />
                         <Route path="/tenants/onboarding" element={<NoticePeriodPage />} />
                         <Route path="/notice-period" element={<NoticePeriodPage />} />
+                        <Route path="/tenants/:tenantId/journey" element={<TenantJourneyPage />} />
                         <Route path="/tenants/:tenantId" element={<TenantDetailPage />} />
                         <Route path="/tenants" element={<Tenants />} />
                         <Route path="/leads" element={<LeadsPage />} />

@@ -1,7 +1,6 @@
 import {
   ActivityLogsTimelineFeed,
   formatActivityLogToTimelineItem,
-  DEFAULT_ACTIVITY_LOGS,
   type ActivityTimelineItem,
 } from "@/components/activity-logs/ActivityLogsTimelineFeed";
 import { useState, useMemo } from "react";
@@ -205,9 +204,8 @@ export default function ActivityLogsPage() {
     });
   }, [logs, searchTerm]);
 
-    // Format timeline items for the Activity Logs Details Dialog matching reference photo
   const modalTimelineItems: ActivityTimelineItem[] = useMemo(() => {
-    if (!selectedLog) return DEFAULT_ACTIVITY_LOGS;
+    if (!selectedLog) return [];
 
     const currentItem = formatActivityLogToTimelineItem(selectedLog);
     const relatedLogs = logs
@@ -220,13 +218,7 @@ export default function ActivityLogsPage() {
       .slice(0, 3)
       .map((l) => formatActivityLogToTimelineItem(l));
 
-    const combined = [currentItem, ...relatedLogs];
-    const existingIds = new Set(combined.map((c) => c.id));
-    const demosNeeded = DEFAULT_ACTIVITY_LOGS.filter(
-      (d) => !existingIds.has(d.id)
-    );
-
-    return [...combined, ...demosNeeded];
+    return [currentItem, ...relatedLogs];
   }, [selectedLog, logs]);
 
 const getActorDisplay = (type: string, snapshot: any) => {
