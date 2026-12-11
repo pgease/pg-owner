@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Bell, ChevronDown } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import pgeaseIconColor from "@/assets/pgease-icon-color.png";
+import { authStorage } from "@/api/http";
 import { useApp } from "@/context/AppContext";
 import { useOwnerNotifications } from "@/hooks/useOwnerNotifications";
 import { cn } from "@/lib/utils";
@@ -106,8 +107,20 @@ export function MobileAppHeader({
   className?: string;
 }) {
   const navigate = useNavigate();
-  const { properties, selectedPgId, setIsPgSwitcherOpen } = useApp();
+  const { properties, selectedPgId, setIsPgSwitcherOpen, setIsOwnerDrawerOpen } = useApp();
   const { unreadCount } = useOwnerNotifications();
+  const [ownerImgError, setOwnerImgError] = useState(false);
+  const owner = authStorage.getPropertyOwner() as Record<string, unknown> | null;
+  const ownerName = String(owner?.name || "Owner");
+  const ownerPhoto = String(owner?.profilePicture || owner?.avatar || owner?.photoUrl || "").trim();
+  const ownerInitials =
+    ownerName
+      .split(" ")
+      .filter(Boolean)
+      .map((n) => n[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "PG";
   const list = Array.isArray(properties) ? properties : [];
   const foundPg = list.find((p) => p.id === selectedPgId);
 
@@ -117,14 +130,35 @@ export function MobileAppHeader({
 
   const canSwitch = list.length > 1;
 
+  useEffect(() => {
+    setOwnerImgError(false);
+  }, [ownerPhoto]);
+
   return (
     <header
       className={cn("ms-header-gradient text-white px-4 pb-3 sticky top-0 z-30 shadow-xs", className)}
       style={{ paddingTop: headerTopPadding() }}
     >
-      {/* Row 1: Global Sticky PG Switcher + Bell */}
+      {/* Row 1: Owner Avatar Menu Trigger + Sticky PG Switcher + Bell */}
       <div className="flex items-center justify-between gap-2.5 min-h-[44px]">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => setIsOwnerDrawerOpen(true)}
+            className="h-9 w-9 rounded-full bg-white/15 border border-white/30 flex items-center justify-center text-white text-xs font-bold shrink-0 overflow-hidden active:scale-95 transition-transform cursor-pointer"
+            aria-label="Open menu"
+          >
+            {ownerPhoto && !ownerImgError ? (
+              <img
+                src={ownerPhoto}
+                alt={ownerName}
+                onError={() => setOwnerImgError(true)}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span>{ownerInitials}</span>
+            )}
+          </button>
           <PgAvatar pg={selectedPg} size="sm" />
           {showPgSwitcher ? (
             <button
