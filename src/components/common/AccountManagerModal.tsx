@@ -75,7 +75,7 @@ export const AccountManagerModal: React.FC<AccountManagerModalProps> = ({ open, 
             <ul className="space-y-1 text-slate-300 list-disc list-inside">
               <li>Setting up rooms, beds & floor structures</li>
               <li>Setting up Direct UPI intent & verifying rent</li>
-              <li>Custom PG subdomain website setup (Pro Plan)</li>
+              <li>Custom PG subdomain website setup (Included in your plan)</li>
               <li>Staff onboarding & training for wardens</li>
             </ul>
           </div>

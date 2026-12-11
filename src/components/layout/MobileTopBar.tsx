@@ -31,16 +31,10 @@ export function MobileTopBar() {
         className: "bg-amber-100 text-amber-800 border border-amber-300",
       };
     }
-    if (isPro) {
+    if (isPro || isLite) {
       return {
-        label: "Pro",
+        label: "Active",
         className: "bg-teal-100 text-teal-800 border border-teal-300",
-      };
-    }
-    if (isLite) {
-      return {
-        label: "Lite",
-        className: "bg-slate-100 text-slate-700 border border-slate-300",
       };
     }
     return null;

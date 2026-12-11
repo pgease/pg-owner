@@ -20,7 +20,7 @@ interface TrialExpiredGateModalProps {
 export const TrialExpiredGateModal: React.FC<TrialExpiredGateModalProps> = ({
   open,
   onOpenChange,
-  title = "Subscribe to continue",
+  title = "Activate plan to continue",
   description = "Adding tenants, editing rooms, tracking notices and recording rent require an active plan. Your existing data is safe and stays exactly as it is.",
   featureName,
 }) => {
@@ -38,7 +38,7 @@ export const TrialExpiredGateModal: React.FC<TrialExpiredGateModalProps> = ({
           <span className="mb-2 flex h-10 w-10 items-center justify-center rounded-md bg-warning/15 text-warning">
             <Lock className="h-5 w-5" />
           </span>
-          <DialogTitle>{featureName ? `Subscribe to unlock “${featureName}”` : title}</DialogTitle>
+          <DialogTitle>{featureName ? `Plan required for “${featureName}”` : title}</DialogTitle>
           <DialogDescription>
             {featureName
               ? `An active plan is required for “${featureName}”. Your existing data is safe. Buy a plan to continue.`

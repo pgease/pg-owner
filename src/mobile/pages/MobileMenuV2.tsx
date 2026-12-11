@@ -48,8 +48,8 @@ import { applyTheme } from "@/utils/theme";
 
 export default function MobileMenuV2() {
   const navigate = useNavigate();
-  const { selectedPgId } = useApp();
   const entitlements = useEntitlements();
+  const { selectedPgId, properties } = useApp();
   const { summary } = usePropertySummary(selectedPgId);
   const { isOffline, lastUpdated } = useNetworkStatus();
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -73,6 +73,8 @@ export default function MobileMenuV2() {
     applyTheme(next ? "dark" : "light");
   };
 
+  const activePgName =
+    (Array.isArray(properties) ? properties.find((p) => p.id === selectedPgId)?.name : null) || "this PG";
   const owner = authStorage.getPropertyOwner();
   const ownerName = owner?.name && !owner.name.startsWith("user_") ? owner.name : "PG Owner";
   const rawPhone = String((owner as any)?.phone || (owner as any)?.mobileContactNumber || "").replace(/\D/g, "");
@@ -102,37 +104,40 @@ export default function MobileMenuV2() {
 
   const planTitle =
     entitlements.planState === "none"
-      ? "Plan required"
+      ? `No active plan for ${activePgName}`
       : entitlements.planState === "expired"
-        ? `${entitlements.planDisplayName || "Pro plan"} expired${expiryStr ? ` on ${expiryStr}` : ""}`
+        ? `Plan expired${expiryStr ? ` on ${expiryStr}` : ""}`
         : entitlements.planState === "trial"
-          ? "Pro Trial"
-          : `Already on ${entitlements.planDisplayName || "Pro plan"}`;
+          ? `Trial – ${daysLeft} days left`
+          : "Your plan is active";
 
   const planSub =
     entitlements.planState === "none"
       ? dynamicBedPrice
-        ? `₹${dynamicBedPrice}/bed/month · Subscribe to unlock all features`
-        : "Subscribe to unlock all features"
+        ? `₹${dynamicBedPrice}/bed/month · Start your plan to use PG Ease`
+        : "Start your plan to use PG Ease"
       : entitlements.planState === "expired"
-        ? "Renew your subscription to continue all Pro features"
+        ? "Renew to continue"
         : entitlements.planState === "trial"
-          ? `${daysLeft} days left${expiryStr ? ` · Ends ${expiryStr}` : ""}`
+          ? expiryStr
+            ? `Ends on ${expiryStr}`
+            : "Trial access active"
           : [
-              bedLimit > 0 ? `Plan covers ${bedLimit} beds · This PG has ${pgBeds} beds` : `This PG has ${pgBeds} beds`,
-              expiryStr ? `Expires on ${expiryStr} · ${daysLeft} days left` : null,
-              isOverBedLimit ? `Upgrade needed (+${pgBeds - bedLimit} beds)` : null,
+              dynamicBedPrice ? `₹${dynamicBedPrice}/bed/month` : null,
+              bedLimit > 0 ? `Covers ${bedLimit} beds` : `${pgBeds} beds`,
+              expiryStr ? `Renews on ${expiryStr} (${daysLeft} days left)` : null,
+              isOverBedLimit ? `Add ${pgBeds - bedLimit} more beds to your plan` : null,
             ]
               .filter(Boolean)
               .join(" · ");
 
   const planCtaLabel =
     entitlements.planState === "none"
-      ? "View plans"
+      ? "View plan"
       : entitlements.planState === "expired"
         ? "Renew"
         : isOverBedLimit
-          ? "Upgrade"
+          ? "Add beds"
           : "Manage";
 
   const manageRows: Array<{ title: string; sub: string; tone: IconTone; icon: React.ReactNode; to: string; dangerIcon?: boolean }> = [
@@ -202,22 +207,37 @@ export default function MobileMenuV2() {
           </button>
 
           <div className="ms-premium-gradient text-white px-4 py-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="h-9 w-9 rounded-full bg-white/10 flex items-center justify-center shrink-0 text-[var(--ms-premium-gold)]">
-                <Crown className="h-4 w-4" />
-              </span>
-              <div className="min-w-0">
-                <div className="text-[13px] font-semibold truncate text-[var(--ms-premium-gold)]">{planTitle}</div>
-                <div className={`text-[11px] truncate ${entitlements.planState === "active" && daysLeft <= 7 ? "text-amber-300 font-medium" : "text-white/80"}`}>{planSub}</div>
+            {entitlements.isLoading ? (
+              <div className="flex items-center justify-between gap-3 w-full animate-pulse">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <span className="h-9 w-9 rounded-full bg-white/15 shrink-0" />
+                  <div className="space-y-1.5 flex-1">
+                    <div className="h-3.5 w-36 rounded bg-white/25" />
+                    <div className="h-2.5 w-48 rounded bg-white/15" />
+                  </div>
+                </div>
+                <div className="h-7 w-16 rounded-full bg-white/20 shrink-0" />
               </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate("/plans")}
-              className="shrink-0 px-3.5 py-1.5 rounded-full bg-white text-[var(--ms-brand-800)] text-[12px] font-semibold cursor-pointer active:scale-95 transition-transform"
-            >
-              {planCtaLabel}
-            </button>
+            ) : (
+              <>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="h-9 w-9 rounded-full bg-white/10 flex items-center justify-center shrink-0 text-[var(--ms-premium-gold)]">
+                    <Crown className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-semibold truncate text-[var(--ms-premium-gold)]">{planTitle}</div>
+                    <div className={`text-[11px] truncate ${entitlements.planState === "active" && daysLeft <= 7 ? "text-amber-300 font-medium" : "text-white/80"}`}>{planSub}</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate("/plans")}
+                  className="shrink-0 px-3.5 py-1.5 rounded-full bg-white text-[var(--ms-brand-800)] text-[12px] font-semibold cursor-pointer active:scale-95 transition-transform"
+                >
+                  {planCtaLabel}
+                </button>
+              </>
+            )}
           </div>
         </MobileCard>
 

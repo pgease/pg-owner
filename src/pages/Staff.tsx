@@ -226,10 +226,10 @@ const StaffListContent = () => {
             <Shield className="h-5 w-5 text-[var(--brand-600)] shrink-0" />
             <div>
               <p className="text-sm font-semibold text-[var(--gray-900)]">
-                Current plan: {planDisplayName || "Lite"}
+                Current plan: {planDisplayName || "None"}
               </p>
               <p className="text-xs text-[var(--gray-600)]">
-                Role-based access control and advanced staff permissions are available on Pro plan.
+                Role-based access control and staff permissions are included on the PG Ease plan.
               </p>
             </div>
           </div>

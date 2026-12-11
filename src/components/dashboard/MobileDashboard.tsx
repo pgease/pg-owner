@@ -164,9 +164,9 @@ export function MobileDashboard() {
             {entitlements.isExpired
               ? "Subscription Expired"
               : entitlements.isTrial
-              ? `Pro Trial · ${entitlements.daysRemaining}d left`
+              ? `Trial · ${entitlements.daysRemaining}d left`
               : entitlements.isPro
-              ? "PG Ease Pro Active"
+              ? "Your plan is active"
               : "Manage tenants & beds"}
           </p>
         </div>

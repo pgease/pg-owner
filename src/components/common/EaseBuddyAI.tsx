@@ -28,17 +28,17 @@ interface Message {
 const KNOWLEDGE_RESPONSES: Record<string, { answer: string; link?: { label: string; url: string } }> = {
   trial: {
     answer:
-      "PG Ease Pro is priced at ₹29 per bed/month (+18% GST), or yearly with 2 months free, priority support, and a dedicated account manager. Tenants are never charged.",
+      "PG Ease is priced at ₹29 per bed/month (+18% GST), or yearly with 2 months free, priority support, and a dedicated account manager. Tenants are never charged.",
     link: { label: "View Plans & Pricing", url: "/plans" },
   },
   plans: {
     answer:
-      "There is one plan, **PG Ease Pro**, billed per bed monthly or yearly (yearly is 10 months, so 2 months are free). You choose how tenants pay: manual UPI at ₹0, or an automatic gateway after Easebuzz KYC is Active. GST is added at checkout. Open Plans & Subscription for the current price.",
-    link: { label: "Compare Plans", url: "/plans" },
+      "There is one plan, **PG Ease Plan**, billed per bed monthly or yearly (yearly is 10 months, so 2 months are free). You choose how tenants pay: manual UPI at ₹0, or an automatic gateway after Easebuzz KYC is Active (0.2% fee). GST is added at checkout. Open Plans & Subscription for the current price.",
+    link: { label: "View Plan", url: "/plans" },
   },
   upi: {
     answer:
-      "Under the **Lite Plan**, you collect rent directly into your bank account with **0% gateway commission** via UPI Intent & dynamic QR codes. When a tenant pays, they submit their payment reference. You simply click **Approve** or **Reject** in your Rent Collections desk!",
+      "With Direct UPI, you collect rent directly into your bank account with **0% gateway commission** via UPI Intent & dynamic QR codes. When a tenant pays, they submit their payment reference. You simply click **Approve** or **Reject** in Payment Approvals!",
     link: { label: "Go to Rent Collections", url: "/rent-payments" },
   },
   website: {
@@ -113,7 +113,7 @@ export const EaseBuddyAI: React.FC<{
       const q = textToSend.toLowerCase();
       let botResponse: { answer: string; link?: { label: string; url: string } } = {
         answer:
-          "I can assist you with your PG Ease Pro plan, collecting rent via UPI, setting up your custom PG website on Pro, or connecting with your Dedicated Account Manager. Please select one of the suggested topics or contact our 24/7 support desk!",
+          "I can assist you with your PG Ease plan, collecting rent via UPI, setting up your custom PG website, or connecting with your Dedicated Account Manager. Please select one of the suggested topics or contact our 24/7 support desk!",
         link: { label: "Explore Plans", url: "/plans" },
       };
 
@@ -206,10 +206,10 @@ export const EaseBuddyAI: React.FC<{
               <Sparkles className="h-3 w-3 text-[var(--brand-600)]" /> Pricing & Plans
             </button>
             <button
-              onClick={() => handleSend("What is the difference between Lite and Pro plans?")}
+              onClick={() => handleSend("What is included in the PG Ease plan?")}
               className="text-xs whitespace-nowrap bg-white border border-[var(--gray-300)] hover:border-[var(--brand-600)] hover:text-[var(--brand-600)] text-[var(--gray-700)] px-2.5 py-1 rounded-sm transition-colors flex items-center gap-1 font-medium shadow-none"
             >
-              <CreditCard className="h-3 w-3 text-[var(--gray-500)]" /> Lite vs Pro
+              <CreditCard className="h-3 w-3 text-[var(--gray-500)]" /> What's Included
             </button>
             <button
               onClick={() => handleSend("How does Direct UPI intent verification work?")}
@@ -218,7 +218,7 @@ export const EaseBuddyAI: React.FC<{
               <QrCode className="h-3 w-3 text-[var(--gray-500)]" /> UPI Verification
             </button>
             <button
-              onClick={() => handleSend("How to get my PG website on Pro?")}
+              onClick={() => handleSend("How to get my PG website?")}
               className="text-xs whitespace-nowrap bg-white border border-[var(--gray-300)] hover:border-[var(--brand-600)] hover:text-[var(--brand-600)] text-[var(--gray-700)] px-2.5 py-1 rounded-sm transition-colors flex items-center gap-1 font-medium shadow-none"
             >
               <Globe className="h-3 w-3 text-[var(--gray-500)]" /> PG Website

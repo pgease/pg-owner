@@ -271,11 +271,11 @@ export const OwnerDrawer: React.FC<OwnerDrawerProps> = ({ open, onClose, onOpenS
                           : entitlements.isExpired
                           ? "Subscription Expired"
                           : entitlements.isTrial
-                          ? `Pro Trial (${entitlements.daysRemaining}d left)`
+                          ? `Trial (${entitlements.daysRemaining}d left)`
                           : entitlements.isPro
-                          ? "PG Ease Pro Active"
+                          ? "PG Ease Plan Active"
                           : entitlements.isLite
-                          ? "Lite Plan Active"
+                          ? "PG Ease Plan Active"
                           : "Subscription Plan"}
                       </span>
                     </div>

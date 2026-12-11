@@ -136,7 +136,7 @@ export function MobileDashboardV2() {
       : entitlements.isTrial
         ? `Access · ${Math.max(0, entitlements.daysRemaining)}d left`
         : entitlements.isPro
-          ? "Pro Plan"
+          ? "PG Ease Plan"
           : "Active Plan";
 
   const guardOnline = (actionName: string, fn: () => void) => {
@@ -273,9 +273,9 @@ export function MobileDashboardV2() {
                 : entitlements.planState === "expired"
                   ? "Plan expired · Renew"
                   : entitlements.planState === "trial"
-                    ? `Pro Trial · ${days}d left`
+                    ? `Trial · ${days}d left`
                     : overLimit
-                      ? `${planChipLabel} · ${added}/${limit} beds – upgrade`
+                      ? `${planChipLabel} · ${added}/${limit} beds – add beds`
                       : limit > 0
                         ? `${planChipLabel} · ${added}/${limit} beds`
                         : `${planChipLabel} · ${added} beds`;

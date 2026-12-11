@@ -749,7 +749,7 @@ export default function SettingsPage() {
                 <StatusBadge label="Active" tone="success" size="sm" />
               </div>
               <p className="text-xs text-[var(--gray-500)]">
-                Manage Lite / Pro plan subscription and payment invoices
+                Manage your PG Ease plan subscription and payment invoices
               </p>
             </div>
             <ChevronRight className="h-4 w-4 text-[var(--gray-400)] shrink-0 ml-3" />

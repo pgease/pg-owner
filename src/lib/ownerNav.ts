@@ -123,7 +123,6 @@ export const NAV_ITEMS: NavItem[] = [
     url: "/reports",
     icon: BarChart3,
     section: "System",
-    badge: "Pro",
     permissionKey: "account_view_dues",
     featureKey: "advanced_reports",
   },

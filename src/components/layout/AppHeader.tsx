@@ -186,7 +186,7 @@ const AppHeader = ({ onMenuToggle, onSidebarToggle, isSidebarCollapsed }: AppHea
     }
     if (entitlements.isPro) {
       return {
-        label: days > 0 ? `Pro · ${daysLabel}` : "Pro Plan",
+        label: days > 0 ? `Plan · ${daysLabel}` : "PG Ease Plan",
         tone: "text-emerald-100 bg-emerald-400/25 border-emerald-300/40 hover:bg-emerald-400/35 shadow-xs",
       };
     }

@@ -232,8 +232,8 @@ export const RentPayments = () => {
     }
     if (!entitlements.hasFeature("payment_gateway_collection")) {
       toast({
-        title: "Pro Feature: Payment Links",
-        description: "Payment link collection is available exclusively on the Pro plan. Please upgrade to Pro to enable instant payment links.",
+        title: "Plan Required: Payment Links",
+        description: "Payment link collection is included in the PG Ease plan. Activate your plan to enable instant payment links.",
         variant: "destructive",
       });
       navigate("/plans");
@@ -2357,7 +2357,7 @@ export const RentPayments = () => {
           </SheetContent>
         </Sheet>
 
-        {/* Payment Verification Proof Drawer (Lite Plan UTR Approval Desk) */}
+        {/* Payment Verification Proof Drawer (Direct UTR Approval Desk) */}
         <Sheet open={verificationDrawerOpen} onOpenChange={setVerificationDrawerOpen}>
           <SheetContent side={isMobile ? "bottom" : "right"} className="w-full sm:max-w-[480px] p-0 flex flex-col bg-white border-l border-[var(--gray-200)] shadow-overlay max-h-[90dvh] rounded-t-[24px] md:rounded-none md:max-h-none">
             {(() => {

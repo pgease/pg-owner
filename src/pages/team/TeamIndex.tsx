@@ -64,8 +64,8 @@ function TeamIndexInner() {
 
       <FeatureGuard
         feature="staff_roles_permissions"
-        fallbackTitle="Staff Roles & Granular Permissions (Pro Feature)"
-        fallbackDescription="Delegate property tasks, manage caretakers and wardens, and configure granular operational permissions exclusively on the Pro plan."
+        fallbackTitle="Staff Roles & Granular Permissions"
+        fallbackDescription="Delegate property tasks, manage caretakers and wardens, and configure granular operational permissions on the PG Ease plan."
       >
         {!pgId ? (
         <Card>

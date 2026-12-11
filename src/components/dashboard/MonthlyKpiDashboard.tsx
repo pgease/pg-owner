@@ -438,7 +438,7 @@ export const MonthlyKpiDashboard: React.FC<MonthlyKpiDashboardProps> = ({
               onClick={() => navigate("/plans")}
             >
               <Sparkles className="h-4 w-4" />
-              Subscribe to Unlock Analytics
+              Activate Plan to Unlock Analytics
             </Button>
           </div>
         )}

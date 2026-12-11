@@ -762,8 +762,8 @@ export default function Kyc() {
         {activeTab === "agreements" && (
           <FeatureGuard
             feature="digital_rental_agreements"
-            fallbackTitle="Digital Rental Agreements & Aadhaar e-Sign (Pro Feature)"
-            fallbackDescription="Draft legally valid rental agreements, send online Aadhaar e-Sign links, and automate tenant stamp papers exclusively on the Pro plan."
+            fallbackTitle="Digital Rental Agreements & Aadhaar e-Sign"
+            fallbackDescription="Draft legally valid rental agreements, send online Aadhaar e-Sign links, and manage tenant documents on the PG Ease plan (uses agreement credits)."
           >
             <div className="bg-white rounded-[16px] md:rounded-md border border-[var(--gray-200)] p-4 space-y-4">
             <div className="flex flex-wrap gap-2" role="group" aria-label="Agreement status">

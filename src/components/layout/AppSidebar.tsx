@@ -140,7 +140,7 @@ const SidebarContent = ({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
       ? PRO_FEATURE_DESCRIPTIONS[featureKey]
       : {
           title,
-          desc: `${title} is an automated feature included with PG Ease Pro. Upgrade to unlock full access for your PG.`,
+          desc: `${title} is included in the PG Ease plan. Activate a plan to use it across your PG.`,
           highlights: ["Automated operations workflows", "Priority support manager", "Multi-platform access"],
         };
     setProModalFeature({
@@ -263,11 +263,11 @@ const SidebarContent = ({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
           type="button"
           onClick={() => handleLockedFeatureClick(child.title, child.featureKey)}
           className="flex h-[36px] w-full items-center justify-between gap-2 rounded-lg px-2.5 text-left text-[14.5px] text-teal-100/75 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
-          title="Available on the Pro plan. Click to view details."
+          title="Included in the PG Ease plan. Click to view details."
         >
           <span className="truncate">{child.title}</span>
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 border border-amber-300/30 px-1.5 py-0.5 text-[10.5px] font-black text-amber-200">
-            <Lock className="h-2.5 w-2.5" aria-hidden /> Pro
+            <Lock className="h-2.5 w-2.5" aria-hidden /> Plan
           </span>
         </button>
       );
@@ -345,7 +345,7 @@ const SidebarContent = ({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
           </TooltipTrigger>
           <TooltipContent side="right" className="text-xs bg-slate-900 text-white border-slate-700 shadow-xl">
             {item.title}
-            {featLocked && isOwner ? " · Pro" : ""}
+            {featLocked && isOwner ? " · Plan required" : ""}
           </TooltipContent>
         </Tooltip>
       );
@@ -404,12 +404,12 @@ const SidebarContent = ({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
           type="button"
           onClick={() => handleLockedFeatureClick(item.title, item.featureKey)}
           className="flex h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-[16px] font-medium text-teal-100/75 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
-          title="Available on the Pro plan. Click to view details."
+          title="Included in the PG Ease plan. Click to view details."
         >
           <Icon className="h-5 w-5 shrink-0 text-teal-200/75" aria-hidden />
           <span className="flex-1 text-left truncate">{item.title}</span>
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 border border-amber-300/30 px-1.5 py-0.5 text-[10.5px] font-black text-amber-200">
-            <Lock className="h-2.5 w-2.5" aria-hidden /> Pro
+            <Lock className="h-2.5 w-2.5" aria-hidden /> Plan
           </span>
         </button>
       );
@@ -712,7 +712,7 @@ const SidebarContent = ({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
                       ? `Trial · ${subAccess.trialDaysRemaining}d left`
                       : subAccess.isExpired
                       ? "Plan Expired"
-                      : `${subAccess.planDisplayName || "PG Ease Pro"} Active`}
+                      : `${subAccess.planDisplayName || "PG Ease Plan"} Active`}
                   </p>
                   <p className="text-[10.5px] text-teal-200/80 truncate leading-tight mt-0.5">
                     {subAccess.isExpired ? "Tap to renew" : "Manage beds & plans"}
@@ -814,7 +814,7 @@ const SidebarContent = ({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
           <DialogHeader className="space-y-2">
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 text-xs font-black text-amber-700 dark:text-amber-300">
-                <Crown className="h-3.5 w-3.5 text-amber-600" /> Pro Feature
+                <Crown className="h-3.5 w-3.5 text-amber-600" /> PG Ease Plan Feature
               </span>
             </div>
             <DialogTitle className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -827,7 +827,7 @@ const SidebarContent = ({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
 
           {proModalFeature.highlights && proModalFeature.highlights.length > 0 ? (
             <div className="mt-3 rounded-2xl bg-teal-50/70 dark:bg-teal-950/40 border border-teal-100 dark:border-teal-900/60 p-3.5 space-y-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">Included in PG Ease Pro</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">Included in your PG Ease Plan</p>
               <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
                 {proModalFeature.highlights.map((h, i) => (
                   <li key={i} className="flex items-start gap-2">

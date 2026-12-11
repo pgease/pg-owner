@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Loader2,
   Phone,
@@ -41,6 +42,7 @@ declare global {
 
 export default function Plans() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">("monthly");
   const [payMode, setPayMode] = useState<"MANUAL" | "GATEWAY">("MANUAL");
   const [upiId, setUpiId] = useState("");
@@ -64,8 +66,8 @@ export default function Plans() {
       return [
         {
           id: (cat as any).id || (plansData as any)?.id || "pro",
-          name: cat.name || "PG Ease Pro",
-          displayName: cat.displayName || cat.name || "PG Ease Pro",
+          name: cat.name || "PG Ease Plan",
+          displayName: cat.displayName || cat.name || "PG Ease Plan",
           description:
             cat.description ||
             "Complete PG management system with rent collection, tenant KYC, and automated reminders.",
@@ -389,8 +391,12 @@ export default function Plans() {
               }
               toast({
                 title: "Subscription Activated! 👑",
-                description: `${selectedPg?.name || "Your PG"} has been upgraded to ${activePlan?.displayName || activePlan?.name || "Pro"} for ${selectedBeds} beds.`,
+                description: `${selectedPg?.name || "Your PG"} is now active on ${activePlan?.displayName || activePlan?.name || "PG Ease Plan"} for ${selectedBeds} beds.`,
               });
+              await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ["currentPlan"] }),
+                queryClient.invalidateQueries({ queryKey: ["my-features"] }),
+              ]);
               refetchCurrentPlan();
             } catch (err: any) {
               toast({
@@ -815,7 +821,7 @@ export default function Plans() {
         {/* Itemized Pricing & GST Breakdown */}
         <div className="border-t border-[#EEF1F3] pt-4 space-y-3">
           <p className="text-sm font-semibold text-[#18212B]">
-            Billing Breakdown ({activePlan?.displayName || activePlan?.name || "PG Ease Pro"})
+            Billing Breakdown ({activePlan?.displayName || activePlan?.name || "PG Ease Plan"})
           </p>
           <div className="rounded-lg border border-[#E2E6EA] bg-[#F8FAFC] p-3.5 space-y-2 text-xs">
             <div className="flex items-center justify-between text-[#556270]">

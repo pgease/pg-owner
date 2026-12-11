@@ -398,8 +398,8 @@ export default function Reports() {
 
         <FeatureGuard
           feature="advanced_reports"
-          fallbackTitle="Advanced Reports & 95-Column Exports (Pro Feature)"
-          fallbackDescription="Generate and export comprehensive 95-column master spreadsheets, compliance records, and collections ledgers exclusively on the Pro plan."
+          fallbackTitle="Advanced Reports & 95-Column Exports"
+          fallbackDescription="Generate and export comprehensive 95-column master spreadsheets, compliance records, and collections ledgers on the PG Ease plan."
         >
           {!selectedPgId ? (
           <div className="bg-white rounded-md border border-[var(--gray-200)] p-8">

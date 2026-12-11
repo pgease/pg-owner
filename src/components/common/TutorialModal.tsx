@@ -13,7 +13,7 @@ const TUTORIALS = [
   {
     id: "upi",
     title: "How to Collect Rent via Direct UPI Intent & Manual Verify",
-    plan: "Lite & Pro",
+    plan: "Included in Plan",
     duration: "2 min guide",
     icon: QrCode,
     steps: [
@@ -38,11 +38,11 @@ const TUTORIALS = [
   {
     id: "website",
     title: "How to Setup Your PG Website ({pgname}.pgease.com)",
-    plan: "Lite & Pro",
+    plan: "Included in Plan",
     duration: "3 min guide",
     icon: Globe,
     steps: [
-      "Activate your Lite or Pro plan.",
+      "Activate your PG Ease plan.",
       "In Property Settings, enter your desired subdomain (e.g. madhavpg).",
       "Upload PG photos, food menu, rules and amenities.",
       "Your live public site (e.g. madhavpg.pgease.com) goes live with direct tenant booking form!",

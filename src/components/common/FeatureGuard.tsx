@@ -51,8 +51,8 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
   const description =
     fallbackDescription ||
     (isExpired
-      ? "Your PG Ease Pro plan has concluded. Reactivate your subscription with Lite or Pro to use this feature."
-      : "This advanced automation is available on the PG Ease Pro Plan. Upgrade to unlock full access.");
+      ? "Your PG Ease plan has concluded. Renew your subscription to use this feature."
+      : "Available on the PG Ease plan. Activate your plan to unlock full access.");
 
   if (inline) {
     return (
@@ -79,7 +79,7 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
 
         <div className="space-y-1.5">
           <Badge className="bg-teal-600/15 text-teal-700 dark:text-teal-300 border border-teal-600/30 text-[10px] font-bold uppercase tracking-wider">
-            {isExpired ? "Subscription Expired" : "Pro Plan Feature"}
+            {isExpired ? "Subscription Expired" : "Included in PG Ease Plan"}
           </Badge>
           <h3 className="text-lg font-bold text-foreground">{title}</h3>
           <p className="text-xs text-muted-foreground leading-relaxed">

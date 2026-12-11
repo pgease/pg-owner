@@ -47,7 +47,7 @@ interface EverydayAction {
   question: string;
   explanation: string;
   type: "view" | "edit";
-  planRequired: "Free" | "Lite (₹29)" | "Pro (₹29)";
+  planRequired: "Free" | "Included (₹29/bed/mo)";
   manager: boolean;
   caretaker: boolean;
   cleaner: boolean;
@@ -62,7 +62,7 @@ const EVERYDAY_ACTIONS: EverydayAction[] = [
     question: "Can see who paid rent and pending dues?",
     explanation: "If turned OFF, all rent amounts, tenant dues, and payment screens are completely HIDDEN from staff.",
     type: "view",
-    planRequired: "Lite (₹29)",
+    planRequired: "Included (₹29/bed/mo)",
     manager: true,
     caretaker: false, // User requested: hide rent from caretaker
     cleaner: false,   // User requested: hide rent from cleaner
@@ -74,7 +74,7 @@ const EVERYDAY_ACTIONS: EverydayAction[] = [
     question: "Can collect and record rent payments?",
     explanation: "Allows staff to collect cash or offline UPI and issue a receipt voucher to tenant.",
     type: "edit",
-    planRequired: "Lite (₹29)",
+    planRequired: "Included (₹29/bed/mo)",
     manager: true,
     caretaker: false,
     cleaner: false,
@@ -86,7 +86,7 @@ const EVERYDAY_ACTIONS: EverydayAction[] = [
     question: "Can send WhatsApp rent reminders?",
     explanation: "Send 1-click payment reminder alerts to tenants who have overdue balances.",
     type: "edit",
-    planRequired: "Lite (₹29)",
+    planRequired: "Included (₹29/bed/mo)",
     manager: true,
     caretaker: false,
     cleaner: false,
@@ -98,7 +98,7 @@ const EVERYDAY_ACTIONS: EverydayAction[] = [
     question: "Can log daily property expenses?",
     explanation: "Record petty cash payments for plumbing, electricals, groceries, or cleaning supplies.",
     type: "edit",
-    planRequired: "Lite (₹29)",
+    planRequired: "Included (₹29/bed/mo)",
     manager: true,
     caretaker: false,
     cleaner: false,
@@ -148,7 +148,7 @@ const EVERYDAY_ACTIONS: EverydayAction[] = [
     question: "Can shift tenants to another room?",
     explanation: "Move tenants to different floors or vacant rooms.",
     type: "edit",
-    planRequired: "Lite (₹29)",
+    planRequired: "Included (₹29/bed/mo)",
     manager: true,
     caretaker: true,
     cleaner: false,
@@ -174,7 +174,7 @@ const EVERYDAY_ACTIONS: EverydayAction[] = [
     question: "Can add new rooms or change room prices?",
     explanation: "Create new rooms, change room capacity, or modify monthly rent pricing.",
     type: "edit",
-    planRequired: "Lite (₹29)",
+    planRequired: "Included (₹29/bed/mo)",
     manager: true,
     caretaker: true,
     cleaner: false,
@@ -200,7 +200,7 @@ const EVERYDAY_ACTIONS: EverydayAction[] = [
     question: "Can update status and resolve complaints?",
     explanation: "Mark complaints as In Progress or Resolved after repairs are completed.",
     type: "edit",
-    planRequired: "Lite (₹29)",
+    planRequired: "Included (₹29/bed/mo)",
     manager: true,
     caretaker: true,
     cleaner: false,
@@ -264,7 +264,7 @@ const EVERYDAY_ACTIONS: EverydayAction[] = [
     question: "Can send messages in PG Group Chat?",
     explanation: "Post official announcements and chat with tenants in the private verified PG group.",
     type: "edit",
-    planRequired: "Pro (₹29)",
+    planRequired: "Included (₹29/bed/mo)",
     manager: true,
     caretaker: true,
     cleaner: false,
@@ -339,7 +339,7 @@ export default function PermissionsMatrixPage() {
             <Users className="h-3.5 w-3.5" /> Staff Roles Guide (Cleaner, Caretaker, Manager)
           </TabsTrigger>
           <TabsTrigger value="plans" className="text-xs gap-1.5">
-            <Layers className="h-3.5 w-3.5" /> Plan & Pricing Breakdown (Free vs Lite vs Pro)
+            <Layers className="h-3.5 w-3.5" /> Plan & Pricing (₹29/bed/month)
           </TabsTrigger>
           <TabsTrigger value="simple_explainer" className="text-xs gap-1.5">
             <HelpCircle className="h-3.5 w-3.5" /> What Happens When a Feature is OFF?
@@ -503,119 +503,72 @@ export default function PermissionsMatrixPage() {
           </Card>
         </TabsContent>
 
-        {/* Tab 2: Plan & Pricing in Simple Words */}
+        {/* Tab 2: Single Plan & Pricing in Simple Words */}
         <TabsContent value="plans" className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Free Plan */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Single PG Ease Plan */}
+            <Card className="border-teal-300 bg-teal-50/20 dark:bg-teal-950/10 shadow-2xs ring-1 ring-teal-500/30">
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <Badge className="bg-[#008080] text-white text-xs font-bold">
+                    PG EASE PLAN
+                  </Badge>
+                  <span className="text-sm font-black text-teal-700 dark:text-teal-300">₹29 / bed / mo</span>
+                </div>
+                <CardTitle className="text-base font-bold pt-1">Complete PG Operations & Staff Permissions</CardTitle>
+                <CardDescription className="text-xs">
+                  One simple plan with every feature unlocked: rent tracking, WhatsApp reminders, staff roles, direct UPI & online collection.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2.5 text-xs text-muted-foreground">
+                <div className="space-y-1.5 pt-1">
+                  <p className="flex items-center gap-2 text-foreground font-medium">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Room Layout, Tenants, Dues & Receipts
+                  </p>
+                  <p className="flex items-center gap-2 text-foreground font-medium">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> WhatsApp Rent & Notice Reminders
+                  </p>
+                  <p className="flex items-center gap-2 text-foreground font-medium">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Granular Staff Roles (Hide Money from Caretakers/Cleaners)
+                  </p>
+                  <p className="flex items-center gap-2 text-foreground font-medium">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Direct UPI (0% fee) & Automatic Gateway (0.2% fee)
+                  </p>
+                  <p className="flex items-center gap-2 text-foreground font-medium">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Expenses, Notice Board, Public PG Listing & Audit Logs
+                  </p>
+                </div>
+                <div className="pt-3 border-t text-[11px] text-teal-800 dark:text-teal-300 font-semibold">
+                  ✓ Yearly billing gives 2 months free (10 months priced).
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Optional Add-On Credits */}
             <Card className="border-border/70 shadow-2xs">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
-                  <Badge variant="outline" className="text-xs font-bold text-muted-foreground">
-                    FREE PLAN
+                  <Badge variant="outline" className="text-xs font-bold text-foreground">
+                    SEPARATE CREDITS
                   </Badge>
-                  <span className="text-sm font-black text-foreground">₹0 / month</span>
+                  <span className="text-xs font-semibold text-muted-foreground">Pay as needed</span>
                 </div>
-                <CardTitle className="text-base font-bold pt-1">Basic Management</CardTitle>
+                <CardTitle className="text-base font-bold pt-1">KYC & Digital Agreement Credits</CardTitle>
                 <CardDescription className="text-xs">
-                  Everything needed to run a small PG manually without automated reminders.
+                  Aadhaar DigiLocker KYC and e-Sign rental agreements use separately purchased credits.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-2.5 text-xs text-muted-foreground">
                 <div className="space-y-1.5 pt-1">
                   <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Room Layout & Bed Slots
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> KYC Credits for DigiLocker Aadhaar verification
                   </p>
                   <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Tenant Profiles & Contacts
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> KYC + Agreement Credits for Aadhaar e-Sign rental contracts
                   </p>
                   <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Maintenance Complaints Desk
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Purchased anytime from the KYC & Topup Credits desk
                   </p>
-                  <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Daily Tenant Attendance
-                  </p>
-                  <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Mobile App Login for Staff
-                  </p>
-                </div>
-                <div className="pt-3 border-t text-[11px] text-muted-foreground">
-                  Rent dues tracking and WhatsApp reminders are locked on Free plan.
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Lite Plan */}
-            <Card className="border-amber-300 bg-amber-50/20 dark:bg-amber-950/10 shadow-2xs ring-1 ring-amber-400/40">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <Badge className="bg-amber-500 text-white text-xs font-bold">
-                    LITE PLAN (RECOMMENDED)
-                  </Badge>
-                  <span className="text-sm font-black text-amber-700 dark:text-amber-400">₹29 / bed / mo</span>
-                </div>
-                <CardTitle className="text-base font-bold pt-1">Rent & Staff Delegation</CardTitle>
-                <CardDescription className="text-xs">
-                  Unlock full rent tracking, WhatsApp reminders, and custom staff roles.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2.5 text-xs text-muted-foreground">
-                <div className="space-y-1.5 pt-1">
-                  <p className="flex items-center gap-2 text-foreground font-bold">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Everything in Free Plan
-                  </p>
-                  <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Rent Dues & Received Payments
-                  </p>
-                  <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> WhatsApp Payment Reminders
-                  </p>
-                  <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Hide Money from Caretakers/Cleaners
-                  </p>
-                  <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Property Expense Tracking
-                  </p>
-                </div>
-                <div className="pt-3 border-t text-[11px] text-foreground font-semibold">
-                  ✓ Ideal for managing properties with multiple staff members.
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Pro Plan */}
-            <Card className="border-purple-300 bg-purple-50/20 dark:bg-purple-950/10 shadow-2xs">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <Badge className="bg-purple-600 text-white text-xs font-bold">
-                    PRO PLAN (FULL POWER)
-                  </Badge>
-                  <span className="text-sm font-black text-purple-700 dark:text-purple-400">₹29 / bed / mo</span>
-                </div>
-                <CardTitle className="text-base font-bold pt-1">Automation & PG Group Chat</CardTitle>
-                <CardDescription className="text-xs">
-                  Private verified PG chat, payment gateway auto-collection, and PG website.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2.5 text-xs text-muted-foreground">
-                <div className="space-y-1.5 pt-1">
-                  <p className="flex items-center gap-2 text-foreground font-bold">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Everything in Lite Plan
-                  </p>
-                  <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-purple-600 shrink-0" /> Private PG Group Chat (Verified)
-                  </p>
-                  <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-purple-600 shrink-0" /> Automated Payment Gateway
-                  </p>
-                  <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-purple-600 shrink-0" /> Dedicated Public PG Website
-                  </p>
-                  <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-purple-600 shrink-0" /> Permanent Record Deletion / Purge
-                  </p>
-                </div>
-                <div className="pt-3 border-t text-[11px] text-purple-700 dark:text-purple-300 font-semibold">
-                  ✓ Included in active subscription plan
                 </div>
               </CardContent>
             </Card>

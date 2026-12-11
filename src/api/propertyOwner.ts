@@ -2462,7 +2462,7 @@ export function normalizeProCatalog(json: any): ProPlanCatalog | null {
   if (!cycles.length) return null;
   const enabled = Boolean(source.offer?.enabled);
   return {
-    name: source.name || "PG Ease Pro",
+    name: source.name || "PG Ease Plan",
     gstPercent: Number(source.gstPercent ?? 18),
     offer: { enabled, badge: enabled ? source.offer?.badge || null : null },
     features: Array.isArray(source.features) ? source.features : [],

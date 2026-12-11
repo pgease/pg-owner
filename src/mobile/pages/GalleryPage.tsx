@@ -47,7 +47,7 @@ export default function GalleryPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <StatusChip label="KYC Pending" tone="pending" />
-            <StatusChip label="Pro Plan" tone="teal" />
+            <StatusChip label="PG Ease Plan" tone="teal" />
             <StatusChip label="Paid" tone="success" />
             <StatusChip label="Overdue" tone="error" />
           </div>

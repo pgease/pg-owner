@@ -226,29 +226,45 @@ export function useEntitlements(): EntitlementsInfo {
   const owner = authStorage.getPropertyOwner();
 
   return useMemo(() => {
-    // 1. Resolve normalized status from API
-    let rawStatus: SubscriptionStatus = "TRIAL";
+    // 1. Resolve normalized status from API (driven by subscriptionStatus / subscriptionState, never by plan name)
+    let rawStatus: SubscriptionStatus = "PLAN_REQUIRED";
 
     const apiPayload = (featuresData as any)?.data || featuresData;
     const apiSub = apiPayload?.subscription || currentPlanData?.subscription;
-    if (apiSub?.status) {
-      rawStatus = apiSub.status;
-    } else {
-      // Evaluate from currentPlanData or apiPayload
-      const planNameStr = (apiPayload?.planName || currentPlanData?.currentPlan?.name || "").toLowerCase();
-      const statusStr = (currentPlanData?.subscriptionStatus || "").toLowerCase();
+    const subState = String(
+      apiSub?.subscriptionState ||
+      apiPayload?.subscriptionState ||
+      (currentPlanData as any)?.subscriptionState ||
+      "",
+    ).toUpperCase();
+    const statusStr = String(
+      apiSub?.status ||
+      currentPlanData?.subscriptionStatus ||
+      "",
+    ).toLowerCase();
 
-      if (statusStr === "plan_required") {
-        rawStatus = "PLAN_REQUIRED";
-      } else if (statusStr === "expired") {
-        rawStatus = "EXPIRED";
-      } else if (planNameStr.includes("pro") && (statusStr === "active" || statusStr === "pro")) {
+    if (apiSub?.status && ["PRO", "LITE", "TRIAL", "EXPIRED", "PLAN_REQUIRED"].includes(String(apiSub.status).toUpperCase())) {
+      const upper = String(apiSub.status).toUpperCase() as SubscriptionStatus;
+      // Treat any non-lite active plan as full single-plan access (PRO)
+      if (upper === "LITE" && !String(apiSub?.planName || "").toLowerCase().includes("lite")) {
         rawStatus = "PRO";
-      } else if (planNameStr.includes("lite") && (statusStr === "active" || statusStr === "lite")) {
-        rawStatus = "LITE";
       } else {
-        rawStatus = "TRIAL";
+        rawStatus = upper;
       }
+    } else if (subState === "PLAN_REQUIRED" || statusStr === "plan_required" || statusStr === "none") {
+      rawStatus = "PLAN_REQUIRED";
+    } else if (subState === "EXPIRED" || statusStr === "expired") {
+      rawStatus = "EXPIRED";
+    } else if (subState === "TRIAL" || statusStr === "trial") {
+      rawStatus = "TRIAL";
+    } else if (subState === "ACTIVE" || statusStr === "active" || statusStr === "pro" || (currentPlanData as any)?.hasActiveSubscription) {
+      rawStatus = "PRO";
+    } else if (statusStr === "lite") {
+      rawStatus = String(apiPayload?.planName || currentPlanData?.currentPlan?.name || "").toLowerCase().includes("lite")
+        ? "LITE"
+        : "PRO";
+    } else {
+      rawStatus = "PLAN_REQUIRED";
     }
 
     // 2. Resolve trial days and dates from API (no hardcoded 45-day fallback)
@@ -368,16 +384,17 @@ export function useEntitlements(): EntitlementsInfo {
     const planName = isPlanRequired
       ? "Plan Required"
       : isTrial
-      ? "Pro Trial"
-      : serverDisplayName || (rawStatus === "PRO" ? "Pro Plan" : "Free Plan");
+      ? "Trial"
+      : serverDisplayName || "PG Ease Plan";
 
     const planDisplayName = isPlanRequired
       ? "Plan Required"
       : isTrial
-      ? "Pro Trial"
-      : serverDisplayName || (rawStatus === "PRO" ? "Pro Plan" : "Free Plan");
+      ? "Trial"
+      : serverDisplayName || "PG Ease Plan";
 
-    const pricePerBed = isPro ? 49 : 29;
+    const pricePerBed =
+      Number(apiSub?.pricePerBed || currentPlanData?.currentPlan?.pricePerBed || 0) || 29;
 
     // 4. Build normalized features map
     const featuresMap: Record<string, boolean> = {};

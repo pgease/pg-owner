@@ -144,7 +144,7 @@ export default function FeatureCataloguePage() {
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                        <Lock className="h-3 w-3" /> Locked (Pro)
+                        <Lock className="h-3 w-3" /> Plan Required
                       </span>
                     )}
                   </TableCell>

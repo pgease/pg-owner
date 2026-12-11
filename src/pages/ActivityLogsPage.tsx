@@ -264,8 +264,8 @@ const getActorDisplay = (type: string, snapshot: any) => {
 
       <FeatureGuard
         feature="audit_logs"
-        fallbackTitle="Audit Logs (Pro Feature)"
-        fallbackDescription="Audit logs & operational activity tracking is exclusive to the Pro plan. Upgrade to inspect staff actions, timestamped changes, and tenant updates across all your properties."
+        fallbackTitle="Audit Logs"
+        fallbackDescription="Audit logs & operational activity tracking is included in the PG Ease plan. Activate a plan to inspect staff actions, timestamped changes, and tenant updates."
       >
         {/* FILTER & SEARCH TOOLBAR */}
         <Card className="rounded-2xl border-border/80 shadow-xs">
