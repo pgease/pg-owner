@@ -3663,6 +3663,65 @@ export async function sendWhatsAppRentReminder(
   );
 }
 
+export type RentReminderIneligibilityReason = "NO_PHONE" | "SENT_24H" | "NO_DUES" | null;
+
+export interface RentReminderEligibilityItem {
+  roomTenantId: string;
+  eligible: boolean;
+  reason: RentReminderIneligibilityReason;
+  lastReminderAt: string | null;
+}
+
+export interface BulkRentReminderResultItem {
+  roomTenantId: string;
+  status: "sent" | "skipped" | "failed";
+  code: string | null;
+  message?: string;
+}
+
+export interface BulkRentReminderResponse {
+  results: BulkRentReminderResultItem[];
+  summary: {
+    total: number;
+    sent: number;
+    skipped: number;
+    failed: number;
+  };
+}
+
+export async function getRentReminderEligibility(
+  propertyId: string,
+  month?: number,
+  year?: number
+): Promise<RentReminderEligibilityItem[]> {
+  const qs = new URLSearchParams();
+  if (month != null) qs.set("month", String(month));
+  if (year != null) qs.set("year", String(year));
+  const query = qs.toString();
+  return httpRequest<RentReminderEligibilityItem[]>(
+    `${PROPERTY_OWNER_BASE}/properties/${propertyId}/reminders/rent/eligibility${query ? `?${query}` : ""}`,
+    {
+      method: "GET",
+      auth: true,
+    }
+  );
+}
+
+export async function sendBulkRentReminders(
+  propertyId: string,
+  roomTenantIds: string[],
+  forceResend = false
+): Promise<BulkRentReminderResponse> {
+  return httpRequest<BulkRentReminderResponse>(
+    `${PROPERTY_OWNER_BASE}/properties/${propertyId}/reminders/rent/bulk`,
+    {
+      method: "POST",
+      auth: true,
+      body: { roomTenantIds, forceResend },
+    }
+  );
+}
+
 export async function sendWhatsAppKycReminder(
   propertyId: string,
   roomTenantId: string
