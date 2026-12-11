@@ -33,6 +33,7 @@ const TITLE_RULES: { test: (path: string) => boolean; title: string }[] = [
   { test: (p) => p.startsWith("/tenants/") && p !== "/tenants", title: "Tenant" },
   { test: (p) => p.startsWith("/leads"), title: "Leads" },
   { test: (p) => p === "/tenants", title: "Tenants" },
+  { test: (p) => p === "/finance", title: "Finance" },
   { test: (p) => p.startsWith("/payment-approvals") || p.startsWith("/rent-payments/approvals"), title: "Payment Approvals" },
   { test: (p) => p.startsWith("/rent-payments/history"), title: "Payment history" },
   { test: (p) => p.startsWith("/rent-payments/dues"), title: "Dues" },
@@ -69,7 +70,7 @@ export function getMobilePageTitle(pathname: string): string {
 export function getActiveMobileTab(pathname: string): "home" | "tenants" | "rent" | "mypg" | "menu" {
   if (pathname === "/dashboard" || pathname === "/kpis" || pathname === "/") return "home";
   if (pathname.startsWith("/tenants") || pathname.startsWith("/leads")) return "tenants";
-  if (pathname.startsWith("/rent-payments") || pathname.startsWith("/payment-approvals")) return "rent";
+  if (pathname.startsWith("/rent-payments") || pathname.startsWith("/payment-approvals") || pathname === "/finance") return "rent";
   if (pathname.startsWith("/my-pgs") || pathname.startsWith("/post-pg")) return "mypg";
   return "menu";
 }

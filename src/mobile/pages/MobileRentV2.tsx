@@ -176,6 +176,13 @@ export function MobileRentHeaderSection({
               </div>
               <button
                 type="button"
+                onClick={() => navigate("/finance")}
+                className="inline-flex items-center gap-1 px-3 h-10 min-h-[44px] rounded-2xl bg-white/15 border border-white/25 text-white text-[13px] font-semibold active:scale-95 transition-transform cursor-pointer"
+              >
+                <span>Finance</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => navigate("/payment-approvals")}
                 className="inline-flex items-center gap-1.5 px-3 h-10 min-h-[44px] rounded-2xl bg-white/15 border border-white/25 text-white text-[13px] font-semibold active:scale-95 transition-transform cursor-pointer"
               >

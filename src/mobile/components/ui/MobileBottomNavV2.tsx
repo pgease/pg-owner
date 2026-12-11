@@ -14,7 +14,7 @@ export function resolveActiveTab(pathname: string): PrimaryTabId {
     return "mypg";
   }
   if (pathname.startsWith("/tenants") || pathname.startsWith("/leads")) return "tenants";
-  if (pathname.startsWith("/rent-payments") || pathname.startsWith("/payment-approvals") || pathname.startsWith("/expenses")) return "rent";
+  if (pathname.startsWith("/rent-payments") || pathname.startsWith("/payment-approvals") || pathname === "/finance" || pathname.startsWith("/expenses")) return "rent";
   return "menu";
 }
 

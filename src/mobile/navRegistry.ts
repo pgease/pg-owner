@@ -362,6 +362,17 @@ export const NAV_REGISTRY: NavRegistryItem[] = [
     gating: { permission: "account_view_dues" },
   },
   {
+    id: "rent.finance",
+    label: "Finance",
+    subtitle: "Monthly rent income, expenses & net summary",
+    icon: "IndianRupee",
+    route: "/finance",
+    tab: "rent",
+    category: "rent",
+    keywords: ["finance", "income", "expenses", "net", "profit", "monthly"],
+    gating: { permission: "account_view_dues" },
+  },
+  {
     id: "rent.approvals",
     label: "Payment Approvals",
     subtitle: "Verify Direct UPI / UTR & cash claims",

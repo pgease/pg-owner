@@ -943,14 +943,25 @@ export const RentPayments = () => {
                 : `Rent register, verification queue and payment ledger for ${MONTH_NAMES[month - 1]} ${year}.`
           }
           actions={
-            <Button
-              size="sm"
-              className="gap-1.5"
-              onClick={() => handleOpenRecordPayment()}
-              disabled={!selectedPgId}
-            >
-              <IndianRupee className="h-4 w-4" /> Record payment
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                onClick={() => navigate("/finance")}
+              >
+                <IndianRupee className="h-4 w-4" /> Finance
+              </Button>
+              <Button
+                size="sm"
+                className="gap-1.5"
+                onClick={() => handleOpenRecordPayment()}
+                disabled={!selectedPgId}
+              >
+                <IndianRupee className="h-4 w-4" /> Record payment
+              </Button>
+            </div>
           }
         />
 

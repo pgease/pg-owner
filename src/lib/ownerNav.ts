@@ -82,6 +82,7 @@ export const NAV_ITEMS: NavItem[] = [
     section: "Finance & Ops",
     permissionKey: "account_view_dues",
     children: [
+      { title: "Finance", url: "/finance", permissionKey: "account_view_dues" },
       { title: "Rent Collection", url: "/rent-payments", permissionKey: "account_view_dues" },
       { title: "Payment Approvals", url: "/payment-approvals", permissionKey: "account_view_dues" },
       { title: "Payment History", url: "/rent-payments/history", permissionKey: "account_view_dues" },

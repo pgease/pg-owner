@@ -12,6 +12,7 @@ import AddTenantPage from "./pages/tenants/AddTenantPage";
 import TenantDetailPage from "./pages/tenants/TenantDetailPage";
 import MyPGs from "./pages/MyPGs";
 import RentPayments from "./pages/RentPayments";
+import Finance from "./pages/Finance";
 import PaymentApprovalsPage from "./pages/payments/PaymentApprovalsPage";
 import Complaints from "./pages/Complaints";
 import Staff from "./pages/Staff";
@@ -241,6 +242,7 @@ const App = () => {
                         <Route path="/my-pgs/bank" element={<RequireOwner><BankAccountPage /></RequireOwner>} />
                         <Route path="/bank" element={<RequireOwner><BankAccountPage /></RequireOwner>} />
                         <Route path="/rent-payments" element={<RentPayments />} />
+                        <Route path="/finance" element={<Finance />} />
                         <Route path="/payment-approvals" element={<PaymentApprovalsPage />} />
                         <Route path="/rent-payments/approvals" element={<PaymentApprovalsPage />} />
                         <Route path="/rent-payments/reminders" element={<SendRemindersPage />} />

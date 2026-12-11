@@ -39,6 +39,7 @@ import { NAV_REGISTRY, searchNavRegistry } from "@/mobile/navRegistry";
 import { tokens, type IconTone } from "@/mobile/tokens";
 import { MobileAppHeader } from "@/mobile/components/ui/MobileHeaders";
 import { PageScaffold } from "@/mobile/components/ui/PageScaffold";
+import { MonthPickerSheet } from "@/mobile/components/ui/MonthPickerSheet";
 import {
   BottomSheet,
   IconTile,
@@ -75,7 +76,6 @@ export function MobileDashboardV2() {
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const [periodType, setPeriodType] = useState<"monthly" | "yearly">("monthly");
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
-  const [pickerYear, setPickerYear] = useState(now.getFullYear());
   const kpis = useMonthlyOwnerKpis(selectedPgId, selectedMonth, selectedYear);
   const financeQuery = useQuery({
     queryKey: ["propertyFinanceSummary", selectedPgId, selectedMonth, selectedYear, periodType],
@@ -433,10 +433,7 @@ export function MobileDashboardV2() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    setPickerYear(selectedYear);
-                    setMonthPickerOpen(true);
-                  }}
+                  onClick={() => setMonthPickerOpen(true)}
                   className="inline-flex items-center gap-2 bg-[var(--ms-card)] border border-[var(--ms-border)] rounded-full px-3.5 h-9 text-[13px] font-medium text-[var(--ms-ink)] cursor-pointer hover:border-[var(--ms-brand-600)]"
                 >
                   <Calendar className="h-3.5 w-3.5 text-[var(--ms-brand-text)]" />
@@ -466,6 +463,13 @@ export function MobileDashboardV2() {
                 <span className="px-2.5 py-1 rounded-full bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)] text-[11px] font-medium">
                   {moveIns} Move ins · {moveOuts} Move outs
                 </span>
+                <button
+                  type="button"
+                  onClick={() => navigate("/finance")}
+                  className="px-2.5 py-1 rounded-full border border-[var(--ms-border)] bg-[var(--ms-card)] text-[11px] font-semibold text-[var(--ms-brand-text)] hover:border-[var(--ms-brand-600)] cursor-pointer"
+                >
+                  View finance →
+                </button>
               </div>
 
               {financeQuery.isLoading ? (
@@ -835,57 +839,17 @@ export function MobileDashboardV2() {
         </div>
       </BottomSheet>
 
-      {/* Month-Year Bottom Sheet Picker */}
-      <BottomSheet open={monthPickerOpen} onClose={() => setMonthPickerOpen(false)} title="Select Month & Year">
-        <div className="space-y-4">
-          <div className="flex items-center justify-between px-2">
-            <button
-              type="button"
-              onClick={() => setPickerYear((y) => Math.max(2020, y - 1))}
-              className="h-9 px-3 rounded-xl border border-[var(--ms-border)] text-[13px] font-medium text-[var(--ms-ink)] cursor-pointer"
-            >
-              ‹ {pickerYear - 1}
-            </button>
-            <div className="text-[16px] font-semibold text-[var(--ms-ink)] tabular-nums">{pickerYear}</div>
-            <button
-              type="button"
-              disabled={pickerYear >= now.getFullYear()}
-              onClick={() => setPickerYear((y) => Math.min(now.getFullYear(), y + 1))}
-              className="h-9 px-3 rounded-xl border border-[var(--ms-border)] text-[13px] font-medium text-[var(--ms-ink)] cursor-pointer disabled:opacity-40"
-            >
-              {pickerYear + 1} ›
-            </button>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {MONTHS.map((m, idx) => {
-              const monthNum = idx + 1;
-              const isFuture =
-                pickerYear > now.getFullYear() ||
-                (pickerYear === now.getFullYear() && monthNum > now.getMonth() + 1);
-              const isSelected = pickerYear === selectedYear && monthNum === selectedMonth;
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  disabled={isFuture}
-                  onClick={() => {
-                    setSelectedYear(pickerYear);
-                    setSelectedMonth(monthNum);
-                    setMonthPickerOpen(false);
-                  }}
-                  className={`h-11 rounded-xl text-[13px] font-medium border transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
-                    isSelected
-                      ? "bg-[var(--ms-brand-600)] text-white border-[var(--ms-brand-600)]"
-                      : "bg-[var(--ms-card)] text-[var(--ms-ink)] border-[var(--ms-border)] hover:border-[var(--ms-brand-600)]"
-                  }`}
-                >
-                  {m.slice(0, 3)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </BottomSheet>
+      {/* Shared Month-Year Bottom Sheet Picker */}
+      <MonthPickerSheet
+        open={monthPickerOpen}
+        onClose={() => setMonthPickerOpen(false)}
+        selectedMonth={selectedMonth}
+        selectedYear={selectedYear}
+        onSelect={(m, y) => {
+          setSelectedMonth(m);
+          setSelectedYear(y);
+        }}
+      />
 
       {/* More Quick Actions Sheet */}
       <BottomSheet open={moreActionsOpen} onClose={() => setMoreActionsOpen(false)} title="All Quick Actions">
