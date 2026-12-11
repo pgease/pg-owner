@@ -18,6 +18,7 @@ import {
   Megaphone,
 } from "lucide-react";
 import { EmptyState } from "@/components/common/EmptyState";
+import { MascotEmptyState } from "@/mobile/components/ui/MascotStates";
 import { MobileTenantsV2 } from "@/mobile/pages/MobileTenantsV2";
 import { ErrorState } from "@/components/common/ErrorState";
 import { StatusBadge } from "@/components/common/StatusBadge";
@@ -114,7 +115,7 @@ const Tenants = () => {
     }
   };
 
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get("search") || "");
   useEffect(() => {
     const next = searchParams.get("search");
@@ -124,7 +125,19 @@ const Tenants = () => {
   const [selectedBlockId, setSelectedBlockId] = useState<string>("");
   const [selectedFloorId, setSelectedFloorId] = useState<string>("");
   const [selectedRoomId, setSelectedRoomId] = useState<string>("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "notice" | "moved_out">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "notice" | "moved_out" | "leads">(
+    () => (searchParams.get("tab") === "leads" ? "leads" : "all"),
+  );
+  useEffect(() => {
+    if (searchParams.get("tab") === "leads") setStatusFilter("leads");
+  }, [searchParams]);
+  const handleStatusFilterChange = (next: "all" | "active" | "notice" | "moved_out" | "leads") => {
+    setStatusFilter(next);
+    const params = new URLSearchParams(searchParams);
+    if (next === "leads") params.set("tab", "leads");
+    else params.delete("tab");
+    setSearchParams(params, { replace: true });
+  };
   const [density, setDensity] = useState<"default" | "compact">("default");
 
   // Drawer inspection state
@@ -538,24 +551,25 @@ const Tenants = () => {
         </div>
 
         {/* Lifecycle Status Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto rounded-xl border border-[var(--gray-200)] bg-white p-1.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto rounded-xl border border-[var(--gray-200)] bg-white dark:bg-card dark:border-border p-1.5">
           {(
             [
               ["all", `All ${statusCounts.all}`],
               ["active", `Active ${statusCounts.active}`],
               ["notice", `Notice ${statusCounts.notice}`],
               ["moved_out", `Moved out ${statusCounts.movedOut}`],
+              ["leads", "Leads"],
             ] as const
           ).map(([key, label]) => (
             <button
               key={key}
               type="button"
-              onClick={() => setStatusFilter(key)}
+              onClick={() => handleStatusFilterChange(key)}
               className={cn(
-                "rounded-full px-3 py-1.5 text-xs font-medium transition-colors tabular-nums",
+                "rounded-full px-3 py-1.5 text-xs font-medium transition-colors tabular-nums shrink-0 cursor-pointer",
                 statusFilter === key
                   ? "bg-[#008080] text-white"
-                  : "text-[var(--gray-600)] hover:bg-[var(--gray-100)] hover:text-[var(--gray-900)]",
+                  : "text-[var(--gray-600)] dark:text-muted-foreground hover:bg-[var(--gray-100)] dark:hover:bg-muted hover:text-[var(--gray-900)]",
               )}
             >
               {label}
@@ -563,6 +577,16 @@ const Tenants = () => {
           ))}
         </div>
 
+        {statusFilter === "leads" ? (
+          <div className="rounded-2xl border border-[var(--gray-200)] dark:border-border bg-white dark:bg-card p-8">
+            <MascotEmptyState
+              variant="empty"
+              title="Coming soon"
+              message="Leads from people who enquire about your PG will show up here."
+            />
+          </div>
+        ) : (
+        <>
         {/* Search, FilterBar Chips, Density Toggle, Export */}
         <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
@@ -927,6 +951,8 @@ const Tenants = () => {
           }
         />
         </DataTableContainer>
+        </>
+        )}
 
         {/* Tenant Detail Drawer (Opened on row click) */}
         <TenantDetailDrawer

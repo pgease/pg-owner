@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { CheckCircle2, Clock, Download, LayoutList, MoreHorizontal, MoreVertical, Plus, Search, Users } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { isTenantKycVerified, isTenantOnNotice, usePropertySummary } from "@/mobile/hooks/usePropertySummary";
@@ -27,11 +27,29 @@ import { toast } from "@/components/ui/use-toast";
 
 export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { selectedPgId } = useApp();
   const { summary, tenants, isLoading, tenantsError, refetchAll, refetchTenants } = usePropertySummary(selectedPgId);
   const { isOffline, lastUpdated } = useNetworkStatus();
 
-  const [tab, setTab] = useState<"residents" | "notice">("residents");
+  const initialTabParam = searchParams.get("tab");
+  const [tab, setTab] = useState<"residents" | "notice" | "leads">(
+    initialTabParam === "leads" ? "leads" : initialTabParam === "notice" ? "notice" : "residents",
+  );
+
+  useEffect(() => {
+    const t = searchParams.get("tab");
+    if (t === "leads") setTab("leads");
+    else if (t === "notice") setTab("notice");
+  }, [searchParams]);
+
+  const handleTabChange = (next: "residents" | "notice" | "leads") => {
+    setTab(next);
+    const params = new URLSearchParams(searchParams);
+    if (next === "leads" || next === "notice") params.set("tab", next);
+    else params.delete("tab");
+    setSearchParams(params, { replace: true });
+  };
   const [search, setSearch] = useState("");
   const [kycFilter, setKycFilter] = useState<"all" | "pending" | "verified">("all");
   const [compact, setCompact] = useState(false);
@@ -153,12 +171,22 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
           tabs={[
             { id: "residents", label: "Residents", badge: summary.totalTenants },
             { id: "notice", label: "Notice Period", badge: summary.onNoticeTenants },
+            { id: "leads", label: "Leads" },
           ]}
           value={tab}
-          onChange={(v) => setTab(v as typeof tab)}
+          onChange={(v) => handleTabChange(v as typeof tab)}
         >
           {/* Content */}
-        {isLoading ? (
+        {tab === "leads" ? (
+          <MobileCard>
+            <MascotEmptyState
+              variant="empty"
+              size="md"
+              title="Coming soon"
+              message="Leads from people who enquire about your PG will show up here."
+            />
+          </MobileCard>
+        ) : isLoading ? (
           <div className="space-y-3">
             <SkeletonBlock className="h-20 w-full" />
             <SkeletonBlock className="h-20 w-full" />
