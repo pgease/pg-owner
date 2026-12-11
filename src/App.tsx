@@ -66,7 +66,9 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { setAppStatusBar } from "@/utils/statusBar";
 import { hydrateTheme } from "@/utils/theme";
-import { hydrateAuthStorage, initPersistentAuthLifecycle } from "@/api/http";
+import { hydrateAuthStorage, initPersistentAuthLifecycle, isAuthHydrated } from "@/api/http";
+import { isAppShell, hideSplashScreen } from "@/lib/appShell";
+import { AnimatedSplash } from "@/components/common/AnimatedSplash";
 import { resolveActiveTab } from "@/mobile/components/ui/MobileBottomNavV2";
 import { ConfirmDialog } from "@/mobile/components/ui/Primitives";
 
@@ -162,6 +164,46 @@ const AndroidBackManager = () => {
   );
 };
 
+const OWNER_SPLASH_SKIP_PREFIXES = ["/pay", "/checkout", "/wa", "/kyc", "/notice"];
+
+const OwnerSplashGate = () => {
+  const { pathname } = useLocation();
+  const [hydrated, setHydrated] = useState(() => isAuthHydrated());
+  const [visible, setVisible] = useState(() => {
+    if (typeof window === "undefined" || !isAppShell()) return false;
+    try {
+      if (window.sessionStorage.getItem("pgease_owner_splash_done") === "1") return false;
+    } catch {
+      return false;
+    }
+    return !OWNER_SPLASH_SKIP_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  });
+
+  useEffect(() => {
+    if (!visible) return;
+    setAppStatusBar(true);
+    void hideSplashScreen();
+    try {
+      window.sessionStorage.setItem("pgease_owner_splash_done", "1");
+    } catch {
+      // ignore storage errors
+    }
+    if (!hydrated) {
+      void hydrateAuthStorage().then(() => setHydrated(true));
+    }
+  }, [visible, hydrated]);
+
+  if (!visible) return null;
+  return (
+    <AnimatedSplash
+      appName="PG Ease Manager"
+      tagline="Manage your PG in one app"
+      hydrated={hydrated}
+      onDone={() => setVisible(false)}
+    />
+  );
+};
+
 const App = () => {
   useEffect(() => {
     setAppStatusBar(true);
@@ -178,6 +220,7 @@ const App = () => {
         <Sonner />
         <OfflineScreen />
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <OwnerSplashGate />
         <AndroidBackManager />
         <Routes>
           {/* Auth routes (no layout) — logged-in users go to dashboard; app shell shows splash first */}
