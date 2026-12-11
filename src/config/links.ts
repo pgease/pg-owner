@@ -8,6 +8,12 @@ const env = import.meta.env as Record<string, string | undefined>;
 /** PG Ease Help Center (help-pgease project). */
 export const HELP_CENTER_URL = (env.VITE_HELP_CENTER_URL || "https://help.pgease.com").replace(/\/+$/, "");
 
+/** Tenant app Play Store listing. */
+export const TENANT_PLAY_STORE_URL = (
+  env.VITE_TENANT_PLAY_STORE_URL ||
+  "https://play.google.com/store/apps/details?id=in.pgease.tenant"
+).replace(/\/+$/, "");
+
 /** Public marketing website. */
 export const MARKETING_SITE_URL = (env.VITE_LANDING_URL || "https://pgease.com").replace(/\/+$/, "");
 

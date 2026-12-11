@@ -16,10 +16,21 @@ import {
 import { authStorage, appPrefs } from "@/api/http";
 import pgeaseLogo from "@/assets/pgease-logo.png";
 import {
+  HELP_CENTER_URL,
+  SUPPORT_PHONE_DISPLAY,
+  SUPPORT_PHONE_TEL,
+  TENANT_PLAY_STORE_URL,
+  openExternalUrl,
+  supportWhatsAppUrl,
+} from "@/config/links";
+import {
   Lock,
   Pencil,
   MessageSquare,
   ArrowRight,
+  Phone,
+  PlayCircle,
+  ExternalLink,
   Shield,
   ShieldCheck,
   Smartphone,
@@ -152,7 +163,7 @@ const TEXTS = {
     tabSignIn: "Sign In",
     tabSignUp: "New Owner Sign Up",
     titleSignIn: "Sign in to PG Ease",
-    subtitleSignIn: "Enter your registered mobile number. Zero password hassle.",
+    subtitleSignIn: "Log in to manage your PG",
     nameLabel: "Your Full Name",
     nameOptional: "Optional",
     namePlaceholder: "e.g. Rahul Sharma",
@@ -161,8 +172,8 @@ const TEXTS = {
     phoneLabel: "MOBILE NUMBER",
     otpNote: "We will send a 4-digit one-time password (OTP)",
     sendVia: "Send verification code via:",
-    sendOtpWhatsapp: "Get Verification Code on WhatsApp",
-    sendOtpSms: "Get Verification Code on SMS",
+    sendOtpWhatsapp: "Get OTP",
+    sendOtpSms: "Get OTP",
     sending: "Sending code...",
     trialPill: "Transparent Pricing: ₹29/bed/month · 2 Months Free Yearly",
     verifyTitle: "Verify Mobile Number",
@@ -196,7 +207,7 @@ const TEXTS = {
     tabSignIn: "साइन इन",
     tabSignUp: "नया खाता बनाएं",
     titleSignIn: "पीजी ईज़ में लॉगिन करें",
-    subtitleSignIn: "अपना पंजीकृत मोबाइल नंबर दर्ज करें। पासवर्ड का कोई झंझट नहीं।",
+    subtitleSignIn: "अपने पीजी को मैनेज करने के लिए लॉगिन करें",
     nameLabel: "आपका पूरा नाम",
     nameOptional: "वैकल्पिक",
     namePlaceholder: "उदा. राहुल शर्मा",
@@ -205,8 +216,8 @@ const TEXTS = {
     phoneLabel: "मोबाइल नंबर",
     otpNote: "हम आपके नंबर पर 4-अंकीय ओटीपी कोड भेजेंगे",
     sendVia: "सत्यापन कोड माध्यम चुनें:",
-    sendOtpWhatsapp: "व्हाट्सएप पर वेरिफिकेशन कोड पाएं",
-    sendOtpSms: "एसएमएस द्वारा वेरिफिकेशन कोड पाएं",
+    sendOtpWhatsapp: "ओटीपी पाएं",
+    sendOtpSms: "ओटीपी पाएं",
     sending: "भेज रहे हैं...",
     trialPill: "पारदर्शी कीमत: ₹29/बेड/माह · सालाना प्लान में 2 महीने मुफ़्त",
     verifyTitle: "मोबाइल नंबर सत्यापित करें",
@@ -626,6 +637,10 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
         setNameError("");
       }}
       nameError={nameError}
+      ownerEmail={firstTimeOwnerEmail}
+      onOwnerEmailChange={(v) => setFirstTimeOwnerEmail(v)}
+      onSaveFirstTimeName={handleSaveFirstTimeName}
+      isSavingName={isSavingName}
       phone={phone}
       onPhoneChange={(v) => {
         setPhone(cleanPhoneInput(v));
@@ -696,12 +711,12 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
             <WhatsAppIcon size={15} />
             <span className="text-gray-500 dark:text-slate-400 font-medium">Support:</span>
             <a
-              href="https://wa.me/917701953356"
+              href={supportWhatsAppUrl()}
               target="_blank"
               rel="noopener noreferrer"
               className="font-bold text-gray-900 dark:text-white hover:text-[#008080] dark:hover:text-teal-300 transition-colors tabular-nums"
             >
-              +91 77019 53356
+              {SUPPORT_PHONE_DISPLAY}
             </a>
           </div>
         </div>
@@ -710,7 +725,7 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
       {/* ================= MAIN CONTAINER ================= */}
       <main className="flex-1 min-h-0 flex items-center justify-center p-3 sm:p-5 lg:p-4 xl:p-6 w-full max-w-[1240px] mx-auto">
         {/* Centered Large Card Container */}
-        <div className="w-full max-w-[440px] lg:max-w-none max-h-full bg-white rounded-2xl sm:rounded-[24px] lg:rounded-[28px] shadow-xl border border-gray-100 flex flex-col lg:flex-row overflow-hidden">
+        <div className="w-full max-w-[440px] lg:max-w-none max-h-full bg-white dark:bg-[#0F172A] rounded-2xl sm:rounded-[24px] lg:rounded-[28px] shadow-xl border border-gray-100 dark:border-slate-800 flex flex-col lg:flex-row overflow-hidden">
           {/* ================= LEFT SHOWCASE PANEL (DESKTOP ONLY) ================= */}
           <div className="hidden lg:flex lg:w-[53%] xl:w-[54%] bg-gradient-to-br from-[#064245] via-[#043336] to-[#022426] text-white p-5 sm:p-7 lg:p-6 xl:p-8 flex-col justify-between relative overflow-y-auto lg:overflow-visible select-none">
             {/* Subtle micro dot grid background */}
@@ -775,7 +790,7 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
           </div>
 
           {/* ================= RIGHT AUTHENTICATION PANEL ================= */}
-          <div className="w-full lg:w-[47%] xl:w-[46%] p-5 sm:p-7 lg:p-6 xl:p-8 flex flex-col justify-center bg-white overflow-y-auto">
+          <div className="w-full lg:w-[47%] xl:w-[46%] p-5 sm:p-7 lg:p-6 xl:p-8 flex flex-col justify-center bg-white dark:bg-[#0F172A] overflow-y-auto">
             {showSuccess ? (
               <div className="flex flex-col items-center gap-3 py-10 text-center">
                 <div className="h-13 w-13 rounded-full bg-[#ECFAF1] border border-[#B4E5C5] flex items-center justify-center text-[#157F3D]">
@@ -976,47 +991,88 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
                   )}
                 </button>
 
-                {/* Security Guarantee Note */}
-                <div className="flex items-center justify-center gap-1.5 text-[11px] text-gray-500 pt-1">
-                  <Shield className="h-3.5 w-3.5 text-gray-400" />
-                  <span>Your information is strictly protected</span>
-                </div>
-
-                {/* Consent Note */}
-                <p className="text-[10.5px] text-center text-gray-400 leading-normal">
-                  By continuing, you agree to PG Ease&apos;s{" "}
-                  <a
-                    href="https://pgease.com/privacy-policy/owners"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline hover:text-gray-700"
-                  >
-                    Privacy Policy
-                  </a>{" "}
-                  &amp;{" "}
-                  <a
-                    href="https://pgease.com/refund-policy/owners"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline hover:text-gray-700"
-                  >
-                    Refund Policy
-                  </a>
-                  .
-                </p>
-
-                {/* Green Trial Pill - Symmetrically Aligned & Non-Wrapping on Desktop */}
-                <div className="rounded-xl sm:rounded-full bg-[#E6F8F0] border border-[#B4E5C5] py-2 px-3 sm:px-4 text-center shadow-2xs">
-                  <div className="flex items-center justify-center gap-1.5 text-[10.5px] sm:text-[11.5px] font-bold text-[#0E7A4A] leading-snug">
-                    <Check className="h-3.5 w-3.5 stroke-[3] shrink-0 text-[#0E7A4A]" />
-                    <span className="text-center sm:whitespace-nowrap">{T.trialPill}</span>
+                {/* Customer Support + Tenant App Card + Footer Tutorial */}
+                <div className="space-y-2.5 pt-2">
+                  <div className="flex items-center gap-3">
+                    <div className="h-px flex-1 bg-gray-200 dark:bg-slate-800" />
+                    <span className="text-[10.5px] font-semibold uppercase tracking-wider text-gray-400 dark:text-slate-400">
+                      Customer support
+                    </span>
+                    <div className="h-px flex-1 bg-gray-200 dark:bg-slate-800" />
                   </div>
-                </div>
 
-                {/* Security Note */}
-                <div className="flex items-center justify-center gap-1.5 text-[10.5px] sm:text-[11px] text-gray-400 pt-0.5">
-                  <Lock className="h-3 w-3 text-gray-400 shrink-0" />
-                  <span>256-Bit SSL Encrypted • Private & Secure Owner Data</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <a
+                      href={SUPPORT_PHONE_TEL}
+                      className="h-9 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50/70 dark:bg-slate-900 flex items-center justify-center gap-1.5 text-xs font-semibold text-gray-800 dark:text-slate-100 hover:border-[#008080] transition-colors"
+                    >
+                      <Phone className="h-3.5 w-3.5 text-[#008080] dark:text-teal-300" />
+                      <span>Call us</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void openExternalUrl(
+                          supportWhatsAppUrl("Hi, I need help logging in to PG Ease Manager.")
+                        )
+                      }
+                      className="h-9 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50/70 dark:bg-slate-900 flex items-center justify-center gap-1.5 text-xs font-semibold text-gray-800 dark:text-slate-100 hover:border-[#008080] transition-colors"
+                    >
+                      <WhatsAppIcon size={14} />
+                      <span>WhatsApp</span>
+                    </button>
+                  </div>
+
+                  <div className="rounded-xl border border-teal-200/80 dark:border-teal-800/60 bg-teal-50/60 dark:bg-teal-950/30 p-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[11.5px] font-bold text-[#18212B] dark:text-white">
+                        Are you a tenant?
+                      </p>
+                      <p className="text-[10.5px] text-gray-600 dark:text-slate-300 leading-snug">
+                        Use the PG Ease tenant app to see your dues and pay rent
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void openExternalUrl(TENANT_PLAY_STORE_URL)}
+                      className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-[#008080] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#006B6B] transition-colors"
+                    >
+                      <span>Play Store</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col items-center gap-1 pt-0.5 text-[10.5px] text-gray-400">
+                    <button
+                      type="button"
+                      onClick={() => void openExternalUrl(HELP_CENTER_URL)}
+                      className="inline-flex items-center gap-1 font-semibold text-[#008080] dark:text-teal-300 hover:underline"
+                    >
+                      <PlayCircle className="h-3.5 w-3.5" />
+                      <span>Watch how PG Ease works</span>
+                    </button>
+                    <p>
+                      By continuing, you agree to PG Ease&apos;s{" "}
+                      <a
+                        href="https://pgease.com/privacy-policy/owners"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline hover:text-gray-700"
+                      >
+                        Privacy Policy
+                      </a>{" "}
+                      &amp;{" "}
+                      <a
+                        href="https://pgease.com/refund-policy/owners"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline hover:text-gray-700"
+                      >
+                        Refund Policy
+                      </a>
+                      .
+                    </p>
+                  </div>
                 </div>
               </div>
             ) : (
@@ -1026,12 +1082,12 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[#008080]">
                     Security Verification
                   </span>
-                  <h2 className="text-2xl font-bold text-[#18212B] tracking-tight">
+                  <h2 className="text-2xl font-bold text-[#18212B] dark:text-white tracking-tight">
                     {T.verifyTitle}
                   </h2>
-                  <div className="text-xs text-gray-500 leading-normal flex items-center flex-wrap gap-1">
+                  <div className="text-xs text-gray-500 dark:text-slate-400 leading-normal flex items-center flex-wrap gap-1">
                     <span>{channel === "whatsapp" ? T.verifySubWhatsapp : T.verifySubSms}</span>
-                    <span className="font-bold text-gray-900 tabular-nums">+91 {phone}</span>
+                    <span className="font-bold text-gray-900 dark:text-white tabular-nums">+91 {phone}</span>
                     <button
                       type="button"
                       onClick={() => {
