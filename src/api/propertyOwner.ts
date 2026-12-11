@@ -4318,17 +4318,40 @@ export interface PaymentVerificationItem {
   rentCollectionId?: string;
   notes?: string;
   paymentMethod?: string;
+  approvedAt?: string | null;
+  rejectedAt?: string | null;
+  reviewedBy?: string | null;
+}
+
+export interface PaymentVerificationsResponse {
+  success: boolean;
+  data: PaymentVerificationItem[];
+  total: number;
+  counts?: { pending: number; approved: number; rejected: number };
+  page?: number;
+  limit?: number;
+  hasMore?: boolean;
 }
 
 export async function getPaymentVerifications(params?: {
   status?: string;
   propertyId?: string;
-}): Promise<{ success: boolean; data: PaymentVerificationItem[]; total: number }> {
+  source?: "manual" | "all";
+  month?: number;
+  year?: number;
+  page?: number;
+  limit?: number;
+}): Promise<PaymentVerificationsResponse> {
   const query = new URLSearchParams();
   if (params?.status) query.set("status", params.status);
   if (params?.propertyId) query.set("propertyId", params.propertyId);
+  if (params?.source) query.set("source", params.source);
+  if (params?.month) query.set("month", String(params.month));
+  if (params?.year) query.set("year", String(params.year));
+  if (params?.page) query.set("page", String(params.page));
+  if (params?.limit) query.set("limit", String(params.limit));
   const qStr = query.toString();
-  return httpRequest<{ success: boolean; data: PaymentVerificationItem[]; total: number }>(
+  return httpRequest<PaymentVerificationsResponse>(
     `${PROPERTY_OWNER_BASE}/payment-verifications${qStr ? `?${qStr}` : ""}`,
     { auth: true }
   );

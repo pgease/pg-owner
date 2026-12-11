@@ -72,13 +72,12 @@ import { TrialExpiredGateModal } from "@/components/common/TrialExpiredGateModal
 import {
   sendWhatsAppRentReminder,
   getPaymentVerifications,
-  approvePaymentVerification,
-  rejectPaymentVerification,
   type PaymentVerificationItem,
   type RentDashboardTenantRow,
   type RentCollectionHistoryItem,
   type RentCollectionHistoryParams,
 } from "@/api/propertyOwner";
+import { useReviewPayment } from "@/hooks/useReviewPayment";
 import { amountFromRow, formatInr, parseRentTenantRow } from "@/lib/rentDashboard";
 import { SharePaymentLinkDialog } from "@/components/tenants/SharePaymentLinkDialog";
 import { formatDate, formatINR, formatShortDate } from "@/lib/formatters";
@@ -290,9 +289,19 @@ export const RentPayments = () => {
   const [activeVerification, setActiveVerification] = useState<PaymentVerificationItem | null>(null);
   const [verificationDrawerOpen, setVerificationDrawerOpen] = useState(false);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
-  const [rejectionReason, setRejectionReason] = useState("");
-  const [isApproving, setIsApproving] = useState(false);
-  const [isRejecting, setIsRejecting] = useState(false);
+
+  const reviewPayment = useReviewPayment({
+    onSuccess: () => {
+      setRejectModalOpen(false);
+      setVerificationDrawerOpen(false);
+      void verificationsQuery.refetch();
+      void rentQuery.refetch();
+    },
+  });
+  const rejectionReason = reviewPayment.rejectionReason;
+  const setRejectionReason = reviewPayment.setRejectionReason;
+  const isApproving = reviewPayment.isApproving;
+  const isRejecting = reviewPayment.isRejecting;
 
   // Payment Link Dialog
   const [paymentLinkTenant, setPaymentLinkTenant] = useState<{
@@ -757,63 +766,15 @@ export const RentPayments = () => {
     }
   };
 
-  // UTR Proof Approval via live API
+  // UTR Proof Approval via shared hook
   const handleApproveVerification = async (item: PaymentVerificationItem) => {
-    setIsApproving(true);
-    try {
-      await approvePaymentVerification(item.id);
-
-      toast({
-        title: "Payment proof verified & approved",
-        description: `UTR ${item.utrNumber || item.utr} verified for ${item.tenantName}. Credited ${formatINR(item.amountClaimed || item.amount)} and WhatsApp receipt alert sent.`,
-      });
-      setVerificationDrawerOpen(false);
-      void verificationsQuery.refetch();
-      void rentQuery.refetch();
-      queryClient.invalidateQueries({ queryKey: ["payment-verifications"] });
-      queryClient.invalidateQueries({ queryKey: ["rent-collection"] });
-      queryClient.invalidateQueries({ queryKey: ["tenants"] });
-    } catch (e: any) {
-      toast({
-        title: "Could not approve verification",
-        description: e?.message || "Network error. Try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsApproving(false);
-    }
+    await reviewPayment.approve(item);
   };
 
-  // UTR Proof Rejection via live API
+  // UTR Proof Rejection via shared hook
   const handleRejectVerification = async () => {
     if (!activeVerification) return;
-    setIsRejecting(true);
-    try {
-      const reasonText = rejectionReason.trim() || "UTR reference not found in bank ledger statement";
-      await rejectPaymentVerification(activeVerification.id, reasonText);
-
-      toast({
-        title: "Payment proof rejected",
-        description: `Tenant will be notified on WhatsApp to resubmit transaction reference.`,
-        variant: "destructive",
-      });
-      setRejectModalOpen(false);
-      setVerificationDrawerOpen(false);
-      setRejectionReason("");
-      void verificationsQuery.refetch();
-      void rentQuery.refetch();
-      queryClient.invalidateQueries({ queryKey: ["payment-verifications"] });
-      queryClient.invalidateQueries({ queryKey: ["rent-collection"] });
-      queryClient.invalidateQueries({ queryKey: ["tenants"] });
-    } catch (e: any) {
-      toast({
-        title: "Could not reject payment proof",
-        description: e?.message || "Failed to submit rejection. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsRejecting(false);
-    }
+    await reviewPayment.reject(activeVerification);
   };
 
   // Export to CSV
@@ -1213,6 +1174,20 @@ export const RentPayments = () => {
 
             {statusFilter === "verification_pending" ? (
               <div id="verification-queue" className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-200 bg-teal-50/70 dark:bg-teal-950/30 dark:border-teal-800/60 px-3.5 py-2.5">
+                  <div className="text-xs text-[var(--gray-700)] dark:text-slate-200">
+                    <span className="font-semibold">Dedicated Payment Approvals</span> — View To verify, Approved &amp; Rejected tabs with full history.
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-8 text-xs font-semibold border-teal-300 text-[#008080] hover:bg-teal-100/60"
+                    onClick={() => navigate("/payment-approvals")}
+                  >
+                    Open Payment Approvals
+                  </Button>
+                </div>
 
                 {/* If filteredVerifications is empty */}
                 {filteredVerifications.length === 0 ? (

@@ -176,6 +176,18 @@ export function MobileRentHeaderSection({
               </div>
               <button
                 type="button"
+                onClick={() => navigate("/payment-approvals")}
+                className="inline-flex items-center gap-1.5 px-3 h-10 min-h-[44px] rounded-2xl bg-white/15 border border-white/25 text-white text-[13px] font-semibold active:scale-95 transition-transform cursor-pointer"
+              >
+                <span>Approvals</span>
+                {reviewCount > 0 && (
+                  <span className="rounded-full bg-white text-[var(--ms-brand-800)] px-1.5 py-0.2 text-[11px] font-bold">
+                    {reviewCount}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
                 onClick={() => guardOnline("record a payment", onReceiveClick)}
                 className="inline-flex items-center gap-1.5 px-4 h-10 min-h-[44px] rounded-2xl bg-white text-[var(--ms-brand-800)] text-[14px] font-semibold shadow-sm active:scale-95 transition-transform cursor-pointer"
               >

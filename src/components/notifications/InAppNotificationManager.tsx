@@ -31,7 +31,7 @@ function resolvePushRoute(data?: Record<string, any>): string {
   const tenantId = typeof payload.tenantId === "string" && payload.tenantId ? payload.tenantId : undefined;
   switch (key) {
     case "PAYMENT_VERIFICATION_REQUIRED":
-      return "/rent-payments/pending";
+      return "/payment-approvals";
     case "RENT_RECEIVED":
     case "PAYMENT_APPROVED":
     case "PAYMENT_REJECTED":

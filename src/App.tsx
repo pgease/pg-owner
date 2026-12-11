@@ -12,6 +12,7 @@ import AddTenantPage from "./pages/tenants/AddTenantPage";
 import TenantDetailPage from "./pages/tenants/TenantDetailPage";
 import MyPGs from "./pages/MyPGs";
 import RentPayments from "./pages/RentPayments";
+import PaymentApprovalsPage from "./pages/payments/PaymentApprovalsPage";
 import Complaints from "./pages/Complaints";
 import Staff from "./pages/Staff";
 import Reports from "./pages/Reports";
@@ -240,13 +241,15 @@ const App = () => {
                         <Route path="/my-pgs/bank" element={<RequireOwner><BankAccountPage /></RequireOwner>} />
                         <Route path="/bank" element={<RequireOwner><BankAccountPage /></RequireOwner>} />
                         <Route path="/rent-payments" element={<RentPayments />} />
+                        <Route path="/payment-approvals" element={<PaymentApprovalsPage />} />
+                        <Route path="/rent-payments/approvals" element={<PaymentApprovalsPage />} />
                         <Route path="/rent-payments/reminders" element={<SendRemindersPage />} />
                         <Route path="/rent-payments/history" element={<RentPayments />} />
                         <Route path="/rent-payments/dues" element={<RentPayments />} />
                         <Route path="/staff" element={<Staff />} />
                         <Route path="/complaints" element={<Complaints />} />
                         <Route path="/operations/tools" element={<SprintToolsPage />} />
-                        <Route path="/rent-payments/pending" element={<Navigate to="/rent-payments/dues" replace />} />
+                        <Route path="/rent-payments/pending" element={<Navigate to="/payment-approvals" replace />} />
                         <Route path="/group-chat" element={<GroupChatPage />} />
                         <Route path="/chat" element={<GroupChatPage />} />
                         <Route path="/property" element={<Navigate to="/my-pgs" replace />} />

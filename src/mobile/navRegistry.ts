@@ -362,6 +362,17 @@ export const NAV_REGISTRY: NavRegistryItem[] = [
     gating: { permission: "account_view_dues" },
   },
   {
+    id: "rent.approvals",
+    label: "Payment Approvals",
+    subtitle: "Verify Direct UPI / UTR & cash claims",
+    icon: "ShieldCheck",
+    route: "/payment-approvals",
+    tab: "rent",
+    category: "rent",
+    keywords: ["approvals", "verify", "utr", "payment proof", "manual verification"],
+    gating: { permission: "account_view_dues" },
+  },
+  {
     id: "rent.expenses",
     label: "Expenses",
     subtitle: "Track utility bills, salaries & monthly costs",
