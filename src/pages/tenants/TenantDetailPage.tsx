@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -38,6 +38,8 @@ import {
   Check,
   Copy,
   ExternalLink,
+  Route,
+  User,
 } from "lucide-react";
 import { authStorage } from "@/api/http";
 import { TenantActivityLogsDrawer } from "@/components/tenants/TenantActivityLogsDrawer";
@@ -122,8 +124,25 @@ import {
   useRoomsList,
   useTenantAllDuesQuery,
   useDeleteTenantDueMutation,
+  useTenantMessagingCapabilities,
 } from "@/hooks/usePropertyOwnerQueries";
+import { usePermissions } from "@/context/PermissionContext";
 import { useSubscriptionAccess } from "@/hooks/useSubscriptionAccess";
+import { ProfileHeroCard } from "@/components/tenants/profile/ProfileHeroCard";
+import { ProfileQuickActions } from "@/components/tenants/profile/ProfileQuickActions";
+import { OnboardingMissingBanner } from "@/components/tenants/profile/OnboardingMissingBanner";
+import { CurrentBillCard } from "@/components/tenants/profile/CurrentBillCard";
+import { RentalDetailsCard } from "@/components/tenants/profile/RentalDetailsCard";
+import {
+  MobileMoreActionList,
+  TenantMoreSheet,
+  getTenantActionMeta,
+} from "@/components/tenants/profile/TenantMoreSheet";
+import { SendTenantWhatsAppSheet } from "@/components/tenants/profile/SendTenantWhatsAppSheet";
+import { SendTenantPushSheet } from "@/components/tenants/profile/SendTenantPushSheet";
+import { SendTenantNoticeSheet } from "@/components/tenants/profile/SendTenantNoticeSheet";
+import { useTenantActions } from "@/components/tenants/profile/useTenantActions";
+import { IconTile } from "@/mobile/components/ui/Primitives";
 import { TrialExpiredGateModal } from "@/components/common/TrialExpiredGateModal";
 import { CheckoutInventoryCheckModal } from "@/components/inventory/CheckoutInventoryCheckModal";
 import { getRoomInventory, type RoomInventoryResponse } from "@/api/inventoryApi";
@@ -471,9 +490,24 @@ class TenantProfileErrorBoundary extends React.Component<ErrorBoundaryProps, Err
 
 function TenantDetailContent() {
   const { tenantId } = useParams<{ tenantId: string }>();
+  const navigate = useNavigate();
   const { selectedPgId: currentPropertyId } = useApp();
   const queryClient = useQueryClient();
   const subAccess = useSubscriptionAccess();
+  const { can } = usePermissions();
+
+  const [activeTab, setActiveTab] = useState<"profile" | "rentbook" | "documents" | "activity">("profile");
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+  const [waMessageSheetOpen, setWaMessageSheetOpen] = useState(false);
+  const [pushSheetOpen, setPushSheetOpen] = useState(false);
+  const [noticeSheetOpen, setNoticeSheetOpen] = useState(false);
+
+  useEffect(() => {
+    setMoreSheetOpen(false);
+    setWaMessageSheetOpen(false);
+    setPushSheetOpen(false);
+    setNoticeSheetOpen(false);
+  }, [currentPropertyId, tenantId]);
 
   const { data: tenant, isLoading, isError, refetch: refetchTenant } = usePropertyTenantDetail(currentPropertyId, tenantId);
   const { data: allPropertyTenants } = usePropertyTenants(currentPropertyId);
@@ -516,6 +550,11 @@ function TenantDetailContent() {
   const tenantDuesQuery = useTenantAllDuesQuery(
     roomTenantId || tenantId,
     currentPropertyId
+  );
+  const capabilitiesQuery = useTenantMessagingCapabilities(
+    currentPropertyId,
+    roomTenantId,
+    Boolean(tenant && roomTenantId && currentPropertyId && tenantStayStatus(tenant) !== "MOVED_OUT"),
   );
   const deleteTenantDueMut = useDeleteTenantDueMutation(
     roomTenantId || tenantId,
@@ -1111,6 +1150,78 @@ function TenantDetailContent() {
       }
     }
   }, [tenant]);
+
+  const earlyStayStatus = tenant ? tenantStayStatus(tenant) : "ACTIVE";
+  const earlyPhoneStr = tenant ? tenantPhone(tenant) : "";
+  const earlyHasPhone = Boolean(
+    earlyPhoneStr &&
+      earlyPhoneStr !== "—" &&
+      earlyPhoneStr.replace(/\D/g, "").length >= 10,
+  );
+  const earlyIsKycDone = Boolean(
+    tenant?.isKycVerified ||
+      (tenant as any)?.is_kyc_verified ||
+      tenant?.kycInfo?.isVerified ||
+      tenant?.kycInfo?.status === "completed" ||
+      tenant?.kycInfo?.status === "verified" ||
+      tenant?.kycInfo?.verified ||
+      tenant?.kycStatus === "completed" ||
+      tenant?.kycStatus === "verified",
+  );
+  const earlyHasAgreement = Boolean(matchingAgreement);
+  const earlyHasSignedAgreement = Boolean(matchingAgreement?.status === "signed");
+
+  const tenantActions = useTenantActions({
+    tenantId: String(tenantId || ""),
+    stayStatus: earlyStayStatus,
+    hasPhone: earlyHasPhone,
+    isKycDone: earlyIsKycDone,
+    hasAgreement: earlyHasAgreement,
+    hasSignedAgreement: earlyHasSignedAgreement,
+    canManageRent: can("manual_rent_add"),
+    canSendNotice: can("multi_pg"),
+    canEditTenant: can("tenant_update"),
+    canDeleteOrMoveOut: can("tenant_delete"),
+    canMoveRoom: can("tenant_move"),
+    capabilities: capabilitiesQuery.data,
+    onOpenJourney: () => navigate(`/tenants/${tenantId}/journey`),
+    onSendRentReminder: () => handleSendWhatsAppReminder("rent"),
+    onSendKycReminder: () => handleSendWhatsAppReminder("kyc"),
+    onSendAgreementReminder: () => handleSendWhatsAppReminder("agreement"),
+    onSharePaymentLink: () => setPaymentLinkOpen(true),
+    onOpenWhatsAppMessage: () => setWaMessageSheetOpen(true),
+    onOpenPushNotification: () => setPushSheetOpen(true),
+    onOpenSendNotice: () => setNoticeSheetOpen(true),
+    onAddDues: () => setAddDuesDrawerOpen(true),
+    onAddElectricity: () => {
+      if (earlyStayStatus !== "MOVED_OUT") setElectricityOpen(true);
+    },
+    onOpenIdProofKyc: () => setActiveTab("documents"),
+    onPreviewAgreement: () => setActiveTab("documents"),
+    onShiftRoom: () => {
+      if (!subAccess.canPerformOperations) {
+        setGateFeature("Tenant Relocation");
+        setGateModalOpen(true);
+      } else {
+        setMoveModalOpen(true);
+      }
+    },
+    onGiveNotice: () => {
+      if (!subAccess.canTrackNotice) {
+        setGateFeature("Notice Period Tracking");
+        setGateModalOpen(true);
+      } else {
+        setNoticeOpen(true);
+      }
+    },
+    onEditTenant: () => {
+      setActiveTab("profile");
+      setEditing(true);
+    },
+    onOpenActivityLog: () => setActivityDrawerOpen(true),
+    onCheckOut: () => handleOpenMoveOutModal(),
+    onDeleteTenant: () => setDeleteTenantDialogOpen(true),
+  });
 
   if (isLoading) {
     return (
@@ -1984,117 +2095,61 @@ function TenantDetailContent() {
               </div>
             ) : (
               <>
-                <Button
-                  size="sm"
-                  className="gap-1.5 font-medium"
-                  onClick={() => setRecordPaymentOpen(true)}
-                >
-                  <IndianRupee className="h-4 w-4" /> Record payment
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-1.5 font-semibold border-teal-600 text-teal-700 hover:bg-teal-50 dark:hover:bg-teal-950/30"
-                  onClick={() => setAddDuesDrawerOpen(true)}
-                >
-                  <Plus className="h-4 w-4 text-teal-600" /> Add Dues
-                </Button>
-
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="gap-1.5"
-                  onClick={() => handleSendWhatsAppReminder("rent")}
-                >
-                  <Send className="h-3.5 w-3.5" /> Send reminder
-                </Button>
-
-                {stayStatus !== "MOVED_OUT" && (
+                {stayStatus !== "MOVED_OUT" && can("manual_rent_add") && (
                   <Button
-                    variant="outline"
                     size="sm"
-                    className="gap-1.5 font-semibold border-rose-300 text-rose-600 hover:bg-rose-50 hover:border-rose-400 dark:hover:bg-rose-950/30"
-                    onClick={() => setDeleteTenantDialogOpen(true)}
+                    className="gap-1.5 font-medium"
+                    onClick={() => setRecordPaymentOpen(true)}
                   >
-                    <Trash2 className="h-4 w-4 text-rose-600" /> Delete Tenant
+                    <IndianRupee className="h-4 w-4" /> Record payment
+                  </Button>
+                )}
+
+                {phone && phone !== "—" && (
+                  <Button variant="outline" size="sm" asChild className="gap-1.5 font-medium">
+                    <a href={`tel:${phoneDigits(phone)}`}>
+                      <Phone className="h-3.5 w-3.5" /> Call
+                    </a>
+                  </Button>
+                )}
+
+                {waLink(phone || "") && (
+                  <Button variant="outline" size="sm" asChild className="gap-1.5 font-medium border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300">
+                    <a href={waLink(phone || "")!} target="_blank" rel="noreferrer">
+                      <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366]" /> WhatsApp
+                    </a>
                   </Button>
                 )}
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="secondary" size="sm" className="h-9 w-9 p-0" aria-label="More actions">
-                      <MoreVertical className="h-4 w-4 text-[var(--gray-600)]" />
+                    <Button variant="secondary" size="sm" className="h-9 px-3 gap-1.5" aria-label="More actions">
+                      <MoreVertical className="h-4 w-4 text-[var(--gray-600)]" /> More
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-52">
-                    <DropdownMenuItem
-                      onClick={() => setAddDuesDrawerOpen(true)}
-                      className="cursor-pointer gap-2 font-medium text-teal-700 dark:text-teal-400"
-                    >
-                      <Plus className="h-4 w-4 text-teal-600" /> Add Dues (Manual Fee)
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => setPaymentLinkOpen(true)}
-                      className="cursor-pointer gap-2"
-                    >
-                      <Link2 className="h-4 w-4 text-[var(--brand-600)]" /> Share payment link
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => setEditing(true)}
-                      className="cursor-pointer gap-2"
-                    >
-                      <Pencil className="h-4 w-4 text-[var(--gray-600)]" /> Edit profile
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => {
-                        if (!subAccess.canPerformOperations) {
-                          setGateFeature("Tenant Relocation");
-                          setGateModalOpen(true);
-                        } else {
-                          setMoveModalOpen(true);
-                        }
-                      }}
-                      className="cursor-pointer gap-2"
-                    >
-                      <ArrowRightLeft className="h-4 w-4 text-[var(--gray-600)]" /> Move tenant
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => setNoticeOpen(true)}
-                      className="cursor-pointer gap-2"
-                    >
-                      <Clock className="h-4 w-4 text-amber-600" /> Give notice
-                    </DropdownMenuItem>
-                    {stayStatus !== "MOVED_OUT" && (
-                      <DropdownMenuItem
-                        onClick={() => setDeleteTenantDialogOpen(true)}
-                        className="cursor-pointer gap-2 font-semibold text-rose-600 focus:text-rose-600 focus:bg-rose-50 dark:focus:bg-rose-950/40"
-                      >
-                        <Trash2 className="h-4 w-4 text-rose-600" /> Delete Tenant
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuItem
-                      onClick={() => setActivityDrawerOpen(true)}
-                      className="cursor-pointer gap-2"
-                    >
-                      <History className="h-4 w-4 text-blue-600" /> Activity log
-                    </DropdownMenuItem>
-                    {tenant?.phone && (
-                      <>
-                        <DropdownMenuItem asChild>
-                          <a href={`tel:${phoneDigits(tenant.phone)}`} className="cursor-pointer gap-2">
-                            <Phone className="h-4 w-4 text-emerald-600" /> Call tenant
-                          </a>
+                  <DropdownMenuContent align="end" className="w-64 max-h-[75vh] overflow-y-auto">
+                    {tenantActions.map((item) => {
+                      const { icon, tileTone } = getTenantActionMeta(item.id);
+                      const isDestructive = item.tone === "destructive";
+                      return (
+                        <DropdownMenuItem
+                          key={item.id}
+                          onClick={item.onSelect}
+                          className={cn(
+                            "cursor-pointer gap-2.5 py-2",
+                            isDestructive && "font-semibold text-rose-600 focus:text-rose-600 focus:bg-rose-50 dark:focus:bg-rose-950/40",
+                          )}
+                        >
+                          <IconTile icon={icon} tone={tileTone} size="sm" />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-medium">{item.label}</p>
+                            {item.subtitle && (
+                              <p className="truncate text-[10.5px] text-muted-foreground">{item.subtitle}</p>
+                            )}
+                          </div>
                         </DropdownMenuItem>
-                        {waLink(tenant.phone) && (
-                          <DropdownMenuItem asChild>
-                            <a href={waLink(tenant.phone)!} target="_blank" rel="noreferrer" className="cursor-pointer gap-2">
-                              <WhatsAppIcon className="h-4 w-4 text-[#25D366]" /> WhatsApp
-                            </a>
-                          </DropdownMenuItem>
-                        )}
-                      </>
-                    )}
+                      );
+                    })}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </>
@@ -2158,227 +2213,129 @@ function TenantDetailContent() {
           </div>
         )}
 
-        <section className="rounded-[16px] md:rounded-md border border-[var(--gray-200)] bg-white p-4 md:p-5 space-y-4">
-          <input
-            type="file"
-            ref={photoInputRef}
-            accept="image/*"
-            className="hidden"
-            onChange={handleOwnerPhotoUpload}
+        <ProfileHeroCard
+          name={name}
+          initials={initials}
+          phone={phone && phone !== "—" ? phone : null}
+          photo={photo}
+          photoError={photoError}
+          onPhotoError={() => setPhotoError(true)}
+          isUploadingPhoto={isUploadingPhoto}
+          onTriggerPhotoUpload={() => photoInputRef.current?.click()}
+          photoInputRef={photoInputRef}
+          onPhotoFileChange={handleOwnerPhotoUpload}
+          roomNo={effectiveRoomNo}
+          bedNo={effectiveBedNo}
+          propertyName={currentPropertyName}
+          stayStatus={stayStatus}
+          stayType={(tenant as any).stayType || (tenant as any).currentStay?.stayType || null}
+          owesNow={outstandingTotal}
+          paidThisMonth={Number(duesSummary?.currentMonthRentPaid ?? 0)}
+          billedThisMonth={
+            Number(duesSummary?.currentMonthRentDue ?? 0) +
+            Number(duesSummary?.currentMonthRentPaid ?? 0)
+          }
+          monthlyRent={effectiveRent}
+          depositHeld={effectiveDeposit}
+          nextDueLabel={duesLabel}
+          onOpenJourney={() => navigate(`/tenants/${tenantId}/journey`)}
+          canEdit={can("tenant_update")}
+          onEdit={() => {
+            setActiveTab("profile");
+            setEditing(true);
+          }}
+        />
+
+        {editing ? (
+          <div className="flex gap-2 md:hidden">
+            <Button variant="secondary" className="flex-1 h-11 rounded-full" onClick={handleCancelEditing} disabled={isSaving}>
+              Cancel
+            </Button>
+            <Button className="flex-[2] h-11 rounded-full bg-[#008080] hover:bg-[#006666] text-white" onClick={handleSaveProfile} disabled={isSaving}>
+              {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save Changes"}
+            </Button>
+          </div>
+        ) : (
+          <ProfileQuickActions
+            phone={phone && phone !== "—" ? phone : null}
+            stayStatus={stayStatus}
+            canRecordPayment={can("manual_rent_add")}
+            onRecordPayment={() => {
+              setPaymentForm((p) => ({
+                ...p,
+                amountPaid: Number(effectiveRent || 0),
+              }));
+              setRecordPaymentOpen(true);
+            }}
+            onOpenMore={() => setMoreSheetOpen(true)}
+            onWhatsAppQuickMessage={
+              can("manual_rent_add") ? () => setWaMessageSheetOpen(true) : undefined
+            }
           />
-          <div className="flex items-start gap-3 md:gap-4">
-            <div className="relative shrink-0">
-              <div className="h-16 w-16 md:h-14 md:w-14 rounded-full md:rounded-md overflow-hidden bg-[#E8FFFF] border border-teal-200/60 flex items-center justify-center font-bold text-base text-[#008080]">
-                {isUploadingPhoto ? (
-                  <Loader2 className="h-6 w-6 animate-spin text-[#008080]" />
-                ) : photo && !photoError ? (
-                  <img
-                    src={photo}
-                    alt={name}
-                    className="h-full w-full object-cover"
-                    onError={() => setPhotoError(true)}
-                  />
-                ) : (
-                  initials
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => photoInputRef.current?.click()}
-                disabled={isUploadingPhoto}
-                className="absolute -bottom-1 -right-1 h-6 w-6 md:h-5 md:w-5 rounded-full bg-[#008080] text-white flex items-center justify-center shadow-md hover:bg-[#006666] border-2 border-white"
-                title="Upload tenant photo"
-              >
-                <Camera className="h-3 w-3 md:h-2.5 md:w-2.5" />
-              </button>
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-[18px] md:text-lg font-semibold text-[#101010] truncate">{name}</h1>
-                {tenantCode(tenant) ? (
-                  <span className="hidden md:inline rounded-sm border border-[var(--gray-200)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--gray-600)]">
-                    {tenantCode(tenant)}
-                  </span>
-                ) : null}
-                <span className={cn("inline-flex items-center gap-1.5 rounded-full md:rounded-sm border px-2 py-0.5 text-[11px] font-medium", statusInfo.badgeClass)}>
-                  {statusInfo.label}
-                </span>
-              </div>
-              <p className="mt-0.5 text-[13px] md:text-sm text-[#636363]">
-                {effectiveRoomNo !== "—" ? `Room ${effectiveRoomNo}` : "Room not set"}
-                {effectiveBedNo !== "—" ? ` · Bed ${effectiveBedNo}` : ""}
-                {phone && phone !== "—" ? ` · ${phone}` : ""}
-              </p>
-            </div>
+        )}
+
+        <OnboardingMissingBanner
+          tenant={tenant}
+          tenantName={name}
+          phone={phone && phone !== "—" ? phone : null}
+          propertyName={currentPropertyName}
+          stayStatus={stayStatus}
+          isKycDone={isKycDone}
+          hasSignedAgreement={Boolean(matchingAgreement?.status === "signed")}
+          hasAgreement={Boolean(matchingAgreement)}
+          onRemindKyc={() => handleSendWhatsAppReminder("kyc")}
+          onRemindAgreement={() => handleSendWhatsAppReminder("agreement")}
+        />
+
+        {/* Tabbed Sections: Profile · Rentbook · Documents · Activity */}
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full">
+          <div className="sticky top-0 z-20 -mx-1 px-1 py-2 bg-[var(--ms-page)]/95 backdrop-blur-sm">
+            <TabsList className="flex h-auto w-full flex-nowrap justify-start gap-1.5 overflow-x-auto no-scrollbar rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-card)] p-1.5 shadow-xs">
+              {[
+                { value: "profile", label: "Profile", icon: User },
+                { value: "rentbook", label: "Rentbook", icon: IndianRupee },
+                { value: "documents", label: "Documents", icon: ShieldCheck },
+                { value: "activity", label: "Activity", icon: History },
+              ].map((sec) => {
+                const TabIcon = sec.icon;
+                return (
+                  <TabsTrigger
+                    key={sec.value}
+                    value={sec.value}
+                    className="flex-1 min-w-[84px] inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-[var(--ms-ink-2)] transition-all data-[state=active]:bg-[var(--brand-600)] data-[state=active]:text-white data-[state=active]:font-semibold data-[state=active]:shadow-xs"
+                  >
+                    <TabIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{sec.label}</span>
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3">
-            <div className="rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5">
-              <p className="text-[11px] text-slate-500">Fixed rent</p>
-              <p className="text-[15px] font-semibold tabular-nums text-slate-900">{formatMoneyOrDash(effectiveRent)}</p>
-              <p className="text-[11px] text-slate-500">{effectiveRent ? "per month" : "Not set in API"}</p>
+          {/* TAB 1: PROFILE */}
+          <TabsContent value="profile" className="mt-4 space-y-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <CurrentBillCard
+                duesSummary={duesSummary}
+                itemizedDues={itemizedDues}
+                nextDueLabel={duesLabel}
+                onViewAllDues={() => setActiveTab("rentbook")}
+                onOpenJourney={() => navigate(`/tenants/${tenantId}/journey`)}
+              />
+              <RentalDetailsCard
+                tenant={tenant}
+                propertyName={currentPropertyName}
+                roomNo={effectiveRoomNo}
+                bedNo={effectiveBedNo}
+                stayDuration={typeof stayDuration === "string" ? stayDuration : stayDuration?.text || "—"}
+                monthlyRent={effectiveRent}
+                securityDeposit={effectiveDeposit}
+              />
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5">
-              <p className="text-[11px] text-slate-500">Security deposit</p>
-              <p className="text-[15px] font-semibold tabular-nums text-slate-900">{formatMoneyOrDash(effectiveDeposit)}</p>
-              <p className="text-[11px] text-slate-500">{effectiveDeposit ? "on file" : "Not set in API"}</p>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5">
-              <p className="text-[11px] text-slate-500">Outstanding</p>
-              <p className={cn("text-[15px] font-semibold tabular-nums", outstandingTotal > 0 ? "text-amber-700" : "text-slate-900")}>
-                {outstandingTotal > 0 ? formatINR(outstandingTotal) : "—"}
-              </p>
-              <p className="text-[11px] text-slate-500">{outstandingTotal > 0 ? "dues pending" : "No open dues"}</p>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5">
-              <p className="text-[11px] text-slate-500">Next rent due</p>
-              <p className="text-[15px] font-semibold text-slate-900">{duesLabel && duesLabel !== "—" ? duesLabel : "—"}</p>
-              <p className="text-[11px] text-slate-500">Billing cycle</p>
-            </div>
-          </div>
 
-          {editing ? (
-            <div className="flex gap-2 md:hidden">
-              <Button variant="secondary" className="flex-1 h-11 rounded-full" onClick={handleCancelEditing} disabled={isSaving}>Cancel</Button>
-              <Button className="flex-[2] h-11 rounded-full bg-[#008080] hover:bg-[#006666]" onClick={handleSaveProfile} disabled={isSaving}>
-                {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save"}
-              </Button>
+            <div className="md:hidden">
+              <MobileMoreActionList actions={tenantActions} />
             </div>
-          ) : (
-            <div className="flex flex-wrap gap-2 md:hidden">
-              {phone && phone !== "—" ? (
-                <Button asChild variant="outline" className="flex-1 min-w-[110px] h-11 rounded-full">
-                  <a href={`tel:${phoneDigits(phone)}`}><Phone className="h-4 w-4 mr-1.5" /> Call</a>
-                </Button>
-              ) : null}
-              {waLink(phone) ? (
-                <Button asChild variant="outline" className="flex-1 min-w-[110px] h-11 rounded-full border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300">
-                  <a href={waLink(phone)!} target="_blank" rel="noreferrer"><WhatsAppIcon className="h-4 w-4 mr-1.5 text-[#25D366]" /> WhatsApp</a>
-                </Button>
-              ) : null}
-              <Button variant="outline" className="h-11 rounded-full px-4" onClick={() => setAddDuesDrawerOpen(true)}>
-                <Plus className="h-4 w-4 mr-1.5" /> Add dues
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="h-11 w-11 rounded-full p-0" aria-label="More actions">
-                    <MoreVertical className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52">
-                  <DropdownMenuItem onClick={() => setEditing(true)} className="cursor-pointer gap-2">
-                    <Pencil className="h-4 w-4" /> Edit profile
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setMoveModalOpen(true)} className="cursor-pointer gap-2">
-                    <ArrowRightLeft className="h-4 w-4" /> Move tenant
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setNoticeOpen(true)} className="cursor-pointer gap-2">
-                    <Clock className="h-4 w-4" /> Give notice
-                  </DropdownMenuItem>
-                  {stayStatus !== "MOVED_OUT" && (
-                    <DropdownMenuItem onClick={() => setDeleteTenantDialogOpen(true)} className="cursor-pointer gap-2 text-rose-600">
-                      <Trash2 className="h-4 w-4" /> Delete tenant
-                    </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <div className="flex gap-2 w-full">
-                <Button className="flex-1 h-11 rounded-full bg-[#008080] hover:bg-[#006666] text-white font-semibold shadow-sm" onClick={() => setRecordPaymentOpen(true)}>
-                  <IndianRupee className="h-4 w-4 mr-1.5" /> Record payment
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="secondary" className="h-11 rounded-full px-3.5 font-medium border border-slate-200 dark:border-slate-700">
-                      <Send className="h-4 w-4 mr-1.5 text-[#008080]" /> Reminder
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56">
-                    <DropdownMenuItem onClick={() => handleSendWhatsAppReminder("rent")} className="cursor-pointer gap-2">
-                      <IndianRupee className="h-4 w-4 text-[#008080]" /> Send Rent Reminder
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleSendWhatsAppReminder("kyc")} className="cursor-pointer gap-2">
-                      <ShieldCheck className="h-4 w-4 text-emerald-600" /> Send KYC Reminder
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleSendWhatsAppReminder("agreement")} className="cursor-pointer gap-2">
-                      <FileCheck className="h-4 w-4 text-teal-600" /> Send Agreement Reminder
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </div>
-          )}
-        </section>
-
-        <div className="grid grid-cols-1 gap-3">
-          <div className="rounded-[16px] md:rounded-md border border-[var(--gray-200)] bg-white p-4 flex items-start gap-3">
-            <div className={cn(
-              "h-10 w-10 rounded-full flex items-center justify-center shrink-0",
-              isKycDone ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
-            )}>
-              {isKycDone ? <ShieldCheck className="h-5 w-5" /> : <AlertCircle className="h-5 w-5" />}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-slate-900">Aadhaar KYC</p>
-                {isKycDone ? (
-                  <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px]">Verified</Badge>
-                ) : isKycRequested ? (
-                  <Badge className="bg-blue-100 text-blue-800 border-blue-200 text-[10px]">Link sent</Badge>
-                ) : (
-                  <Badge className="bg-amber-100 text-amber-800 border-amber-200 text-[10px]">Action needed</Badge>
-                )}
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {isKycDone ? "Verified via DigiLocker e-KYC." : "Tenant still needs to complete Aadhaar KYC."}
-              </p>
-              {!isKycDone && (
-                <Button
-                  size="sm"
-                  className="mt-2 h-9 rounded-full bg-[#008080] hover:bg-[#006666] text-white gap-1.5"
-                  onClick={handleRequestKyc}
-                  disabled={requestKycMut.isPending}
-                >
-                  {requestKycMut.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                  {isKycRequested ? "Resend WhatsApp KYC" : "Send WhatsApp KYC"}
-                </Button>
-              )}
-            </div>
-          </div>
-
-        </div>
-
-        {/* Tabbed Sections */}
-        <Tabs defaultValue="overview" className="w-full">
-          {/* Desktop horizontal tabs */}
-          <TabsList className="hidden md:flex h-auto w-full flex-nowrap justify-start gap-1 rounded-md border border-[var(--gray-200)] bg-[var(--gray-50)] p-1">
-            <TabsTrigger value="overview" className="shrink-0 min-h-10 rounded-sm px-4 data-[state=active]:bg-white data-[state=active]:text-[var(--brand-700)] data-[state=active]:shadow-sm font-medium">Joining Form</TabsTrigger>
-            <TabsTrigger value="passbook" className="shrink-0 min-h-10 rounded-sm px-4 data-[state=active]:bg-white data-[state=active]:text-[var(--brand-700)] data-[state=active]:shadow-sm font-medium">Passbook</TabsTrigger>
-            <TabsTrigger value="electricity" className="shrink-0 min-h-10 rounded-sm px-4 data-[state=active]:bg-white data-[state=active]:text-[var(--brand-700)] data-[state=active]:shadow-sm font-medium">Electricity</TabsTrigger>
-            <TabsTrigger value="notice" className="shrink-0 min-h-10 rounded-sm px-4 data-[state=active]:bg-white data-[state=active]:text-[var(--brand-700)] data-[state=active]:shadow-sm font-medium">Notice</TabsTrigger>
-            <TabsTrigger value="agreement" className="shrink-0 min-h-10 rounded-sm px-4 data-[state=active]:bg-white data-[state=active]:text-[var(--brand-700)] data-[state=active]:shadow-sm font-medium">Agreement</TabsTrigger>
-          </TabsList>
-
-          {/* Mobile compact pill tabs so content opens immediately below */}
-          <TabsList className="md:hidden flex flex-wrap items-center justify-start gap-2 h-auto w-full bg-transparent p-0 mb-4">
-            {[
-              { value: "overview", label: "Joining Form" },
-              { value: "passbook", label: "Passbook & Payments" },
-              { value: "electricity", label: "Electricity" },
-              { value: "notice", label: "Notice & Move-out" },
-              { value: "agreement", label: "Agreement & KYC" },
-            ].map((sec) => (
-              <TabsTrigger
-                key={sec.value}
-                value={sec.value}
-                className="inline-flex items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 transition-all data-[state=active]:border-[#008080] data-[state=active]:bg-[#008080] data-[state=active]:text-white data-[state=active]:font-semibold data-[state=active]:shadow-sm"
-              >
-                {sec.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-
-          {/* TAB 1: OVERVIEW */}
-          <TabsContent value="overview" className="mt-6 space-y-6">
             <div className="grid gap-6 grid-cols-1 lg:grid-cols-12 items-start">
               
               {/* Left Column — rent cycle + recent payments */}
@@ -3844,8 +3801,8 @@ function TenantDetailContent() {
 
           </TabsContent>
 
-          {/* TAB 2: PASSBOOK (FINANCIAL LEDGER) */}
-          <TabsContent value="passbook" className="mt-6 space-y-6">
+          {/* TAB 2: RENTBOOK (PASSBOOK + ELECTRICITY) */}
+          <TabsContent value="rentbook" className="mt-6 space-y-6">
             <div className="rounded-lg border bg-white px-4 py-3 text-sm text-slate-600">
               Fixed rent <span className="font-semibold text-slate-900">{formatMoneyOrDash(effectiveRent)}</span>
               <span className="mx-2 text-slate-300">·</span>
@@ -3885,22 +3842,6 @@ function TenantDetailContent() {
                   {formatINR(Number(tenant?.securityDeposit || (tenant as any)?.roomTenant?.securityDeposit || 0))}
                 </span>
                 <span className="text-[11px] font-semibold text-slate-600 mt-0.5">Security Deposit</span>
-              </div>
-
-              {/* Advance */}
-              <div className="flex flex-col p-3 rounded-xl border border-slate-200 bg-white shadow-sm min-w-[110px] text-center">
-                <span className="text-[14px] font-black text-sky-600">
-                  {formatINR(0)}
-                </span>
-                <span className="text-[11px] font-semibold text-slate-600 mt-0.5">Advance</span>
-              </div>
-
-              {/* Total Discount */}
-              <div className="flex flex-col p-3 rounded-xl border border-slate-200 bg-white shadow-sm min-w-[120px] text-center">
-                <span className="text-[14px] font-black text-amber-600">
-                  {formatINR(0)}
-                </span>
-                <span className="text-[11px] font-semibold text-slate-600 mt-0.5">Total Discount</span>
               </div>
 
               {/* + Add Dues Card Button */}
@@ -4033,15 +3974,8 @@ function TenantDetailContent() {
                 </Table>
               </div>
             </Card>
-          </TabsContent>
-
-          {/* TAB 2: ELECTRICITY DUES */}
-          <TabsContent value="electricity" className="mt-6 space-y-4">
-            <div className="rounded-lg border bg-white px-4 py-3 text-sm text-slate-600">
-              Fixed rent <span className="font-semibold text-slate-900">{formatMoneyOrDash(effectiveRent)}</span>
-              <span className="mx-2 text-slate-300">·</span>
-              Security <span className="font-semibold text-slate-900">{formatMoneyOrDash(effectiveDeposit)}</span>
-            </div>
+          {/* ELECTRICITY DUES (inside Rentbook) */}
+          <div className="space-y-4 pt-2">
             <Card className="border-border/60 shadow-sm overflow-hidden flex flex-col">
               <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 border-b bg-muted/10">
                 <div>
@@ -4167,15 +4101,46 @@ function TenantDetailContent() {
                 )}
               </CardContent>
             </Card>
+          </div>
           </TabsContent>
 
-          {/* TAB 3: NOTICE PERIOD */}
-          <TabsContent value="notice" className="mt-6 space-y-4">
-            <div className="rounded-lg border bg-white px-4 py-3 text-sm text-slate-600">
-              Fixed rent <span className="font-semibold text-slate-900">{formatMoneyOrDash(effectiveRent)}</span>
-              <span className="mx-2 text-slate-300">·</span>
-              Security <span className="font-semibold text-slate-900">{formatMoneyOrDash(effectiveDeposit)}</span>
-            </div>
+          {/* TAB 3: ACTIVITY & JOURNEY */}
+          <TabsContent value="activity" className="mt-6 space-y-4">
+            <Card className="border-border/60 shadow-sm">
+              <CardHeader className="pb-3 flex flex-row items-center justify-between gap-3">
+                <div>
+                  <CardTitle className="text-sm font-bold flex items-center gap-2">
+                    <Route className="h-4 w-4 text-[var(--brand-600)]" />
+                    Tenant Journey
+                  </CardTitle>
+                  <CardDescription className="text-xs mt-0.5">
+                    Chronological view of stay changes, rent bills, payments, and complaints.
+                  </CardDescription>
+                </div>
+                <Button
+                  size="sm"
+                  className="bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white gap-1.5 shrink-0"
+                  onClick={() => navigate(`/tenants/${tenantId}/journey`)}
+                >
+                  Open Journey
+                </Button>
+              </CardHeader>
+              <CardContent className="pt-0 flex items-center justify-between gap-3 border-t py-3">
+                <span className="text-xs text-muted-foreground">
+                  View audit trail entries in the side drawer
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5 shrink-0"
+                  onClick={() => setActivityDrawerOpen(true)}
+                >
+                  <History className="h-3.5 w-3.5" />
+                  Audit Log
+                </Button>
+              </CardContent>
+            </Card>
+
             <Card className="border-border/60 shadow-sm overflow-hidden flex flex-col">
               <CardHeader className="pb-3 border-b bg-muted/15 p-5">
                 <CardTitle className="text-sm font-bold flex items-center gap-2">
@@ -4272,12 +4237,46 @@ function TenantDetailContent() {
             </Card>
           </TabsContent>
 
-          {/* TAB 4: RENTAL AGREEMENT */}
-          <TabsContent value="agreement" className="mt-6 space-y-4">
-            <div className="rounded-lg border bg-white px-4 py-3 text-sm text-slate-600">
-              Fixed rent <span className="font-semibold text-slate-900">{formatMoneyOrDash(effectiveRent)}</span>
-              <span className="mx-2 text-slate-300">·</span>
-              Security <span className="font-semibold text-slate-900">{formatMoneyOrDash(effectiveDeposit)}</span>
+          {/* TAB 4: DOCUMENTS (ID PROOF + KYC + AGREEMENT) */}
+          <TabsContent value="documents" className="mt-6 space-y-4">
+            <div className="rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-card)] p-4 flex items-start gap-3">
+              <div className={cn(
+                "h-10 w-10 rounded-full flex items-center justify-center shrink-0",
+                isKycDone ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300" : "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
+              )}>
+                {isKycDone ? <ShieldCheck className="h-5 w-5" /> : <AlertCircle className="h-5 w-5" />}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-semibold text-[var(--ms-ink)]">Aadhaar KYC & ID Proof</p>
+                  {isKycDone ? (
+                    <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 text-[10px]">Verified</Badge>
+                  ) : isKycRequested ? (
+                    <Badge className="bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 text-[10px]">Link sent</Badge>
+                  ) : (
+                    <Badge className="bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 text-[10px]">Action needed</Badge>
+                  )}
+                </div>
+                <p className="text-xs text-[var(--ms-ink-3)] mt-0.5">
+                  {isKycDone ? "Verified via DigiLocker e-KYC." : "Tenant still needs to complete Aadhaar KYC."}
+                </p>
+                {form.govtIdNumber && (
+                  <p className="text-xs font-mono text-[var(--ms-ink-2)] mt-1">
+                    ID Number: {form.govtIdNumber}
+                  </p>
+                )}
+                {!isKycDone && (
+                  <Button
+                    size="sm"
+                    className="mt-2.5 h-9 rounded-full bg-[#008080] hover:bg-[#006666] text-white gap-1.5"
+                    onClick={handleRequestKyc}
+                    disabled={requestKycMut.isPending}
+                  >
+                    {requestKycMut.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                    {isKycRequested ? "Resend WhatsApp KYC" : "Send WhatsApp KYC"}
+                  </Button>
+                )}
+              </div>
             </div>
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-3">
@@ -5068,6 +5067,54 @@ function TenantDetailContent() {
           tenant={tenant}
           propertyId={currentPropertyId}
         />
+
+        <TenantMoreSheet
+          open={moreSheetOpen}
+          onClose={() => setMoreSheetOpen(false)}
+          tenantName={name}
+          actions={tenantActions}
+        />
+
+        {currentPropertyId && roomTenantId && (
+          <>
+            <SendTenantWhatsAppSheet
+              open={waMessageSheetOpen}
+              onClose={() => setWaMessageSheetOpen(false)}
+              propertyId={currentPropertyId}
+              roomTenantId={roomTenantId}
+              tenantId={String(tenantId || tenant.id)}
+              tenantName={name}
+              propertyName={currentPropertyName}
+              phone={phone && phone !== "—" ? phone : null}
+              capabilities={capabilitiesQuery.data}
+              onEditTenant={() => {
+                setActiveTab("profile");
+                setEditing(true);
+              }}
+            />
+
+            <SendTenantPushSheet
+              open={pushSheetOpen}
+              onClose={() => setPushSheetOpen(false)}
+              propertyId={currentPropertyId}
+              roomTenantId={roomTenantId}
+              tenantId={String(tenantId || tenant.id)}
+              tenantName={name}
+              propertyName={currentPropertyName}
+              phone={phone && phone !== "—" ? phone : null}
+              capabilities={capabilitiesQuery.data}
+            />
+
+            <SendTenantNoticeSheet
+              open={noticeSheetOpen}
+              onClose={() => setNoticeSheetOpen(false)}
+              propertyId={currentPropertyId}
+              tenantId={String(tenant.id)}
+              tenantName={name}
+              hasPhone={earlyHasPhone}
+            />
+          </>
+        )}
 
         {currentPropertyId && roomTenantId && (
           <SharePaymentLinkDialog

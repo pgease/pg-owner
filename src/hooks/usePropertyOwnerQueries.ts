@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { authStorage } from "@/api/http";
 import { useApp } from "@/context/AppContext";
 import {
@@ -33,6 +33,9 @@ import {
   getTenantAllDues,
   createTenantDue,
   deleteTenantDue,
+  getTenantTimeline,
+  getTenantMessagingCapabilities,
+  type TenantTimelineFilter,
   type CreateTenantDueDto,
   getPropertyTenantById,
   getPropertyTenants,
@@ -1536,6 +1539,40 @@ export function useDeleteTenantDueMutation(
       queryClient.invalidateQueries({ queryKey: ["rent-collection-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["propertyTenants"] });
     },
+  });
+}
+
+export function useTenantTimeline(
+  propertyId?: string | null,
+  tenantIdOrRoomTenantId?: string | null,
+  filter: TenantTimelineFilter = "all",
+  limit = 30
+) {
+  return useInfiniteQuery({
+    queryKey: ["tenant-timeline", propertyId, tenantIdOrRoomTenantId, filter],
+    queryFn: ({ pageParam }) =>
+      getTenantTimeline(propertyId!, tenantIdOrRoomTenantId!, {
+        filter,
+        limit,
+        cursor: pageParam as string | undefined,
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    enabled: Boolean(propertyId && tenantIdOrRoomTenantId),
+    staleTime: 15_000,
+  });
+}
+
+export function useTenantMessagingCapabilities(
+  propertyId?: string | null,
+  roomTenantId?: string | null,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: ["tenant-messaging-capabilities", propertyId, roomTenantId],
+    queryFn: () => getTenantMessagingCapabilities(propertyId!, roomTenantId!),
+    enabled: Boolean(propertyId && roomTenantId && enabled),
+    staleTime: 15_000,
   });
 }
 

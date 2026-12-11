@@ -3254,6 +3254,8 @@ export interface CreateNoticePayload {
   category?: string;
   priority?: string;
   targetType?: string;
+  targetTenantIds?: string[];
+  sendOnWhatsApp?: boolean;
   attachmentUrl?: string;
   expiresAt?: string;
 }
@@ -4466,6 +4468,126 @@ export async function getPropertyInquiries(propertyId: string): Promise<{ succes
     method: "GET",
     auth: true,
   });
+}
+
+// ==========================================================
+// TENANT JOURNEY TIMELINE (ITEM A) & DIRECT MESSAGING (ITEM B2)
+// ==========================================================
+
+export type TenantTimelineFilter = "all" | "money" | "stay" | "complaints";
+
+export interface TenantTimelineSummary {
+  tenantName: string;
+  status: "active" | "under_notice" | "moved_out";
+  room: string;
+  bed: number | string | null;
+  propertyName: string;
+  since: string | null;
+  durationLabel: string;
+  paidSoFar: number;
+  paymentsCount: number;
+  complaintsCount: number;
+}
+
+export interface TenantTimelineItem {
+  id: string;
+  type:
+    | "stay.joined"
+    | "stay.moved"
+    | "stay.notice"
+    | "stay.moved_out"
+    | "money.rent_bill"
+    | "money.payment"
+    | "money.payment_pending"
+    | "money.payment_rejected"
+    | "money.due_added"
+    | "complaint.raised"
+    | "complaint.resolved"
+    | string;
+  group: "money" | "stay" | "complaints";
+  title: string;
+  subtitle: string;
+  amount: number;
+  amountDirection: "in" | "out" | null;
+  status: "paid" | "due" | "partial" | "pending_verification" | "rejected" | null;
+  occurredAt: string;
+  refId: string;
+  metadata?: Record<string, any>;
+}
+
+export interface TenantTimelineResponse {
+  summary: TenantTimelineSummary;
+  counts: {
+    all: number;
+    money: number;
+    stay: number;
+    complaints: number;
+  };
+  items: TenantTimelineItem[];
+  nextCursor: string | null;
+}
+
+export async function getTenantTimeline(
+  propertyId: string,
+  tenantIdOrRoomTenantId: string,
+  params?: { filter?: TenantTimelineFilter; limit?: number; cursor?: string | null },
+): Promise<TenantTimelineResponse> {
+  const sp = new URLSearchParams();
+  if (params?.filter) sp.set("filter", params.filter);
+  if (params?.limit) sp.set("limit", String(params.limit));
+  if (params?.cursor) sp.set("cursor", params.cursor);
+  const qs = sp.toString();
+  return httpRequest<TenantTimelineResponse>(
+    `${PROPERTY_OWNER_BASE}/properties/${encodeURIComponent(propertyId)}/tenants/${encodeURIComponent(tenantIdOrRoomTenantId)}/timeline${qs ? `?${qs}` : ""}`,
+    { auth: true },
+  );
+}
+
+export interface TenantMessagingCapabilities {
+  whatsapp: { available: boolean; reason?: string };
+  push: { available: boolean; reason?: string };
+  notice: { available: boolean; reason?: string };
+  limits: { whatsappLeftToday: number; pushLeftToday: number };
+}
+
+export async function getTenantMessagingCapabilities(
+  propertyId: string,
+  roomTenantId: string,
+): Promise<TenantMessagingCapabilities> {
+  return httpRequest<TenantMessagingCapabilities>(
+    `${PROPERTY_OWNER_BASE}/properties/${encodeURIComponent(propertyId)}/room-tenants/${encodeURIComponent(roomTenantId)}/messaging-capabilities`,
+    { auth: true },
+  );
+}
+
+export async function sendTenantWhatsAppMessage(
+  propertyId: string,
+  roomTenantId: string,
+  message: string,
+): Promise<{ success: boolean; status: string; logId?: string | null }> {
+  return httpRequest(
+    `${PROPERTY_OWNER_BASE}/properties/${encodeURIComponent(propertyId)}/room-tenants/${encodeURIComponent(roomTenantId)}/messages/whatsapp`,
+    {
+      method: "POST",
+      body: { message },
+      auth: true,
+    },
+  );
+}
+
+export async function sendTenantPush(
+  propertyId: string,
+  roomTenantId: string,
+  payload: { title: string; body: string },
+): Promise<{ success: boolean; delivered: boolean }> {
+  return httpRequest(
+    `${PROPERTY_OWNER_BASE}/properties/${encodeURIComponent(propertyId)}/room-tenants/${encodeURIComponent(roomTenantId)}/messages/push`,
+    {
+      method: "POST",
+      body: payload,
+      auth: true,
+    },
+  );
 }
 
 
