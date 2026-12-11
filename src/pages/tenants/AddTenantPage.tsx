@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Lock } from "lucide-react";
@@ -6,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AddTenantForm } from "@/components/tenants/AddTenantForm";
 import { CanAccessPage } from "@/components/PermissionGuard";
-import { queryKeys } from "@/hooks/usePropertyOwnerQueries";
+import { PaymentSetupSoftGateSheet } from "@/components/common/PaymentSetupSoftGate";
+import { queryKeys, usePropertySetupStatus } from "@/hooks/usePropertyOwnerQueries";
 import { useApp } from "@/context/AppContext";
 import { useSubscriptionAccess } from "@/hooks/useSubscriptionAccess";
 import { useEntitlements } from "@/hooks/useEntitlements";
@@ -17,6 +19,18 @@ export default function AddTenantPage() {
   const { selectedPgId } = useApp();
   const subAccess = useSubscriptionAccess();
   const entitlements = useEntitlements();
+  const setupQuery = usePropertySetupStatus(selectedPgId);
+  const [softGateOpen, setSoftGateOpen] = useState(false);
+  const [softGateShownForPg, setSoftGateShownForPg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!selectedPgId || softGateShownForPg === selectedPgId || !setupQuery.data) return;
+    const paymentStep = setupQuery.data.steps.find((s) => s.key === "payment_account");
+    if (paymentStep && !paymentStep.done) {
+      setSoftGateShownForPg(selectedPgId);
+      setSoftGateOpen(true);
+    }
+  }, [selectedPgId, softGateShownForPg, setupQuery.data]);
 
   const handleSuccess = () => {
     if (selectedPgId) {
@@ -105,6 +119,7 @@ export default function AddTenantPage() {
           </Card>
         )}
       </div>
+      <PaymentSetupSoftGateSheet open={softGateOpen} onClose={() => setSoftGateOpen(false)} />
     </CanAccessPage>
   );
 }

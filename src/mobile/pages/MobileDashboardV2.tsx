@@ -41,6 +41,7 @@ import { useNetworkStatus } from "@/mobile/hooks/useNetworkStatus";
 import { useSupportLinks } from "@/hooks/useSupportLinks";
 import { openExternalUrl } from "@/config/links";
 import { AccountManagerSheet } from "@/components/common/AccountManagerSheet";
+import { SetupChecklistCard } from "@/components/dashboard/SetupChecklistCard";
 import { formatCount } from "@/mobile/utils/formatters";
 import { NAV_REGISTRY, searchNavRegistry } from "@/mobile/navRegistry";
 import { tokens, type IconTone } from "@/mobile/tokens";
@@ -452,6 +453,8 @@ export function MobileDashboardV2() {
                 actionLabel="View Reports"
                 onAction={() => navigate("/reports")}
               />
+
+              <SetupChecklistCard propertyId={selectedPgId} />
 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <button

@@ -36,6 +36,7 @@ import {
   getTenantTimeline,
   getTenantMessagingCapabilities,
   getAccountManager,
+  getPropertySetupStatus,
   type TenantTimelineFilter,
   type CreateTenantDueDto,
   getPropertyTenantById,
@@ -1582,6 +1583,15 @@ export function useAccountManager(propertyId?: string | null) {
     queryKey: ["account-manager", propertyId || "default"],
     queryFn: () => getAccountManager(propertyId),
     staleTime: 10 * 60 * 1000,
+  });
+}
+
+export function usePropertySetupStatus(propertyId?: string | null) {
+  return useQuery({
+    queryKey: ["property-setup-status", propertyId],
+    queryFn: () => getPropertySetupStatus(propertyId!),
+    enabled: Boolean(propertyId),
+    staleTime: 30_000,
   });
 }
 

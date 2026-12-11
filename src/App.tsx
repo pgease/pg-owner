@@ -242,6 +242,7 @@ const App = () => {
                         <Route path="/notices" element={<Navigate to="/my-pgs/notices" replace />} />
                         <Route path="/my-pgs/rooms" element={<Structure />} />
                         <Route path="/my-pgs/bank" element={<RequireOwner><BankAccountPage /></RequireOwner>} />
+                        <Route path="/my-pgs/bank-account" element={<RequireOwner><BankAccountPage /></RequireOwner>} />
                         <Route path="/bank" element={<RequireOwner><BankAccountPage /></RequireOwner>} />
                         <Route path="/rent-payments" element={<RentPayments />} />
                         <Route path="/finance" element={<Finance />} />

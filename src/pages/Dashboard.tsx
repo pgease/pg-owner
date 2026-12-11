@@ -28,6 +28,7 @@ import { PendingRentCard } from "@/components/dashboard/PendingRentCard";
 import { RoomGrid } from "@/components/dashboard/RoomGrid";
 import { MonthlyKpiDashboard } from "@/components/dashboard/MonthlyKpiDashboard";
 import { OwnerSupportCommunityCards } from "@/components/dashboard/OwnerSupportCommunityCards";
+import { SetupChecklistCard } from "@/components/dashboard/SetupChecklistCard";
 import { cn } from "@/lib/utils";
 
 const Dashboard = () => {
@@ -232,6 +233,8 @@ const Dashboard = () => {
           </div>
         ) : (
           <>
+            <SetupChecklistCard propertyId={selectedPgId} />
+
             {/* Month-Wise Comprehensive Operational & Pro KPIs (PG-OWNER-KPIS.md) */}
             <MonthlyKpiDashboard
               propertyId={selectedPgId}

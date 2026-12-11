@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
+import { Link } from "react-router-dom";
+import { usePropertySetupStatus } from "@/hooks/usePropertyOwnerQueries";
 import {
   Dialog,
   DialogContent,
@@ -63,6 +65,10 @@ export function SharePaymentLinkDialog({
   const [copiedMessage, setCopiedMessage] = useState(false);
   const [isSendingReminder, setIsSendingReminder] = useState(false);
   const [showQr, setShowQr] = useState(false);
+  const setupQuery = usePropertySetupStatus(open ? propertyId : null);
+  const paymentSetupMissing = Boolean(
+    setupQuery.data?.steps?.find((s) => s.key === "payment_account" && !s.done),
+  );
 
   const fetchPaymentLink = useCallback(async () => {
     if (!propertyId || !roomTenantId) return;
@@ -162,6 +168,24 @@ export function SharePaymentLinkDialog({
             Share online rent collection link or dispatch a reminder directly to WhatsApp.
           </DialogDescription>
         </DialogHeader>
+
+        {paymentSetupMissing && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50/70 dark:bg-amber-950/30 p-3 flex items-center justify-between gap-2 text-xs">
+            <div>
+              <p className="font-semibold text-amber-950 dark:text-amber-200">
+                Add how you receive money first
+              </p>
+              <p className="text-amber-800 dark:text-amber-300">
+                Tenants will need your UPI or bank details to pay using this link.
+              </p>
+            </div>
+            <Button size="sm" variant="outline" asChild className="shrink-0 text-xs">
+              <Link to="/my-pgs/bank" onClick={() => onOpenChange(false)}>
+                Set up
+              </Link>
+            </Button>
+          </div>
+        )}
 
         {isLoading ? (
           <div className="space-y-4 py-4 animate-pulse">

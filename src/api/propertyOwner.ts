@@ -4612,6 +4612,31 @@ export async function getAccountManager(propertyId?: string | null): Promise<{
   });
 }
 
+export interface PropertySetupStep {
+  key: string;
+  title: string;
+  done: boolean;
+  required: boolean;
+  route: string;
+  note?: string;
+}
+
+export interface PropertySetupStatusResponse {
+  propertyId: string;
+  steps: PropertySetupStep[];
+  completedRequired: number;
+  totalRequired: number;
+}
+
+export async function getPropertySetupStatus(
+  propertyId: string,
+): Promise<PropertySetupStatusResponse> {
+  return httpRequest<PropertySetupStatusResponse>(
+    `${PROPERTY_OWNER_BASE}/properties/${encodeURIComponent(propertyId)}/setup-status`,
+    { auth: true },
+  );
+}
+
 
 
 
