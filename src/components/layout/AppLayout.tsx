@@ -152,7 +152,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
               : "bg-[var(--ms-page)] p-3 sm:p-4 md:bg-[#F8FAFC] md:p-6",
             shouldHideMobileTabBar(location.pathname)
               ? "pb-[calc(16px+env(safe-area-inset-bottom,0px))] md:pb-28"
-              : "pb-[calc(72px+env(safe-area-inset-bottom,0px))] md:pb-28",
+              : "pb-[calc(92px+env(safe-area-inset-bottom,0px))] md:pb-28",
           )}
         >
           <div className="mx-auto w-full">

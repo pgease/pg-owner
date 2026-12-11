@@ -24,6 +24,7 @@ import {
   StatusChip,
 } from "@/mobile/components/ui/Primitives";
 import { MascotEmptyState } from "@/mobile/components/ui/MascotStates";
+import { PullToRefresh } from "@/components/common/PullToRefresh";
 import { cn } from "@/lib/utils";
 
 function resolveNotificationMeta(item: {
@@ -140,6 +141,7 @@ export default function NotificationsPage() {
         onChange={(v) => setFilter(v as typeof filter)}
       />
 
+      <PullToRefresh onRefresh={async () => { await refetch(); }}>
       {filtered.length === 0 ? (
         <MobileCard>
           <MascotEmptyState
@@ -197,6 +199,7 @@ export default function NotificationsPage() {
           </div>
         </section>
       )}
+      </PullToRefresh>
 
       <BottomSheet open={Boolean(detailItem)} onClose={() => setDetailItem(null)} title="Notification Details">
         {detailItem && (

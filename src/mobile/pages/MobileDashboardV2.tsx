@@ -256,7 +256,7 @@ export function MobileDashboardV2() {
     <PageScaffold
       isOffline={isOffline}
       lastUpdated={lastUpdated}
-      onRefresh={refetchAll}
+      onRefresh={() => Promise.all([refetchAll(), kpis.refetch(), financeQuery.refetch()])}
       header={<MobileAppHeader />}
     >
       <div className="ms-header-gradient px-4 pt-1 pb-7">

@@ -39,6 +39,21 @@ export function MobileBottomNavV2() {
 
   const activeTab = resolveActiveTab(location.pathname);
 
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onVv = () => {
+      if (document.body.classList.contains("sheet-open")) return;
+      document.body.classList.toggle("keyboard-open", vv.height < window.innerHeight * 0.8);
+    };
+    vv.addEventListener("resize", onVv);
+    return () => {
+      vv.removeEventListener("resize", onVv);
+      document.body.classList.remove("keyboard-open");
+    };
+  }, []);
+
   const tabs: Array<{
     id: PrimaryTabId;
     label: string;
@@ -85,10 +100,9 @@ export function MobileBottomNavV2() {
   return (
     <nav
       aria-label="Primary Bottom Navigation"
-      style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
-      className="ms-bottom-nav md:hidden fixed inset-x-0 bottom-0 z-40 bg-[var(--ms-card)] border-t border-[var(--ms-border)] shadow-[0_-4px_16px_rgba(0,0,0,0.05)] ms-chrome-no-select"
+      className="ms-bottom-nav md:hidden fixed left-3 right-3 bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] z-40 rounded-2xl bg-[var(--ms-card)] border border-[var(--ms-border)] shadow-[var(--ms-shadow-float)] ms-chrome-no-select"
     >
-      <div className="grid grid-cols-5 h-16">
+      <div className="grid grid-cols-5 h-16 px-1">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -102,15 +116,17 @@ export function MobileBottomNavV2() {
                 active ? "text-[var(--ms-brand-text)]" : "text-[var(--ms-ink-3)]",
               )}
             >
-              {active && (
-                <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-[var(--ms-brand-600)]" />
-              )}
-              <div className="relative">
+              <div
+                className={cn(
+                  "relative flex h-7 w-11 items-center justify-center rounded-full transition-colors",
+                  active && "bg-[var(--ms-brand-50)]",
+                )}
+              >
                 <Icon className={cn("h-5 w-5 transition-transform duration-150", active && "scale-105")} strokeWidth={active ? 2.3 : 1.8} />
                 {tab.badgeCount !== undefined && (
                   <span
                     className={cn(
-                      "absolute -top-1 -right-2 min-w-[14px] h-[14px] px-1 rounded-full text-white text-[9px] font-semibold flex items-center justify-center",
+                      "absolute -top-0.5 right-0.5 min-w-[14px] h-[14px] px-1 rounded-full text-white text-[9px] font-semibold flex items-center justify-center",
                       tab.badgeBg || "bg-[var(--ms-brand-600)]",
                     )}
                   >

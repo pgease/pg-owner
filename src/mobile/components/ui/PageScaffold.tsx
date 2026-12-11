@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { OfflineBanner } from "./MascotStates";
+import { PullToRefresh } from "@/components/common/PullToRefresh";
 
 export function PageScaffold({
   header,
@@ -13,7 +13,7 @@ export function PageScaffold({
 }: {
   header?: React.ReactNode;
   children: React.ReactNode;
-  onRefresh?: () => Promise<void> | void;
+  onRefresh?: () => Promise<unknown> | void;
   isOffline?: boolean;
   lastUpdated?: string | null;
   className?: string;
@@ -36,13 +36,13 @@ export function PageScaffold({
       {isOffline && (
         <OfflineBanner lastUpdated={lastUpdated} onRetry={triggerRefresh} retrying={refreshing} />
       )}
-      {refreshing && (
-        <div className="flex items-center justify-center py-2 text-[12px] text-[var(--ms-brand-text)] gap-1.5">
-          <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-          <span>Refreshing...</span>
-        </div>
+      {onRefresh ? (
+        <PullToRefresh onRefresh={triggerRefresh} disabled={Boolean(isOffline)}>
+          <div className="ms-anim-tab">{children}</div>
+        </PullToRefresh>
+      ) : (
+        <div className="ms-anim-tab">{children}</div>
       )}
-      <div className="ms-anim-tab">{children}</div>
     </div>
   );
 }

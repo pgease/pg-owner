@@ -18,6 +18,7 @@ import { FilterSheet, Chip, StatTile, StatTileGrid } from "@/components/shared/U
 import { ActiveFilterPills, FilterButton } from "@/mobile/components/ui/Primitives";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CanAccess, CanAccessPage } from "@/components/PermissionGuard";
+import { PullToRefresh } from "@/components/common/PullToRefresh";
 import { formatDate } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/components/mobile/MobileUi";
@@ -167,51 +168,17 @@ const Complaints = () => {
     }
   };
 
-  const pullStartYRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const onFocus = () => {
-      void refetch();
-    };
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
-  }, [refetch]);
-
   const selectedTenant = selectedComplaint?.tenantId ? tenantMap.get(selectedComplaint.tenantId) : undefined;
   const filtersActive = (activeTab === "all" ? 0 : 1) + (priorityFilter === "all" ? 0 : 1) + (searchQuery.trim() ? 1 : 0);
 
   return (
     <CanAccessPage permission="complaint_view_all">
-      <div
-        className="space-y-6 pb-12"
-        onTouchStart={(e) => {
-          const container = e.currentTarget.closest(".pgease-app-main") as HTMLElement | null;
-          const scrollTop = container ? container.scrollTop : window.scrollY;
-          if (scrollTop <= 4) {
-            pullStartYRef.current = e.touches[0]?.clientY ?? null;
-          } else {
-            pullStartYRef.current = null;
-          }
-        }}
-        onTouchEnd={(e) => {
-          const startY = pullStartYRef.current;
-          pullStartYRef.current = null;
-          const endY = e.changedTouches[0]?.clientY;
-          if (startY !== null && endY !== undefined && endY - startY > 75 && !isFetching) {
-            void refetch();
-          }
-        }}
-      >
-        {isFetching && !isLoading && (
-          <div className="flex items-center justify-center gap-2 py-1 text-xs font-medium text-[#008080]">
-            <Clock className="h-3.5 w-3.5 animate-spin" />
-            <span>Refreshing complaints…</span>
-          </div>
-        )}
+      <div className="space-y-6 pb-12">
         <PageHeader
           title="Complaints"
           description={selectedPg ? `Issues raised by tenants at ${selectedPg.name}.` : "Issues raised by tenants from their app."}
         />
+        <PullToRefresh onRefresh={() => refetch()} className="space-y-6">
 
         {!selectedPgId ? (
           <EmptyState
@@ -508,6 +475,7 @@ const Complaints = () => {
               </CanAccess>
             </div>
         </FilterSheet>
+        </PullToRefresh>
       </div>
     </CanAccessPage>
   );
