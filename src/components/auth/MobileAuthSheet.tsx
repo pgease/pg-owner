@@ -19,8 +19,8 @@ import type { OtpChannel } from "@/api/propertyOwner";
 import {
   HELP_CENTER_URL,
   SUPPORT_PHONE_TEL,
-  TENANT_PLAY_STORE_URL,
   openExternalUrl,
+  resolveTenantAppLink,
   supportWhatsAppUrl,
 } from "@/config/links";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
@@ -61,6 +61,7 @@ const COPY = {
     areYouTenant: "Are you a tenant?",
     tenantDesc: "Use the PG Ease tenant app to see your dues and pay rent",
     playStore: "Play Store",
+    openTenantApp: "Open app",
     watchHowItWorks: "Watch how PG Ease works",
     safeBadge: "100% Safe & Instant Verification",
     termsPrefix: "By continuing, you agree to our",
@@ -103,6 +104,7 @@ const COPY = {
     areYouTenant: "क्या आप किरायेदार हैं?",
     tenantDesc: "अपना बकाया देखने और किराया भरने के लिए PG Ease Tenant ऐप उपयोग करें",
     playStore: "प्ले स्टोर",
+    openTenantApp: "ऐप खोलें",
     watchHowItWorks: "जानें PG Ease कैसे काम करता है",
     safeBadge: "100% सुरक्षित और त्वरित सत्यापन",
     termsPrefix: "आगे बढ़कर आप सहमत हैं",
@@ -595,24 +597,29 @@ export function MobileAuthSheet({
                 </div>
 
                 {/* Are you a tenant? card */}
-                <div className="rounded-xl border border-teal-200/80 dark:border-teal-800/60 bg-teal-50/60 dark:bg-teal-950/30 p-3 flex items-center justify-between gap-2.5">
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#0F172A] dark:text-white">
-                      {t.areYouTenant}
-                    </p>
-                    <p className="text-[11px] text-gray-600 dark:text-slate-300 leading-snug mt-0.5">
-                      {t.tenantDesc}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void openExternalUrl(TENANT_PLAY_STORE_URL)}
-                    className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-[#008080] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#006B6B] transition-colors"
-                  >
-                    <span>{t.playStore}</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </button>
-                </div>
+                {(() => {
+                  const tenantLink = resolveTenantAppLink();
+                  return (
+                    <div className="rounded-xl border border-teal-200/80 dark:border-teal-800/60 bg-teal-50/60 dark:bg-teal-950/30 p-3 flex items-center justify-between gap-2.5">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[#0F172A] dark:text-white">
+                          {t.areYouTenant}
+                        </p>
+                        <p className="text-[11px] text-gray-600 dark:text-slate-300 leading-snug mt-0.5">
+                          {t.tenantDesc}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void openExternalUrl(tenantLink.url)}
+                        className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-[#008080] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#006B6B] transition-colors"
+                      >
+                        <span>{tenantLink.kind === "play" ? t.playStore : t.openTenantApp}</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </button>
+                    </div>
+                  );
+                })()}
               </div>
             </>
           )}

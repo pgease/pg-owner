@@ -19,8 +19,8 @@ import {
   HELP_CENTER_URL,
   SUPPORT_PHONE_DISPLAY,
   SUPPORT_PHONE_TEL,
-  TENANT_PLAY_STORE_URL,
   openExternalUrl,
+  resolveTenantAppLink,
   supportWhatsAppUrl,
 } from "@/config/links";
 import {
@@ -1023,24 +1023,29 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
                     </button>
                   </div>
 
-                  <div className="rounded-xl border border-teal-200/80 dark:border-teal-800/60 bg-teal-50/60 dark:bg-teal-950/30 p-2.5 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-[11.5px] font-bold text-[#18212B] dark:text-white">
-                        Are you a tenant?
-                      </p>
-                      <p className="text-[10.5px] text-gray-600 dark:text-slate-300 leading-snug">
-                        Use the PG Ease tenant app to see your dues and pay rent
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => void openExternalUrl(TENANT_PLAY_STORE_URL)}
-                      className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-[#008080] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#006B6B] transition-colors"
-                    >
-                      <span>Play Store</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </button>
-                  </div>
+                  {(() => {
+                    const tenantLink = resolveTenantAppLink();
+                    return (
+                      <div className="rounded-xl border border-teal-200/80 dark:border-teal-800/60 bg-teal-50/60 dark:bg-teal-950/30 p-2.5 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[11.5px] font-bold text-[#18212B] dark:text-white">
+                            Are you a tenant?
+                          </p>
+                          <p className="text-[10.5px] text-gray-600 dark:text-slate-300 leading-snug">
+                            Use the PG Ease tenant app to see your dues and pay rent
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void openExternalUrl(tenantLink.url)}
+                          className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-[#008080] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#006B6B] transition-colors"
+                        >
+                          <span>{tenantLink.kind === "play" ? "Play Store" : "Open app"}</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </button>
+                      </div>
+                    );
+                  })()}
 
                   <div className="flex flex-col items-center gap-1 pt-0.5 text-[10.5px] text-gray-400">
                     <button

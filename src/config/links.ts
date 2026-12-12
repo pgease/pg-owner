@@ -8,11 +8,20 @@ const env = import.meta.env as Record<string, string | undefined>;
 /** PG Ease Help Center (help-pgease project). */
 export const HELP_CENTER_URL = (env.VITE_HELP_CENTER_URL || "https://help.pgease.com").replace(/\/+$/, "");
 
-/** Tenant app Play Store listing. */
-export const TENANT_PLAY_STORE_URL = (
-  env.VITE_TENANT_PLAY_STORE_URL ||
-  "https://play.google.com/store/apps/details?id=in.pgease.tenant"
-).replace(/\/+$/, "");
+/** Optional tenant app Play Store listing (set via VITE_TENANT_PLAY_STORE_URL once live). */
+const TENANT_PLAY_STORE_URL = (env.VITE_TENANT_PLAY_STORE_URL || "").trim().replace(/\/+$/, "");
+
+/** Live tenant web app URL (fallback when Play Store listing is not configured). */
+export const TENANT_WEB_URL = (env.VITE_TENANT_WEB_URL || "https://tenant.pgease.com").trim().replace(/\/+$/, "");
+
+export function resolveTenantAppLink(
+  playStoreUrl: string = TENANT_PLAY_STORE_URL,
+  webUrl: string = TENANT_WEB_URL,
+): { url: string; kind: "play" | "web" } {
+  const play = (playStoreUrl || "").trim();
+  if (/^https:\/\//i.test(play)) return { url: play.replace(/\/+$/, ""), kind: "play" };
+  return { url: (webUrl || "https://tenant.pgease.com").trim().replace(/\/+$/, ""), kind: "web" };
+}
 
 /** Public marketing website. */
 export const MARKETING_SITE_URL = (env.VITE_LANDING_URL || "https://pgease.com").replace(/\/+$/, "");
