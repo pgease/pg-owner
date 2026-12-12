@@ -1,10 +1,18 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { CheckCircle2, Clock, Download, LayoutList, MoreHorizontal, MoreVertical, Plus, Search, Users } from "lucide-react";
+import { CheckCircle2, Clock, Download, LayoutList, MoreHorizontal, MoreVertical, Phone, Plus, Search, Users } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { isTenantKycVerified, isTenantOnNotice, usePropertySummary } from "@/mobile/hooks/usePropertySummary";
 import { useNetworkStatus } from "@/mobile/hooks/useNetworkStatus";
 import { formatCount, formatINR } from "@/mobile/utils/formatters";
+import {
+  indianMobileLinks,
+  tenantListAgreementBadge,
+  tenantListRentBadge,
+  tenantPhoneRaw,
+} from "@/mobile/utils/tenantListCard";
+import { cn } from "@/lib/utils";
 import { MobileAppHeader } from "@/mobile/components/ui/MobileHeaders";
 import { PageScaffold } from "@/mobile/components/ui/PageScaffold";
 import {
@@ -24,6 +32,43 @@ import {
 } from "@/mobile/components/ui/Primitives";
 import { MascotEmptyState, MascotErrorState } from "@/mobile/components/ui/MascotStates";
 import { toast } from "@/components/ui/use-toast";
+
+function TenantContactLink({
+  href,
+  label,
+  className,
+  children,
+}: {
+  href: string | null;
+  label: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const classes = cn(
+    "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ms-brand-600)]",
+    className,
+  );
+  if (!href) {
+    return (
+      <button type="button" disabled aria-label={label} title="No phone number" className={cn(classes, "opacity-40 cursor-not-allowed")}>
+        {children}
+      </button>
+    );
+  }
+  const external = href.startsWith("http");
+  return (
+    <a
+      href={href}
+      aria-label={label}
+      title={label}
+      target={external ? "_blank" : undefined}
+      rel={external ? "noopener noreferrer" : undefined}
+      className={classes}
+    >
+      {children}
+    </a>
+  );
+}
 
 export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
   const navigate = useNavigate();
@@ -237,93 +282,83 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
               const roomNum = t.roomNumber ?? t.room?.roomNumber ?? "—";
               const bedNum = t.bedNumber ?? t.bed?.bedNumber;
               const rentAmt = t.monthlyRent ?? t.rentAmount ?? t.rent ?? 0;
+              const rentBadge = tenantListRentBadge(t);
+              const agreementBadge = tenantListAgreementBadge(t);
+              const contact = indianMobileLinks(tenantPhoneRaw(t));
+              const displayName = t.name || "Resident";
+              const openTenant = () => navigate(`/tenants/${t.id}`);
 
               return (
                 <MobileCard
                   key={t.id}
-                  onClick={() => navigate(`/tenants/${t.id}`)}
                   className={compact ? "p-3" : "p-3.5"}
                 >
-                  <div className="flex items-center gap-3">
-                    <Avatar name={t.name || "Tenant"} src={t.photoUrl} size={compact ? 38 : 44} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[14px] font-semibold text-[var(--ms-ink)] truncate">
-                          {t.name || "Resident"}
-                        </span>
-                        <span className="text-[14px] font-semibold text-[var(--ms-brand-text)] tabular-nums whitespace-nowrap shrink-0">
-                          {formatINR(rentAmt)}
-                        </span>
-                      </div>
-                      <div className="text-[12px] text-[var(--ms-ink-3)] mt-0.5 truncate">
-                        Room {roomNum}
-                        {bedNum ? ` · Bed ${bedNum}` : ""}
-                      </div>
-                      {!compact && (
-                        <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                          {(() => {
-                            const rentStatus = String(t.rentStatus || "due").toLowerCase();
-                            const dueAmt = Number(t.dueAmount || 0);
-                            const rentLabel =
-                              rentStatus === "paid"
-                                ? "Rent paid"
-                                : rentStatus === "partial"
-                                  ? `Partial${dueAmt > 0 ? ` · ${formatINR(dueAmt)}` : ""}`
-                                  : rentStatus === "overdue"
-                                    ? `Overdue${dueAmt > 0 ? ` · ${formatINR(dueAmt)}` : ""}`
-                                    : `Rent due${dueAmt > 0 ? ` · ${formatINR(dueAmt)}` : ""}`;
-                            const rentTone =
-                              rentStatus === "paid"
-                                ? "success"
-                                : rentStatus === "overdue"
-                                  ? "error"
-                                  : "pending";
-                            const agrStatus = String(t.agreementStatus || "none").toLowerCase();
-                            const agrLabel =
-                              agrStatus === "signed"
-                                ? "Agreement signed"
-                                : agrStatus === "pending"
-                                  ? "Agreement pending"
-                                  : "No agreement";
-                            const agrTone =
-                              agrStatus === "signed"
-                                ? "success"
-                                : agrStatus === "pending"
-                                  ? "pending"
-                                  : "neutral";
-                            return (
-                              <>
-                                <StatusChip label={rentLabel} tone={rentTone} />
-                                <StatusChip label={agrLabel} tone={agrTone} />
-                                <span
-                                  title={verified ? "KYC Verified" : "KYC Pending"}
-                                  className={`inline-flex items-center gap-0.5 text-[11px] font-medium px-1.5 py-0.5 rounded-full ${
-                                    verified
-                                      ? "text-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 dark:text-emerald-300"
-                                      : "text-amber-700 bg-amber-50 dark:bg-amber-950/50 dark:text-amber-300"
-                                  }`}
-                                >
-                                  {verified ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
-                                  <span>KYC</span>
-                                </span>
-                                {onNotice && <StatusChip label="On Notice" tone="pending" />}
-                              </>
-                            );
-                          })()}
+                  <div className="flex items-center gap-2">
+                    <div
+                      role="link"
+                      tabIndex={0}
+                      onClick={openTenant}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") openTenant();
+                      }}
+                      className="flex min-w-0 flex-1 items-center gap-3 cursor-pointer"
+                    >
+                      <Avatar name={t.name || "Tenant"} src={t.photoUrl} size={compact ? 38 : 44} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[14px] font-semibold text-[var(--ms-ink)] truncate">
+                            {displayName}
+                          </span>
+                          <span className="text-[14px] font-semibold text-[var(--ms-brand-text)] tabular-nums whitespace-nowrap shrink-0 break-normal">
+                            {formatINR(rentAmt)}
+                          </span>
                         </div>
-                      )}
+                        <div className="text-[12px] text-[var(--ms-ink-3)] mt-0.5 truncate">
+                          Room {roomNum}
+                          {bedNum ? ` · Bed ${bedNum}` : ""}
+                        </div>
+                      </div>
                     </div>
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActionTenant(t);
-                      }}
-                      className="h-10 w-10 rounded-xl flex items-center justify-center text-[var(--ms-ink-3)] hover:bg-[var(--ms-page)] shrink-0 cursor-pointer"
+                      onClick={() => setActionTenant(t)}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--ms-page)] text-[var(--ms-ink-3)] shrink-0 cursor-pointer"
                       aria-label="Tenant actions"
                     >
                       <MoreVertical className="h-4 w-4" />
                     </button>
+                  </div>
+                  {!compact && (
+                    <div
+                      data-testid={`tenant-badges-${t.id}`}
+                      onClick={openTenant}
+                      className="mt-2 flex w-full min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain ms-no-scrollbar cursor-pointer [&>*]:h-5 [&>*]:shrink-0 [&>*]:gap-0.5 [&>*]:px-1.5 [&>*]:text-[11px] [&_span]:whitespace-nowrap [&_span]:break-normal"
+                    >
+                      <StatusChip label={rentBadge.label} tone={rentBadge.tone} />
+                      <StatusChip label={agreementBadge.label} tone={agreementBadge.tone} />
+                      <StatusChip
+                        label="KYC"
+                        tone={verified ? "success" : "pending"}
+                        icon={verified ? <CheckCircle2 className="h-3 w-3 shrink-0" /> : <Clock className="h-3 w-3 shrink-0" />}
+                      />
+                      {onNotice && <StatusChip label="On Notice" tone="pending" />}
+                    </div>
+                  )}
+                  <div className="mt-2 flex items-center justify-end gap-1.5">
+                    <TenantContactLink
+                      href={contact.tel}
+                      label={`Call ${displayName}`}
+                      className="bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)]"
+                    >
+                      <Phone className="h-4 w-4" />
+                    </TenantContactLink>
+                    <TenantContactLink
+                      href={contact.whatsapp}
+                      label={`WhatsApp ${displayName}`}
+                      className="bg-[var(--ms-tone-emerald-bg)] text-[var(--ms-tone-emerald-fg)]"
+                    >
+                      <WhatsAppIcon className="h-4 w-4" />
+                    </TenantContactLink>
                   </div>
                 </MobileCard>
               );
@@ -397,11 +432,12 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
         </div>
       </BottomSheet>
 
+      {/* EaseBuddy sparkle is fixed at right-4 and up to 3rem wide. Shift Add Tenant left of it. */}
       <ExtendedFAB
         icon={<Plus className="h-5 w-5" />}
         label="Add Tenant"
         onClick={handleAddTenant}
-        className="bottom-[calc(76px+env(safe-area-inset-bottom,0px))]"
+        className="bottom-[calc(76px+env(safe-area-inset-bottom,0px))] right-[calc(1rem+3rem+0.75rem)] z-[35] [&>span]:whitespace-nowrap [&>span]:break-normal"
       />
 
       <BottomSheet open={overflowOpen} onClose={() => setOverflowOpen(false)} title="Tenant Options">
