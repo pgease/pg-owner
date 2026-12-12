@@ -43,6 +43,7 @@ import { openExternalUrl } from "@/config/links";
 import { AccountManagerSheet } from "@/components/common/AccountManagerSheet";
 import { SetupChecklistCard } from "@/components/dashboard/SetupChecklistCard";
 import { formatCount } from "@/mobile/utils/formatters";
+import { formatKycChip, formatPlanBedChip, formatRentAgreementChip } from "@/mobile/utils/headerChips";
 import { NAV_REGISTRY, searchNavRegistry } from "@/mobile/navRegistry";
 import { tokens, type IconTone } from "@/mobile/tokens";
 import { MobileAppHeader } from "@/mobile/components/ui/MobileHeaders";
@@ -152,16 +153,6 @@ export function MobileDashboardV2() {
   const kycAgrCredits = summary.kycAgreementCredits;
   const isLowKyc = kycCredits !== undefined && kycCredits <= tokens.lowCreditsThreshold;
   const isLowAgr = kycAgrCredits !== undefined && kycAgrCredits <= tokens.lowCreditsThreshold;
-
-  const planChipLabel = entitlements.isLoading
-    ? "Plan"
-    : entitlements.isExpired
-      ? "Plan Required"
-      : entitlements.isTrial
-        ? `Access · ${Math.max(0, entitlements.daysRemaining)}d left`
-        : entitlements.isPro
-          ? "PG Ease Plan"
-          : "Active Plan";
 
   const guardOnline = (actionName: string, fn: () => void) => {
     if (isOffline) {
@@ -285,27 +276,22 @@ export function MobileDashboardV2() {
       header={<MobileAppHeader />}
     >
       <div className="ms-header-gradient px-4 pt-1 pb-7">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-col gap-1.5">
           {(() => {
-            const limit = Number(entitlements.maxBeds || entitlements.bedsUsage?.max || 0);
-            const added = Number(entitlements.totalBedsCreated || summary.totalBeds || 0);
-            const overLimit = limit > 0 && added > limit;
+            const planBeds = Number(entitlements.maxBeds || entitlements.bedsUsage?.max || 0);
+            const bedsInUse = Number(entitlements.totalBedsCreated || summary.totalBeds || 0);
+            const overLimit = planBeds > 0 && bedsInUse > planBeds;
             const days = Math.max(0, Number(entitlements.daysLeft ?? entitlements.daysRemaining ?? 0));
-            const label = entitlements.isLoading
-              ? "Plan"
-              : entitlements.planState === "none"
-                ? "Plan required"
-                : entitlements.planState === "expired"
-                  ? "Plan expired · Renew"
-                  : entitlements.planState === "trial"
-                    ? `Trial · ${days}d left`
-                    : overLimit
-                      ? `${planChipLabel} · ${added}/${limit} beds – add beds`
-                      : limit > 0
-                        ? `${planChipLabel} · ${added}/${limit} beds`
-                        : `${planChipLabel} · ${added} beds`;
+            const label = formatPlanBedChip({
+              isLoading: entitlements.isLoading,
+              planState: entitlements.planState,
+              planBeds,
+              bedsInUse,
+              daysLeft: days,
+            });
             return (
               <StatusChip
+                className="h-8 w-full min-w-0 justify-start"
                 tone={overLimit || entitlements.planState === "expired" ? "pending" : entitlements.isPro || entitlements.isTrial ? "premium" : "neutral"}
                 icon={<Crown className="h-3 w-3" />}
                 label={label}
@@ -314,31 +300,17 @@ export function MobileDashboardV2() {
             );
           })()}
           <StatusChip
+            className="h-8 w-full min-w-0 justify-start"
             tone={isLowKyc ? "error" : "teal"}
             icon={<Coins className="h-3 w-3" />}
-            label={
-              kycCredits === undefined
-                ? "KYC: —"
-                : kycCredits === 0
-                  ? "KYC: 0 · Top up"
-                  : isLowKyc
-                    ? `KYC: ${kycCredits} · Top up`
-                    : `KYC: ${kycCredits}`
-            }
+            label={formatKycChip(kycCredits, isLowKyc)}
             onClick={() => navigate("/tenants/kyc?type=kyc")}
           />
           <StatusChip
+            className="h-8 w-full min-w-0 justify-start"
             tone={isLowAgr ? "error" : "info"}
             icon={<ShieldCheck className="h-3 w-3" />}
-            label={
-              kycAgrCredits === undefined
-                ? "KYC+Agr: —"
-                : kycAgrCredits === 0
-                  ? "KYC+Agr: 0 · Top up"
-                  : isLowAgr
-                    ? `KYC+Agr: ${kycAgrCredits} · Top up`
-                    : `KYC+Agr: ${kycAgrCredits}`
-            }
+            label={formatRentAgreementChip(kycAgrCredits, isLowAgr)}
             onClick={() => navigate("/tenants/kyc?type=agreement")}
           />
         </div>

@@ -778,11 +778,13 @@ export function StatusChip({
   tone = "teal",
   icon,
   onClick,
+  className,
 }: {
   label: string;
   tone?: StatusChipTone;
   icon?: React.ReactNode;
   onClick?: () => void;
+  className?: string;
 }) {
   const toneClasses: Record<StatusChipTone, string> = {
     teal: "bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)] border-[var(--ms-brand-100)]",
@@ -803,10 +805,11 @@ export function StatusChip({
         "inline-flex items-center gap-1 px-2.5 h-6 rounded-full text-[12px] font-medium border shrink-0 whitespace-nowrap",
         toneClasses[tone],
         onClick && "cursor-pointer active:scale-95 transition-transform",
+        className,
       )}
     >
-      {icon}
-      <span>{label}</span>
+      {icon ? <span className="inline-flex shrink-0">{icon}</span> : null}
+      <span className="min-w-0 truncate text-left">{label}</span>
     </Tag>
   );
 }

@@ -38,6 +38,7 @@ import { usePlansList } from "@/hooks/usePropertyOwnerQueries";
 import { usePropertySummary } from "@/mobile/hooks/usePropertySummary";
 import { useNetworkStatus } from "@/mobile/hooks/useNetworkStatus";
 import { tokens, type IconTone } from "@/mobile/tokens";
+import { formatKycChip, formatRentAgreementChip } from "@/mobile/utils/headerChips";
 import { MobileAppHeader } from "@/mobile/components/ui/MobileHeaders";
 import { PageScaffold } from "@/mobile/components/ui/PageScaffold";
 import {
@@ -199,17 +200,25 @@ export default function MobileMenuV2() {
                 <Phone className="h-3.5 w-3.5" />
                 <span>{ownerPhone || "Owner Account"}</span>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 mt-2">
+              <div className="mt-2 flex flex-col items-stretch gap-1.5">
                 <StatusChip
+                  className="h-8 w-full min-w-0 justify-start"
                   tone={summary.kycCredits !== undefined && summary.kycCredits <= tokens.lowCreditsThreshold ? "error" : "teal"}
                   icon={<Coins className="h-3 w-3" />}
-                  label={`KYC: ${summary.kycCredits ?? "—"}`}
+                  label={formatKycChip(
+                    summary.kycCredits,
+                    summary.kycCredits !== undefined && summary.kycCredits <= tokens.lowCreditsThreshold,
+                  )}
                   onClick={() => navigate("/tenants/kyc?type=kyc")}
                 />
                 <StatusChip
+                  className="h-8 w-full min-w-0 justify-start"
                   tone={summary.kycAgreementCredits !== undefined && summary.kycAgreementCredits <= tokens.lowCreditsThreshold ? "error" : "info"}
                   icon={<ShieldCheck className="h-3 w-3" />}
-                  label={`KYC+Agr: ${summary.kycAgreementCredits ?? "—"}`}
+                  label={formatRentAgreementChip(
+                    summary.kycAgreementCredits,
+                    summary.kycAgreementCredits !== undefined && summary.kycAgreementCredits <= tokens.lowCreditsThreshold,
+                  )}
                   onClick={() => navigate("/tenants/kyc?type=agreement")}
                 />
               </div>
