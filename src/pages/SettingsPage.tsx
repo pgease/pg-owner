@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { replayOwnerTour } from "@/components/common/GuidedTour";
 import {
   Building2,
   Gift,
@@ -898,6 +899,32 @@ export default function SettingsPage() {
           </div>
         </div>
       )}
+
+      {/* App Guide & Tour */}
+      <div className="rounded-xl border border-border bg-card p-5 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 dark:bg-teal-950/50 text-[#008080]">
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-foreground">App Walkthrough</h3>
+            <p className="text-xs text-muted-foreground">
+              Replay the interactive 5-step tour on the dashboard.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            const owner = authStorage.getPropertyOwner() as { id?: string } | null;
+            replayOwnerTour(owner?.id);
+            navigate("/dashboard");
+          }}
+          className="shrink-0 rounded-lg border border-[#008080]/30 bg-teal-50/70 dark:bg-teal-950/40 px-3.5 py-2 text-xs font-semibold text-[#008080] hover:bg-teal-100/70 transition-colors cursor-pointer"
+        >
+          Replay app tour
+        </button>
+      </div>
 
       {/* Legal & Policies Section */}
       <div className="rounded-xl border border-border bg-card p-5 space-y-3">

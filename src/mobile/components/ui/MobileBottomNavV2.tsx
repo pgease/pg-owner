@@ -61,6 +61,7 @@ export function MobileBottomNavV2() {
     icon: React.ElementType;
     badgeCount?: number;
     badgeBg?: string;
+    tourId?: string;
   }> = [
     { id: "dashboard", label: "Dashboard", to: "/dashboard", icon: LayoutGrid },
     { id: "mypg", label: "My PG", to: "/my-pgs", icon: BedDouble },
@@ -71,6 +72,7 @@ export function MobileBottomNavV2() {
       icon: Users,
       badgeCount: summary.kycPendingTenants > 0 ? summary.kycPendingTenants : undefined,
       badgeBg: "bg-[var(--ms-pending-icon)]",
+      tourId: "owner-tenants-tab",
     },
     {
       id: "rent",
@@ -79,8 +81,9 @@ export function MobileBottomNavV2() {
       icon: IndianRupee,
       badgeCount: summary.unpaidTenantsCount > 0 ? summary.unpaidTenantsCount : undefined,
       badgeBg: "bg-[var(--ms-error-icon)]",
+      tourId: "owner-rent-tab",
     },
-    { id: "menu", label: "Menu", to: "/menu", icon: Menu },
+    { id: "menu", label: "Menu", to: "/menu", icon: Menu, tourId: "owner-menu" },
   ];
 
   const handleTap = (tab: (typeof tabs)[number]) => {
@@ -110,6 +113,7 @@ export function MobileBottomNavV2() {
             <button
               key={tab.id}
               type="button"
+              data-tour={tab.tourId}
               onClick={() => handleTap(tab)}
               className={cn(
                 "relative flex flex-col items-center justify-center gap-1 min-h-[44px] transition-all duration-150 cursor-pointer",

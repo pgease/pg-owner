@@ -200,6 +200,7 @@ export function MobileDashboardV2() {
     tone: IconTone;
     to: string;
     requiresOnline?: boolean;
+    dataTour?: string;
   }> = [
     { id: "add-tenant", label: "Add Tenant", icon: <UserPlus className="h-5 w-5" />, tone: "teal", to: "/tenants/add", requiresOnline: true },
     { id: "announcement", label: "Announcement", icon: <Megaphone className="h-5 w-5" />, tone: "violet", to: "/my-pgs/notices" },
@@ -496,6 +497,14 @@ export function MobileDashboardV2() {
                 >
                   View finance →
                 </button>
+                <button
+                  type="button"
+                  data-tour="owner-approvals"
+                  onClick={() => navigate("/payment-approvals")}
+                  className="px-2.5 py-1 rounded-full border border-[var(--ms-border)] bg-[var(--ms-card)] text-[11px] font-semibold text-[var(--ms-brand-text)] hover:border-[var(--ms-brand-600)] cursor-pointer"
+                >
+                  Approvals →
+                </button>
               </div>
 
               {financeQuery.isLoading ? (
@@ -513,6 +522,7 @@ export function MobileDashboardV2() {
                   </OutlineButton>
                 </MobileCard>
               ) : (
+                <div data-tour="owner-money-card">
                 <StatTileGrid cols={2}>
                   <StatTile
                     tone="green"
@@ -557,6 +567,7 @@ export function MobileDashboardV2() {
                     onClick={() => navigate("/complaints")}
                   />
                 </StatTileGrid>
+                </div>
               )}
             </section>
 
@@ -615,6 +626,7 @@ export function MobileDashboardV2() {
                   <button
                     key={qa.id}
                     type="button"
+                    data-tour={qa.dataTour}
                     onClick={() =>
                       qa.requiresOnline ? guardOnline(qa.label.toLowerCase(), () => navigate(qa.to)) : navigate(qa.to)
                     }

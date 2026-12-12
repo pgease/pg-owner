@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import AppSidebar from "./AppSidebar";
 import AppHeader from "./AppHeader";
 import { MobileBottomNavV2 } from "@/mobile/components/ui/MobileBottomNavV2";
+import { GuidedTour } from "@/components/common/GuidedTour";
 import { MobileSubHeader } from "@/mobile/components/ui/MobileHeaders";
 import { RouteTransition } from "@/mobile/components/ui/RouteTransition";
 import { getMobilePageTitle } from "@/lib/mobileRoutes";
@@ -168,6 +169,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
         onClose={() => setIsOwnerDrawerOpen(false)}
         onOpenSwitcher={() => setIsPgSwitcherOpen(true)}
       />
+      <GuidedTour />
     </div>
   );
 };

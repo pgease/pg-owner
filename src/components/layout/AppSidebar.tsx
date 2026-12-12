@@ -286,10 +286,19 @@ const SidebarContent = ({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
       );
     }
 
+    const TOUR_BY_URL: Record<string, string> = {
+      "/dashboard": "owner-money-card",
+      "/rent-payments": "owner-rent-tab",
+      "/tenants": "owner-tenants-tab",
+      "/payment-approvals": "owner-approvals",
+      "/support": "owner-menu",
+    };
+
     return (
       <NavLink
         to={child.url}
         end
+        data-tour={TOUR_BY_URL[child.url]}
         className="flex h-[36px] items-center justify-between gap-2 rounded-lg px-2.5 text-[14px] font-medium text-teal-100/80 transition-all duration-150 hover:bg-white/10 hover:text-white"
         activeClassName="bg-white/20 font-bold text-white shadow-xs border-l-2 border-white pl-2 hover:bg-white/25 hover:text-white"
         onClick={onMobileClose}
@@ -429,10 +438,16 @@ const SidebarContent = ({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
       );
     }
 
+    const TOP_TOUR_BY_URL: Record<string, string> = {
+      "/dashboard": "owner-money-card",
+      "/support": "owner-menu",
+    };
+
     return (
       <NavLink
         to={item.url}
         end={item.url === "/"}
+        data-tour={TOP_TOUR_BY_URL[item.url]}
         className="group flex h-[44px] items-center gap-2.5 rounded-xl px-3 text-[16px] font-semibold text-teal-100/85 transition-all duration-150 hover:bg-white/10 hover:text-white"
         activeClassName="bg-white text-[#006666] font-bold shadow-md shadow-teal-950/20 hover:bg-white hover:text-[#006666]"
         onClick={onMobileClose}

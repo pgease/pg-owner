@@ -22,6 +22,7 @@ import {
   Settings,
   Shield,
   ShieldCheck,
+  Sparkles,
   Sun,
   Trash2,
   UserCheck,
@@ -31,6 +32,7 @@ import { useSupportLinks } from "@/hooks/useSupportLinks";
 import { AccountManagerSheet } from "@/components/common/AccountManagerSheet";
 import { authStorage, performLogout } from "@/api/http";
 import { useApp } from "@/context/AppContext";
+import { replayOwnerTour } from "@/components/common/GuidedTour";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { usePlansList } from "@/hooks/usePropertyOwnerQueries";
 import { usePropertySummary } from "@/mobile/hooks/usePropertySummary";
@@ -286,6 +288,16 @@ export default function MobileMenuV2() {
               title="Help & Support"
               subtitle={`WhatsApp & Call ${supportPhoneDisplay}`}
               onClick={() => navigate("/support")}
+            />
+            <ListRow
+              tone="teal"
+              icon={<Sparkles className="h-5 w-5" />}
+              title="Replay app tour"
+              subtitle="See key shortcuts again"
+              onClick={() => {
+                replayOwnerTour(owner?.id);
+                navigate("/dashboard");
+              }}
             />
             <ListRow
               tone="amber"
