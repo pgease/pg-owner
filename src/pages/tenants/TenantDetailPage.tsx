@@ -4017,7 +4017,7 @@ function TenantDetailContent() {
           </TabsContent>
 
           {/* TAB 3: ACTIVITY & JOURNEY */}
-          <TabsContent value="activity" className="mt-6 space-y-4">
+          <TabsContent value="activity" className="mt-4 space-y-3 pb-16 md:pb-0">
             <Card className="border-border/60 shadow-sm">
               <CardHeader className="pb-3 flex flex-row items-center justify-between gap-3">
                 <div>
@@ -4053,76 +4053,81 @@ function TenantDetailContent() {
               </CardContent>
             </Card>
 
-            <Card className="border-border/60 shadow-sm overflow-hidden flex flex-col">
-              <CardHeader className="pb-3 border-b bg-muted/15 p-5">
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-teal-600" /> Notice Period & Checkout Management
-                </CardTitle>
-                <CardDescription className="text-xs mt-0.5">
-                  Track tenant move-out intentions, calculate checkout settlement, and schedule bed vacancy.
-                </CardDescription>
+            <Card className="border-border/60 shadow-sm">
+              <CardHeader className="p-4 pb-2">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300">
+                    <Calendar className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <CardTitle className="text-sm font-bold leading-snug">
+                      Notice Period & Checkout Management
+                    </CardTitle>
+                    <CardDescription className="text-xs leading-snug mt-0.5">
+                      Record a move-out notice, settle checkout, and free the bed.
+                    </CardDescription>
+                  </div>
+                </div>
               </CardHeader>
-              <CardContent className="p-5 space-y-4">
+              <CardContent className="px-4 pb-4 pt-1 space-y-3">
                 {stayStatus === "MOVED_OUT" ? (
-                  <div className="p-5 rounded-xl border border-slate-200 bg-slate-50 dark:bg-slate-900/30 space-y-2">
-                    <div className="flex items-center gap-2 text-slate-800 dark:text-slate-200 font-bold text-sm">
-                      <CheckCircle2 className="h-5 w-5 text-slate-600" /> Tenancy Completed & Moved Out
+                  <div className="rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-900/30">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-200">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-slate-600" /> Tenancy Completed & Moved Out
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400">
-                      Tenant vacated on <strong>{tenantMoveOutDate(tenant) ? formatDateText(tenantMoveOutDate(tenant)) : "Recorded date"}</strong>. Room bed has been freed and automatic rent invoices have been stopped.
+                    <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-400">
+                      Tenant vacated on <strong>{tenantMoveOutDate(tenant) ? formatDateText(tenantMoveOutDate(tenant)) : "Recorded date"}</strong>. The bed is free and rent invoices have stopped.
                     </p>
                   </div>
                 ) : hasActiveNotice ? (
-                  <div className="p-5 rounded-xl border border-amber-200 bg-amber-50/50 dark:bg-amber-950/20 space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div className="space-y-1">
-                        <div className="text-sm font-bold text-amber-900 dark:text-amber-200 flex items-center gap-2">
-                          <Clock className="h-4 w-4" /> Move-Out Notice Active
-                        </div>
-                        <p className="text-xs text-amber-700 dark:text-amber-400">
-                          Notice Given On:{" "}
-                          <span className="font-semibold">
-                            {noticeStartDate ? formatDateText(noticeStartDate) : "Recently"}
-                          </span>
-                          {" "}• Expected Move-Out:{" "}
-                          <span className="font-bold underline">
-                            {noticeVacateDate ? formatDateText(noticeVacateDate) : "Scheduled"}
-                          </span>
-                        </p>
+                  <div className="space-y-3">
+                    <div className="rounded-xl bg-amber-50 px-3 py-2.5 dark:bg-amber-950/20">
+                      <div className="flex items-center gap-2 text-sm font-semibold text-amber-950 dark:text-amber-200">
+                        <Clock className="h-4 w-4 shrink-0" /> Move-Out Notice Active
                       </div>
-                      <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="border-amber-300 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/40 w-full sm:w-auto justify-center text-xs font-semibold"
-                          onClick={handleConfirmCancelNotice}
-                          disabled={cancelNoticeMut.isPending}
-                        >
-                          {cancelNoticeMut.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : null}
-                          Cancel Notice
-                        </Button>
-                        <Button
-                          size="sm"
-                          className="bg-rose-600 hover:bg-rose-700 text-white font-bold gap-1.5 w-full sm:w-auto justify-center text-xs shadow-xs"
-                          onClick={handleOpenMoveOutModal}
-                        >
-                          <UserMinus className="h-3.5 w-3.5" /> Complete Move-Out
-                        </Button>
-                      </div>
+                      <p className="mt-1 text-xs leading-snug text-amber-800 dark:text-amber-300">
+                        Given{" "}
+                        <span className="font-semibold">
+                          {noticeStartDate ? formatDateText(noticeStartDate) : "recently"}
+                        </span>
+                        {" · "}Vacate{" "}
+                        <span className="font-semibold">
+                          {noticeVacateDate ? formatDateText(noticeVacateDate) : "scheduled date"}
+                        </span>
+                      </p>
+                    </div>
+                    <div className="flex flex-col items-start gap-2 min-[480px]:flex-row min-[480px]:flex-wrap">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-9 border-amber-300 px-3 text-amber-900 hover:bg-amber-50 dark:text-amber-200 dark:hover:bg-amber-900/40"
+                        onClick={handleConfirmCancelNotice}
+                        disabled={cancelNoticeMut.isPending}
+                      >
+                        {cancelNoticeMut.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                        Cancel Notice
+                      </Button>
+                      <Button
+                        size="sm"
+                        className="h-9 bg-rose-600 px-3 text-white hover:bg-rose-700"
+                        onClick={handleOpenMoveOutModal}
+                      >
+                        <UserMinus className="h-3.5 w-3.5" /> Complete Move-Out
+                      </Button>
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border p-5 rounded-xl bg-muted/20">
-                    <div className="space-y-1">
+                  <div className="space-y-3">
+                    <div className="rounded-xl bg-muted/50 px-3 py-2.5">
                       <p className="text-sm font-semibold">No Active Notice</p>
-                      <p className="text-xs text-muted-foreground">
-                        Tenant is currently in active stay. When the tenant submits a 30-day move-out notice, record it here to schedule checkout.
+                      <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
+                        Tenant is in an active stay. Record a 30-day notice here when they plan to leave.
                       </p>
                     </div>
-                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
+                    <div className="flex flex-col items-start gap-2 min-[480px]:flex-row min-[480px]:flex-wrap">
                       <Button
                         size="sm"
-                        className="bg-amber-600 hover:bg-amber-700 text-white gap-1.5 w-full sm:w-auto justify-center"
+                        className="h-9 bg-amber-600 px-3 text-white hover:bg-amber-700"
                         onClick={() => {
                           if (!subAccess.canTrackNotice) {
                             setGateFeature("Notice Period Tracking");
@@ -4137,7 +4142,7 @@ function TenantDetailContent() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="border-rose-300 text-rose-600 hover:bg-rose-50 gap-1.5 w-full sm:w-auto justify-center text-xs font-semibold"
+                        className="h-9 border-rose-300 px-3 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
                         onClick={handleOpenMoveOutModal}
                       >
                         <UserMinus className="h-3.5 w-3.5" /> Direct Move-Out
@@ -4150,7 +4155,7 @@ function TenantDetailContent() {
           </TabsContent>
 
           {/* TAB 4: DOCUMENTS (ID PROOF + KYC + AGREEMENT) */}
-          <TabsContent value="documents" className="mt-6 space-y-4">
+          <TabsContent value="documents" className="mt-4 space-y-3 pb-16 md:pb-0">
             <div className="rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-card)] p-4 flex items-start gap-3">
               <div className={cn(
                 "h-10 w-10 rounded-full flex items-center justify-center shrink-0",
@@ -4190,146 +4195,130 @@ function TenantDetailContent() {
                 )}
               </div>
             </div>
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between pb-3">
-                <div>
-                  <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-teal-600" /> Digital Rental Agreement
-                  </CardTitle>
-                  <CardDescription className="text-xs">
-                    Legally binding DigiLocker Aadhaar eSign contracts via Digio.
-                  </CardDescription>
+            <div className="rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-card)] p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300">
+                  <FileText className="h-5 w-5" />
                 </div>
-                {!matchingAgreement && (
-                  <Button
-                    size="sm"
-                    className="bg-teal-600 hover:bg-teal-700 text-white gap-1.5 h-8"
-                    onClick={() => setAgreementOpen(true)}
-                  >
-                    <Plus className="h-3.5 w-3.5" /> Create Agreement
-                  </Button>
-                )}
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {matchingAgreement ? (
-                  <div className="p-4 rounded-xl border border-teal-200 bg-teal-50/40 dark:bg-teal-950/20 space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-bold text-foreground">
-                            11-Month Digital Lease Agreement
-                          </span>
-                          {matchingAgreement.status === "signed" ? (
-                            <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold border border-emerald-300">
-                              Fully Signed ✓
-                            </Badge>
-                          ) : (matchingAgreement.status as string) === "pending_owner_sign" ? (
-                            <Badge className="bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200 font-bold border border-amber-300">
-                              Tenant eSigned • Action Required: Sign via Aadhaar
-                            </Badge>
-                          ) : (
-                            <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-300">
-                              Pending Tenant eSign
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          Rent: {formatINR(matchingAgreement.monthlyRent)}/mo • Deposit:{" "}
-                          {formatINR(matchingAgreement.securityDeposit)} • Notice:{" "}
-                          {matchingAgreement.noticePeriodDays ?? 30} Days
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2 flex-wrap">
-                        {(matchingAgreement.status as string) === "pending_owner_sign" && matchingAgreement.signingDirectUrl && (
-                          <Button
-                            size="sm"
-                            className="bg-teal-600 hover:bg-teal-700 text-white font-bold h-8 gap-1.5 text-xs shadow-xs cursor-pointer"
-                            onClick={handleOwnerDigioSign}
-                            disabled={ownerSigningLoading}
-                          >
-                            {ownerSigningLoading ? (
-                              <>
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                <span>Opening eSign…</span>
-                              </>
-                            ) : (
-                              <>
-                                <ShieldCheck className="h-3.5 w-3.5" />
-                                <span>Sign with Aadhaar (Owner)</span>
-                              </>
-                            )}
-                          </Button>
-                        )}
-                        {matchingAgreement.signingDirectUrl && matchingAgreement.status !== "signed" && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-8 gap-1 text-xs"
-                            onClick={() => window.open(matchingAgreement.signingDirectUrl, "_blank")}
-                            title="Open direct Digio portal in new tab"
-                          >
-                            Open Sign Link
-                          </Button>
-                        )}
-                        {(matchingAgreement.signedPdfUrl || matchingAgreement.agreementPdfUrl) && (
-                          <Button
-                            size="sm"
-                            variant={matchingAgreement.status === "signed" ? "default" : "outline"}
-                            className={`h-8 gap-1 text-xs ${matchingAgreement.status === "signed" ? "bg-emerald-600 hover:bg-emerald-700 text-white font-bold" : ""}`}
-                            onClick={() =>
-                              window.open(
-                                matchingAgreement.signedPdfUrl || matchingAgreement.agreementPdfUrl,
-                                "_blank"
-                              )
-                            }
-                          >
-                            <Download className="h-3.5 w-3.5" />
-                            {matchingAgreement.status === "signed" ? "Download Signed PDF" : "Download PDF"}
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Informative banners based on signature status */}
-                    {(matchingAgreement.status as string) === "pending_owner_sign" && (
-                      <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-200">
-                        <div className="flex items-center gap-2">
-                          <Clock className="h-4 w-4 text-amber-600 shrink-0" />
-                          <span>
-                            <strong>Action Required:</strong> Tenant has already eSigned with Aadhaar OTP. Please click <strong>"Sign with Aadhaar (Owner)"</strong> above to countersign via Aadhaar OTP and complete the agreement.
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                    {matchingAgreement.status === "signed" && (
-                      <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-lg flex items-center gap-2 text-xs text-emerald-900 dark:text-emerald-200">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                        <span>
-                          <strong>Agreement Active:</strong> Both parties have eSigned via UIDAI Aadhaar OTP. The executed legal document is active and archived.
-                        </span>
-                      </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-sm font-semibold text-[var(--ms-ink)]">Digital Rental Agreement</p>
+                    {matchingAgreement ? (
+                      matchingAgreement.status === "signed" ? (
+                        <Badge className="shrink-0 border border-emerald-200 bg-emerald-100 text-[10px] text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                          Signed
+                        </Badge>
+                      ) : (matchingAgreement.status as string) === "pending_owner_sign" ? (
+                        <Badge className="shrink-0 border border-amber-200 bg-amber-100 text-[10px] text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                          Your signature
+                        </Badge>
+                      ) : (
+                        <Badge className="shrink-0 border border-blue-200 bg-blue-100 text-[10px] text-blue-800 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                          Awaiting tenant
+                        </Badge>
+                      )
+                    ) : (
+                      <Badge className="shrink-0 border border-amber-200 bg-amber-100 text-[10px] text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                        Not created
+                      </Badge>
                     )}
                   </div>
-                ) : (
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border p-4 rounded-xl bg-muted/20">
-                    <div className="space-y-1">
-                      <p className="text-sm font-semibold">Standard Digital Rental Agreement</p>
-                      <p className="text-xs text-muted-foreground">
-                        Generates digital lease contract and sends direct WhatsApp Aadhaar eSign link to tenant.
-                      </p>
-                    </div>
+                  <p className="mt-0.5 text-xs leading-snug text-[var(--ms-ink-3)]">
+                    {matchingAgreement
+                      ? `11-month lease · Rent ${formatINR(matchingAgreement.monthlyRent)}/mo · Deposit ${formatINR(matchingAgreement.securityDeposit)} · ${matchingAgreement.noticePeriodDays ?? 30}-day notice`
+                      : "Aadhaar eSign lease via Digio. The tenant receives the signing link on WhatsApp."}
+                  </p>
+                  {!matchingAgreement && (
                     <Button
                       size="sm"
-                      className="bg-teal-600 hover:bg-teal-700 text-white gap-1.5 shrink-0"
+                      className="mt-3 h-9 gap-1.5 rounded-full bg-[#008080] px-3.5 text-white hover:bg-[#006666]"
                       onClick={() => setAgreementOpen(true)}
                     >
                       <Plus className="h-3.5 w-3.5" /> Create Agreement
                     </Button>
+                  )}
+                </div>
+              </div>
+
+              {matchingAgreement && (
+                <div className="mt-3 space-y-3 border-t border-[var(--ms-border)] pt-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(matchingAgreement.status as string) === "pending_owner_sign" && matchingAgreement.signingDirectUrl && (
+                      <Button
+                        size="sm"
+                        className="h-9 gap-1.5 rounded-full bg-[#008080] px-3.5 text-white hover:bg-[#006666]"
+                        onClick={handleOwnerDigioSign}
+                        disabled={ownerSigningLoading}
+                      >
+                        {ownerSigningLoading ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            <span>Opening eSign…</span>
+                          </>
+                        ) : (
+                          <>
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                            <span>Sign with Aadhaar (Owner)</span>
+                          </>
+                        )}
+                      </Button>
+                    )}
+                    {matchingAgreement.signingDirectUrl && matchingAgreement.status !== "signed" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-9 rounded-full px-3"
+                        onClick={() => window.open(matchingAgreement.signingDirectUrl, "_blank")}
+                        title="Open direct Digio portal in new tab"
+                      >
+                        Open Sign Link
+                      </Button>
+                    )}
+                    {(matchingAgreement.signedPdfUrl || matchingAgreement.agreementPdfUrl) && (
+                      <Button
+                        size="sm"
+                        variant={matchingAgreement.status === "signed" ? "default" : "outline"}
+                        className={`h-9 gap-1 rounded-full px-3 ${matchingAgreement.status === "signed" ? "bg-emerald-600 text-white hover:bg-emerald-700" : ""}`}
+                        onClick={() =>
+                          window.open(
+                            matchingAgreement.signedPdfUrl || matchingAgreement.agreementPdfUrl,
+                            "_blank"
+                          )
+                        }
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        {matchingAgreement.status === "signed" ? "Download Signed PDF" : "Download PDF"}
+                      </Button>
+                    )}
                   </div>
-                )}
-              </CardContent>
-            </Card>
+
+                  {(matchingAgreement.status as string) === "pending_owner_sign" && (
+                    <div className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-xs leading-snug text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                      <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                      <span>
+                        <strong>Action required.</strong> The tenant has eSigned. Use Sign with Aadhaar (Owner) to countersign and finish the agreement.
+                      </span>
+                    </div>
+                  )}
+                  {matchingAgreement.status === "signed" && (
+                    <div className="flex items-start gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs leading-snug text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      <span>
+                        <strong>Agreement active.</strong> Both parties have eSigned with Aadhaar OTP. The signed PDF is archived.
+                      </span>
+                    </div>
+                  )}
+                  {matchingAgreement.status !== "signed" && (matchingAgreement.status as string) !== "pending_owner_sign" && (
+                    <div className="flex items-start gap-2 rounded-xl bg-blue-50 px-3 py-2.5 text-xs leading-snug text-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
+                      <Clock className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                      <span>
+                        Waiting for the tenant to eSign the link sent on WhatsApp.
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </TabsContent>
         </Tabs>
 
