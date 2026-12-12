@@ -483,29 +483,32 @@ export function MobileDashboardV2() {
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2.5 py-1 rounded-full bg-[var(--ms-card)] border border-[var(--ms-border)] text-[11px] font-medium text-[var(--ms-ink-3)]">
-                  {periodType === "yearly"
-                    ? `${(selectedYear % 4 === 0 && selectedYear % 100 !== 0) || selectedYear % 400 === 0 ? 366 : 365} days`
-                    : `${kpis.data?.period?.daysInMonth ?? new Date(selectedYear, selectedMonth, 0).getDate()} days`}
-                </span>
-                <span className="px-2.5 py-1 rounded-full bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)] text-[11px] font-medium">
-                  {moveIns} Move ins · {moveOuts} Move outs
-                </span>
+              <div className="flex h-9 items-stretch overflow-hidden rounded-xl border border-[var(--ms-border)] bg-[var(--ms-card)]">
+                <div className="flex min-w-0 flex-1 items-center justify-center gap-1 overflow-hidden px-2 text-[11px] font-medium whitespace-nowrap">
+                  <span className="tabular-nums text-[var(--ms-ink-3)]">
+                    {periodType === "yearly"
+                      ? `${(selectedYear % 4 === 0 && selectedYear % 100 !== 0) || selectedYear % 400 === 0 ? 366 : 365} days`
+                      : `${kpis.data?.period?.daysInMonth ?? new Date(selectedYear, selectedMonth, 0).getDate()} days`}
+                  </span>
+                  <span className="text-[var(--ms-ink-3)]" aria-hidden>·</span>
+                  <span className="tabular-nums text-[var(--ms-brand-text)]">
+                    {moveIns} in · {moveOuts} out
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => navigate("/finance")}
-                  className="px-2.5 py-1 rounded-full border border-[var(--ms-border)] bg-[var(--ms-card)] text-[11px] font-semibold text-[var(--ms-brand-text)] hover:border-[var(--ms-brand-600)] cursor-pointer"
+                  className="shrink-0 border-l border-[var(--ms-border)] px-2.5 text-[11px] font-semibold whitespace-nowrap text-[var(--ms-brand-text)] cursor-pointer"
                 >
-                  View finance →
+                  Finance
                 </button>
                 <button
                   type="button"
                   data-tour="owner-approvals"
                   onClick={() => navigate("/payment-approvals")}
-                  className="px-2.5 py-1 rounded-full border border-[var(--ms-border)] bg-[var(--ms-card)] text-[11px] font-semibold text-[var(--ms-brand-text)] hover:border-[var(--ms-brand-600)] cursor-pointer"
+                  className="shrink-0 border-l border-[var(--ms-border)] px-2.5 text-[11px] font-semibold whitespace-nowrap text-[var(--ms-brand-text)] cursor-pointer"
                 >
-                  Approvals →
+                  Approvals
                 </button>
               </div>
 
