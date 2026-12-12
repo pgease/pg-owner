@@ -19,7 +19,6 @@ import { useMonthlyOwnerKpis } from "@/hooks/usePropertyOwnerQueries";
 import { getPaymentVerifications, getRentCollectionHistory } from "@/api/propertyOwner";
 import { getPropertyFinanceSummary, listOps, type OpsRecord } from "@/api/ownerOps";
 import { useNetworkStatus } from "@/mobile/hooks/useNetworkStatus";
-import { MobileAppHeader } from "@/mobile/components/ui/MobileHeaders";
 import { PageScaffold } from "@/mobile/components/ui/PageScaffold";
 import { MonthPickerSheet, MONTH_PICKER_NAMES } from "@/mobile/components/ui/MonthPickerSheet";
 import {
@@ -201,25 +200,23 @@ export default function Finance() {
         isOffline={isOffline}
         lastUpdated={lastUpdated}
         onRefresh={handleRefresh}
-        header={<MobileAppHeader title={STRINGS.title} />}
       >
         <div className="px-4 pt-4 pb-10 max-w-5xl mx-auto space-y-4">
-          {/* Header Row: Title + Month Picker */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="text-[20px] font-bold text-[var(--ms-ink)] tracking-tight">
+          <div className="flex items-center justify-between gap-3 min-w-0">
+            <div className="min-w-0">
+              <h1 className="text-[16px] sm:text-[20px] font-bold text-[var(--ms-ink)] tracking-tight truncate">
                 {STRINGS.title}
               </h1>
-              <p className="text-[12px] text-[var(--ms-ink-3)]">
+              <p className="text-[12px] text-[var(--ms-ink-3)] truncate">
                 {selectedPg?.name || "Select a PG"}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setMonthPickerOpen(true)}
-              className="inline-flex items-center gap-2 rounded-full border border-[var(--ms-border)] bg-[var(--ms-card)] px-3.5 h-10 text-[13px] font-semibold text-[var(--ms-ink)] hover:border-[var(--ms-teal)] cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-2 rounded-full border border-[var(--ms-border)] bg-[var(--ms-card)] px-3.5 h-10 text-[13px] font-semibold text-[var(--ms-ink)] hover:border-[var(--ms-brand-600)] cursor-pointer shadow-2xs shrink-0 whitespace-nowrap"
             >
-              <Calendar className="h-4 w-4 text-[var(--ms-teal)]" />
+              <Calendar className="h-4 w-4 text-[var(--ms-brand-600)]" />
               <span>{monthLabel}</span>
               <ChevronDown className="h-3.5 w-3.5 text-[var(--ms-ink-3)]" />
             </button>

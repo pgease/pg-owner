@@ -1,21 +1,22 @@
 import React, { useMemo, useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  Calendar,
   Check,
   CheckCheck,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   ExternalLink,
   Image as ImageIcon,
   Loader2,
   X,
   AlertCircle,
-  Calendar,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { getPaymentVerifications, type PaymentVerificationItem } from "@/api/propertyOwner";
 import { useReviewPayment } from "@/hooks/useReviewPayment";
 import { useNetworkStatus } from "@/mobile/hooks/useNetworkStatus";
-import { MobileSubHeader } from "@/mobile/components/ui/MobileHeaders";
 import { PageScaffold } from "@/mobile/components/ui/PageScaffold";
 import {
   Avatar,
@@ -201,38 +202,22 @@ function PaymentApprovalsContent() {
         setPage(1);
         await query.refetch();
       }}
-      header={
-        <MobileSubHeader
-          title={STRINGS.title}
-          subtitle={selectedPg?.name || "All properties"}
-          rightActions={
-            <button
-              type="button"
-              onClick={() => setMonthFilterActive((v) => !v)}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer",
-                monthFilterActive
-                  ? "bg-white text-[var(--ms-brand-800)]"
-                  : "bg-white/15 text-white hover:bg-white/25",
-              )}
-            >
-              <Calendar className="h-3 w-3" />
-              <span>{monthFilterActive ? `${MONTH_SHORT[selectedMonth - 1]} ${selectedYear}` : "All months"}</span>
-            </button>
-          }
-        />
-      }
     >
       <div className="px-4 pt-4 pb-8 max-w-4xl mx-auto space-y-4">
-        {monthFilterActive && (
-          <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-surface)] px-3.5 py-2 text-xs">
-            <span className="font-medium text-[var(--ms-ink-2)]">Filtering by month:</span>
-            <div className="flex items-center gap-2">
-              <Button
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
+          <div>
+            <h1 className="text-[16px] sm:text-[20px] font-bold text-[var(--ms-ink)] tracking-tight whitespace-nowrap">
+              {STRINGS.title}
+            </h1>
+            <p className="text-[12px] text-[var(--ms-ink-3)] truncate">
+              {selectedPg?.name || "All properties"}
+            </p>
+          </div>
+          <div className="ml-auto flex items-center justify-end gap-1.5 shrink-0">
+            {monthFilterActive && (
+              <button
                 type="button"
-                variant="outline"
-                size="sm"
-                className="h-7 px-2 text-xs"
+                aria-label="Previous month"
                 onClick={() => {
                   if (selectedMonth === 1) {
                     setSelectedMonth(12);
@@ -241,17 +226,29 @@ function PaymentApprovalsContent() {
                     setSelectedMonth((m) => m - 1);
                   }
                 }}
+                className="h-10 w-10 inline-flex items-center justify-center rounded-full border border-[var(--ms-border)] bg-[var(--ms-card)] text-[var(--ms-ink)] shrink-0 cursor-pointer hover:border-[var(--ms-brand-600)]"
               >
-                Prev
-              </Button>
-              <span className="font-semibold text-[var(--ms-ink)] min-w-[72px] text-center">
-                {MONTH_SHORT[selectedMonth - 1]} {selectedYear}
-              </span>
-              <Button
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setMonthFilterActive((v) => !v)}
+              aria-pressed={monthFilterActive}
+              className={cn(
+                "inline-flex items-center gap-2 rounded-full border h-10 px-3.5 text-[13px] font-semibold shrink-0 whitespace-nowrap cursor-pointer shadow-2xs transition-colors",
+                monthFilterActive
+                  ? "border-[var(--ms-brand-600)] bg-[var(--ms-brand-50)] text-[var(--ms-brand-800)]"
+                  : "border-[var(--ms-border)] bg-[var(--ms-card)] text-[var(--ms-ink)] hover:border-[var(--ms-brand-600)]",
+              )}
+            >
+              <Calendar className="h-4 w-4 shrink-0 text-[var(--ms-brand-600)]" />
+              <span>{monthFilterActive ? `${MONTH_SHORT[selectedMonth - 1]} ${selectedYear}` : "All months"}</span>
+            </button>
+            {monthFilterActive && (
+              <button
                 type="button"
-                variant="outline"
-                size="sm"
-                className="h-7 px-2 text-xs"
+                aria-label="Next month"
                 onClick={() => {
                   if (selectedMonth === 12) {
                     setSelectedMonth(1);
@@ -260,12 +257,13 @@ function PaymentApprovalsContent() {
                     setSelectedMonth((m) => m + 1);
                   }
                 }}
+                className="h-10 w-10 inline-flex items-center justify-center rounded-full border border-[var(--ms-border)] bg-[var(--ms-card)] text-[var(--ms-ink)] shrink-0 cursor-pointer hover:border-[var(--ms-brand-600)]"
               >
-                Next
-              </Button>
-            </div>
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            )}
           </div>
-        )}
+        </div>
 
         <SegmentedTabs
           tabs={tabs}
