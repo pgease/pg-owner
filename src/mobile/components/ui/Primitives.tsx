@@ -995,7 +995,7 @@ export function FilterChip({
         "inline-flex items-center justify-center gap-1.5 rounded-full h-9 px-3.5 text-[12px] font-semibold border whitespace-nowrap shrink-0 transition-all cursor-pointer active:scale-95",
         active
           ? "bg-[var(--ms-brand-600)] text-white border-[var(--ms-brand-600)] shadow-xs"
-          : "bg-[var(--ms-card)] text-[var(--ms-ink-2)] border-[var(--ms-border)] hover:border-[var(--ms-brand-600)]/40",
+          : "bg-[var(--ms-card)] text-[var(--ms-ink-2)] border-[var(--ms-border)] hover:border-[var(--ms-brand-600-a40)]",
         className,
       )}
     >
