@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   CreditCard,
@@ -62,6 +62,95 @@ import {
 } from "@/api/propertyOwner";
 import { useSubscriptionAccess } from "@/hooks/useSubscriptionAccess";
 import { useApp } from "@/context/AppContext";
+
+type GatewayStepState = "done" | "current" | "upcoming";
+
+/** Circles stay on one rail; labels wrap underneath so 360px screens don't shove the arrows off-line. */
+function GatewayStepper({
+  steps,
+  currentTone = "primary",
+}: {
+  steps: Array<{ label: string; state: GatewayStepState }>;
+  currentTone?: "primary" | "amber";
+}) {
+  return (
+    <ol aria-label="Easebuzz setup progress" className="grid grid-cols-3">
+      {steps.map((step, index) => {
+        const lineDoneLeft = index > 0 && steps[index - 1].state === "done";
+        const lineDoneRight = step.state === "done";
+        return (
+          <li
+            key={step.label}
+            className="relative flex min-w-0 flex-col items-center px-0.5 text-center"
+            aria-current={step.state === "current" ? "step" : undefined}
+          >
+            {index > 0 && (
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute left-0 right-1/2 top-3 h-0.5 -translate-y-1/2",
+                  lineDoneLeft ? "bg-emerald-500" : "bg-border",
+                )}
+              />
+            )}
+            {index < steps.length - 1 && (
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute left-1/2 right-0 top-3 h-0.5 -translate-y-1/2",
+                  lineDoneRight ? "bg-emerald-500" : "bg-border",
+                )}
+              />
+            )}
+            <span
+              className={cn(
+                "relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
+                step.state === "done" && "bg-emerald-600 text-white",
+                step.state === "current" && currentTone === "amber" && "bg-amber-600 text-white",
+                step.state === "current" && currentTone === "primary" && "bg-[#008080] text-white",
+                step.state === "upcoming" && "border border-border bg-background text-muted-foreground",
+              )}
+            >
+              {step.state === "done" ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : index + 1}
+            </span>
+            <span
+              className={cn(
+                "mt-1.5 block min-h-[2.5em] whitespace-pre-line text-[10px] font-semibold leading-tight sm:text-[11px]",
+                step.state === "done" && "text-emerald-700 dark:text-emerald-400",
+                step.state === "current" && currentTone === "amber" && "text-amber-800 dark:text-amber-300",
+                step.state === "current" && currentTone === "primary" && "text-[#008080]",
+                step.state === "upcoming" && "font-medium text-muted-foreground",
+              )}
+            >
+              {step.label}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Label stacked above the value, action pinned to the right, so phone rows share one left edge. */
+function GatewayFact({
+  label,
+  children,
+  action,
+}: {
+  label: string;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 px-3 py-2.5">
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] font-medium leading-none text-muted-foreground">{label}</p>
+        <div className="mt-1 break-words text-xs font-bold leading-snug text-foreground">{children}</div>
+      </div>
+      {action ? <div className="shrink-0 self-center">{action}</div> : null}
+    </div>
+  );
+}
 
 export const EasebuzzGatewayCard = () => {
   const navigate = useNavigate();
@@ -490,72 +579,61 @@ export const EasebuzzGatewayCard = () => {
   return (
     <Card className="rounded-2xl border-border/80 shadow-xs overflow-hidden">
       {/* Top Header */}
-      <CardHeader className="bg-gradient-to-r from-teal-500/10 via-emerald-500/5 to-transparent border-b border-border/60 pb-4">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-teal-500/10 flex items-center justify-center text-teal-600 dark:text-teal-400">
-              <CreditCard className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <CardTitle className="text-base font-bold text-foreground">
-                  Online UPI Payments (Easebuzz Gateway)
-                </CardTitle>
-                {isSubActive ? (
-                  <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300 text-xs font-bold gap-1">
-                    <CheckCircle2 className="h-3 w-3" /> Live & Active
-                  </Badge>
-                ) : sub?.status === "KYC_PENDING" || currentStep === 2 ? (
-                  <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-300 text-xs font-bold gap-1">
-                    <AlertCircle className="h-3 w-3" /> Aadhaar OTP Required
-                  </Badge>
-                ) : (
-                  <Badge variant="outline" className="text-xs font-semibold text-muted-foreground">
-                    Not Onboarded
-                  </Badge>
-                )}
-              </div>
-              <CardDescription className="text-xs text-muted-foreground mt-0.5">
-                Direct UPI collection with automatic bank settlement and tenant ledger reconciliation.
-              </CardDescription>
-            </div>
+      <CardHeader className="border-b border-border/60 bg-gradient-to-r from-teal-500/10 via-emerald-500/5 to-transparent pb-3">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400">
+            <CreditCard className="h-5 w-5" />
           </div>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={fetchSettings}
-            disabled={actionLoading}
-            className="text-xs gap-1.5 h-8 text-muted-foreground hover:text-foreground"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${actionLoading ? "animate-spin" : ""}`} />
-            Sync Status
-          </Button>
+          <div className="min-w-0 flex-1">
+            <CardTitle className="text-base font-bold leading-snug text-foreground">
+              Online UPI Payments (Easebuzz Gateway)
+            </CardTitle>
+            <div className="mt-1.5">
+              {isSubActive ? (
+                <Badge className="shrink-0 gap-1 whitespace-nowrap border-emerald-300 bg-emerald-100 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                  <CheckCircle2 className="h-3 w-3" /> Live & Active
+                </Badge>
+              ) : sub?.status === "KYC_PENDING" || currentStep === 2 ? (
+                <Badge className="shrink-0 gap-1 whitespace-nowrap border-amber-300 bg-amber-100 text-xs font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                  <AlertCircle className="h-3 w-3" /> Aadhaar OTP Required
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="shrink-0 whitespace-nowrap text-xs font-semibold text-muted-foreground">
+                  Not Onboarded
+                </Badge>
+              )}
+            </div>
+            <CardDescription className="mt-1 text-xs text-muted-foreground">
+              Direct UPI collection with automatic bank settlement and tenant ledger reconciliation.
+            </CardDescription>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={fetchSettings}
+              disabled={actionLoading}
+              className="-ml-2 mt-1 h-8 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${actionLoading ? "animate-spin" : ""}`} />
+              Sync Status
+            </Button>
+          </div>
         </div>
       </CardHeader>
 
-      <CardContent className="p-6 space-y-6">
+      <CardContent className="space-y-5 p-4 sm:p-6">
         {/* ========================================================================= */}
         {/* STATE 1: NOT ONBOARDED (STEP 1: DETAILS ENTRY)                            */}
         {/* ========================================================================= */}
         {!isSubActive && currentStep === 1 && (
           <div className="space-y-6">
-            {/* Step Progress Tracker */}
-            <div className="flex items-center justify-between bg-muted/40 p-3 rounded-xl border border-border/60 text-xs font-medium">
-              <div className="flex items-center gap-2 text-primary font-bold">
-                <span className="h-5 w-5 rounded-full bg-primary text-white flex items-center justify-center text-[10px]">1</span>
-                <span>Enter Business & Bank Details</span>
-              </div>
-              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <span className="h-5 w-5 rounded-full bg-muted text-muted-foreground flex items-center justify-center text-[10px]">2</span>
-                <span>Aadhaar e-KYC (OTP)</span>
-              </div>
-              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <span className="h-5 w-5 rounded-full bg-muted text-muted-foreground flex items-center justify-center text-[10px]">3</span>
-                <span>Approved & Live</span>
-              </div>
+            <div className="rounded-xl border border-border/60 bg-muted/40 px-1 py-3">
+              <GatewayStepper
+                steps={[
+                  { label: "Business &\nBank Details", state: "current" },
+                  { label: "Aadhaar\ne-KYC", state: "upcoming" },
+                  { label: "Approved\n& Live", state: "upcoming" },
+                ]}
+              />
             </div>
 
             {/* Form */}
@@ -792,53 +870,64 @@ export const EasebuzzGatewayCard = () => {
         {/* ========================================================================= */}
         {!isSubActive && (sub?.status === "KYC_PENDING" || currentStep === 2) && (
           <div className="space-y-6">
-            {/* Step Progress Tracker */}
-            <div className="flex items-center justify-between bg-muted/40 p-3 rounded-xl border border-border/60 text-xs font-medium">
-              <div className="flex items-center gap-2 text-emerald-600 font-bold">
-                <Check className="h-4 w-4 text-emerald-600" />
-                <span>1. Profile & Bank Registered</span>
-              </div>
-              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
-              <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-bold">
-                <span className="h-5 w-5 rounded-full bg-amber-600 text-white flex items-center justify-center text-[10px]">2</span>
-                <span>2. Complete KYC on Easebuzz</span>
-              </div>
-              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <span className="h-5 w-5 rounded-full bg-muted text-muted-foreground flex items-center justify-center text-[10px]">3</span>
-                <span>3. Live & Approved</span>
-              </div>
+            <div className="rounded-xl border border-border/60 bg-muted/40 px-1 py-3">
+              <GatewayStepper
+                currentTone="amber"
+                steps={[
+                  { label: "Profile &\nBank Registered", state: "done" },
+                  { label: "Complete KYC\non Easebuzz", state: "current" },
+                  { label: "Live &\nApproved", state: "upcoming" },
+                ]}
+              />
             </div>
 
-            {/* Sub-Merchant Identity Bar */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border/70 bg-white shadow-2xs dark:bg-card">
               {sub?.submerchantId && (
-                <div className="flex items-center justify-between bg-white p-3 rounded-xl border border-border/70 shadow-2xs">
-                  <span className="text-muted-foreground font-medium">Sub-Merchant ID</span>
-                  <div className="flex items-center gap-1.5 font-mono font-bold text-foreground">
-                    <span>{sub.submerchantId}</span>
+                <GatewayFact
+                  label="Sub-Merchant ID"
+                  action={
                     <button
+                      type="button"
                       onClick={() => copySubmerchantId(sub.submerchantId!)}
-                      className="text-muted-foreground hover:text-primary"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border/70 text-muted-foreground hover:text-primary"
                       title="Copy Sub-Merchant ID"
+                      aria-label="Copy Sub-Merchant ID"
                     >
                       {copiedId ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
                     </button>
-                  </div>
-                </div>
+                  }
+                >
+                  <span className="font-mono">{sub.submerchantId}</span>
+                </GatewayFact>
               )}
 
-              <div className="flex items-center justify-between bg-white p-3 rounded-xl border border-border/70 shadow-2xs">
-                <span className="text-muted-foreground font-medium">Settlement Account</span>
-                <span className="font-mono font-bold text-foreground">
-                  {sub?.bankLast4 || accountNumber.slice(-4) ? `•••• ${sub?.bankLast4 || accountNumber.slice(-4)}` : "Not added"}{sub?.bankName || bankName ? ` (${sub?.bankName || bankName})` : ""}
+              <GatewayFact label="Settlement Account">
+                <span className="font-mono">
+                  {sub?.bankLast4 || accountNumber.slice(-4)
+                    ? `•••• ${sub?.bankLast4 || accountNumber.slice(-4)}`
+                    : "Not added"}
+                  {sub?.bankName || bankName ? ` (${sub?.bankName || bankName})` : ""}
                 </span>
-              </div>
+              </GatewayFact>
 
               {sub?.submerchantId && (
-                <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-xl border border-border/70 shadow-2xs">
-                  <div className="flex items-center gap-2">
-                    <span className="text-muted-foreground font-medium">Easebuzz Live Status</span>
+                <GatewayFact
+                  label="Easebuzz Live Status"
+                  action={
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleSyncStatus}
+                      disabled={loading || actionLoading}
+                      className="h-7 px-2.5 text-[11px] font-semibold gap-1.5"
+                    >
+                      <RefreshCw className={`h-3 w-3 ${actionLoading ? "animate-spin" : ""}`} />
+                      Check Status
+                    </Button>
+                  }
+                >
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <Badge
                       variant="outline"
                       className={
@@ -852,21 +941,10 @@ export const EasebuzzGatewayCard = () => {
                       {sub.easebuzzStatus || sub.status || "PENDING"}
                     </Badge>
                     {sub.easebuzzStatusMessage && (
-                      <span className="text-muted-foreground">{sub.easebuzzStatusMessage}</span>
+                      <span className="font-medium text-muted-foreground">{sub.easebuzzStatusMessage}</span>
                     )}
-                  </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={handleSyncStatus}
-                    disabled={loading || actionLoading}
-                    className="h-7 px-2.5 text-[11px] font-semibold gap-1.5"
-                  >
-                    <RefreshCw className={`h-3 w-3 ${actionLoading ? "animate-spin" : ""}`} />
-                    Check Status
-                  </Button>
-                </div>
+                  </span>
+                </GatewayFact>
               )}
             </div>
 
@@ -1045,38 +1123,40 @@ export const EasebuzzGatewayCard = () => {
                 </Badge>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border/60 bg-white dark:bg-card">
                 {sub?.submerchantId && (
-                  <div className="flex items-center justify-between bg-white p-2.5 rounded-lg border border-border/60">
-                    <span className="text-muted-foreground">Sub-Merchant ID</span>
-                    <div className="flex items-center gap-1.5 font-mono font-bold text-foreground">
-                      <span>{sub.submerchantId}</span>
+                  <GatewayFact
+                    label="Sub-Merchant ID"
+                    action={
                       <button
+                        type="button"
                         onClick={() => copySubmerchantId(sub.submerchantId!)}
-                        className="text-muted-foreground hover:text-primary"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border/70 text-muted-foreground hover:text-primary"
                         title="Copy ID"
+                        aria-label="Copy Sub-Merchant ID"
                       >
-                        {copiedId ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                        {copiedId ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
                       </button>
-                    </div>
-                  </div>
+                    }
+                  >
+                    <span className="font-mono">{sub.submerchantId}</span>
+                  </GatewayFact>
                 )}
 
-                <div className="flex items-center justify-between bg-white p-2.5 rounded-lg border border-border/60">
-                  <span className="text-muted-foreground">Settlement A/C</span>
-                  <span className="font-mono font-bold text-foreground">
-                    {sub?.bankLast4 ? `•••• ${sub.bankLast4}` : "Not added"}{sub?.bankName ? ` (${sub.bankName})` : ""}
+                <GatewayFact label="Settlement Account">
+                  <span className="font-mono">
+                    {sub?.bankLast4 ? `•••• ${sub.bankLast4}` : "Not added"}
+                    {sub?.bankName ? ` (${sub.bankName})` : ""}
                   </span>
-                </div>
+                </GatewayFact>
 
                 {sub?.easebuzzStatus && (
-                  <div className="sm:col-span-2 flex items-center justify-between bg-white p-2.5 rounded-lg border border-border/60">
-                    <span className="text-muted-foreground">Easebuzz Live Status</span>
-                    <span className="font-semibold text-foreground">
+                  <GatewayFact label="Easebuzz Live Status">
+                    <span>
                       {sub.easebuzzStatus}
                       {sub.easebuzzStatusMessage ? ` — ${sub.easebuzzStatusMessage}` : ""}
                     </span>
-                  </div>
+                  </GatewayFact>
                 )}
               </div>
 
