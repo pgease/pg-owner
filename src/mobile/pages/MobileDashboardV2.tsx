@@ -445,15 +445,17 @@ export function MobileDashboardV2() {
 
             {/* Monthly Overview */}
             <section className="space-y-3">
-              <SectionHeader
-                title={
-                  periodType === "yearly"
-                    ? `Yearly Overview · ${selectedYear}`
-                    : `Monthly Overview · ${MONTHS[selectedMonth - 1].slice(0, 3)} ${selectedYear}`
-                }
-                actionLabel="View Reports"
-                onAction={() => navigate("/reports")}
-              />
+              <div data-tour="owner-money-card">
+                <SectionHeader
+                  title={
+                    periodType === "yearly"
+                      ? `Yearly Overview · ${selectedYear}`
+                      : `Monthly Overview · ${MONTHS[selectedMonth - 1].slice(0, 3)} ${selectedYear}`
+                  }
+                  actionLabel="View Reports"
+                  onAction={() => navigate("/reports")}
+                />
+              </div>
 
               <SetupChecklistCard propertyId={selectedPgId} />
 
@@ -522,7 +524,6 @@ export function MobileDashboardV2() {
                   </OutlineButton>
                 </MobileCard>
               ) : (
-                <div data-tour="owner-money-card">
                 <StatTileGrid cols={2}>
                   <StatTile
                     tone="green"
@@ -567,7 +568,6 @@ export function MobileDashboardV2() {
                     onClick={() => navigate("/complaints")}
                   />
                 </StatTileGrid>
-                </div>
               )}
             </section>
 

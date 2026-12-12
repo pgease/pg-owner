@@ -86,14 +86,70 @@ export function replayOwnerTour(ownerId?: string | null): void {
   }
 }
 
-function findVisibleTarget(selector: string): HTMLElement | null {
-  if (typeof document === "undefined") return null;
-  const candidates = Array.from(document.querySelectorAll<HTMLElement>(selector));
-  for (const el of candidates) {
-    const rect = el.getBoundingClientRect();
-    if (rect.width > 0 && rect.height > 0) return el;
+const TOUR_CONTENT_ROOT = "#main-content, nav[aria-label='Primary Bottom Navigation']";
+
+/** Ignore closed drawers, display:none shells, and off-canvas duplicates that still have a box. */
+export function isTourTargetVisible(el: HTMLElement): boolean {
+  if (typeof window === "undefined") return false;
+  const rect = el.getBoundingClientRect();
+  if (rect.width <= 1 || rect.height <= 1) return false;
+  // Translated off-canvas drawers keep a size but sit fully left or right of the viewport.
+  if (rect.right <= 1 || rect.left >= window.innerWidth - 1) return false;
+
+  let node: HTMLElement | null = el;
+  while (node && node !== document.body && node !== document.documentElement) {
+    const style = window.getComputedStyle(node);
+    if (
+      style.display === "none" ||
+      style.visibility === "hidden" ||
+      style.visibility === "collapse" ||
+      Number.parseFloat(style.opacity) === 0
+    ) {
+      return false;
+    }
+    if (node.getAttribute("aria-hidden") === "true" || node.hasAttribute("hidden")) return false;
+    node = node.parentElement;
   }
-  return null;
+  return true;
+}
+
+export function findVisibleTarget(selector: string): HTMLElement | null {
+  if (typeof document === "undefined") return null;
+  const candidates = Array.from(document.querySelectorAll<HTMLElement>(selector)).filter(isTourTargetVisible);
+  if (candidates.length === 0) return null;
+  // Page content and the bottom nav win over a desktop sidebar link with the same id.
+  const inContent = candidates.filter((el) => el.closest(TOUR_CONTENT_ROOT));
+  const pool = inContent.length > 0 ? inContent : candidates;
+  const vh = window.innerHeight || 0;
+  const inView = pool.find((el) => {
+    const r = el.getBoundingClientRect();
+    return r.bottom > 0 && r.top < vh;
+  });
+  return inView ?? pool[0];
+}
+
+/** Scroll the real scroll parent (#main-content). Instant, so the highlight is measured after the jump. */
+export function scrollTourTargetIntoView(el: HTMLElement): void {
+  const scroller = document.getElementById("main-content");
+  if (scroller && scroller.contains(el)) {
+    const scrollerRect = scroller.getBoundingClientRect();
+    const elRect = el.getBoundingClientRect();
+    const fullyVisible =
+      elRect.height > 0 && elRect.top >= scrollerRect.top + 8 && elRect.bottom <= scrollerRect.bottom - 8;
+    if (fullyVisible) return;
+    const elTop = elRect.top - scrollerRect.top + scroller.scrollTop;
+    const next = elTop - Math.max(12, (scroller.clientHeight - Math.min(elRect.height, scroller.clientHeight * 0.45)) / 2);
+    scroller.scrollTo({ top: Math.max(0, next), behavior: "auto" });
+    return;
+  }
+  const style = window.getComputedStyle(el);
+  if (style.position === "fixed" || style.position === "sticky") return;
+  const rect = el.getBoundingClientRect();
+  const vh = window.innerHeight || 0;
+  const inView = rect.top >= 8 && rect.bottom <= vh - 8;
+  if (!inView && typeof el.scrollIntoView === "function") {
+    el.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" });
+  }
 }
 
 export function GuidedTour() {
@@ -171,26 +227,20 @@ export function GuidedTour() {
   useEffect(() => {
     if (!open || !currentStep) return;
     const el = findVisibleTarget(currentStep.selector);
-    if (el && typeof el.scrollIntoView === "function") {
-      el.scrollIntoView({
-        block: "center",
-        inline: "nearest",
-        behavior: reducedMotion ? "auto" : "smooth",
-      });
-    }
-    const timer = window.setTimeout(() => {
+    if (el) scrollTourTargetIntoView(el);
+    const raf = window.requestAnimationFrame(() => {
       measureTarget();
       cardRef.current?.focus();
-    }, reducedMotion ? 20 : 180);
+    });
 
     window.addEventListener("resize", measureTarget);
     window.addEventListener("scroll", measureTarget, true);
     return () => {
-      window.clearTimeout(timer);
+      window.cancelAnimationFrame(raf);
       window.removeEventListener("resize", measureTarget);
       window.removeEventListener("scroll", measureTarget, true);
     };
-  }, [open, currentStep, measureTarget, reducedMotion]);
+  }, [open, currentStep, measureTarget]);
 
   const finishTour = useCallback(() => {
     if (ownerId) {

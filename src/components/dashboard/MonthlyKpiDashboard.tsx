@@ -76,7 +76,10 @@ export const MonthlyKpiDashboard: React.FC<MonthlyKpiDashboardProps> = ({
   return (
     <div className="space-y-6">
       {/* ─── Top Bar: Month Context & Financial Statement CTA ───────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-3 sm:px-4 shadow-xs">
+      <div
+        data-tour="owner-money-card"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-3 sm:px-4 shadow-xs"
+      >
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex items-center gap-2">
             <div className="h-7 w-7 rounded-lg bg-teal-50 dark:bg-teal-950/50 text-[#008080] flex items-center justify-center">
