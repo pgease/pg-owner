@@ -884,8 +884,12 @@ function TenantDetailContent() {
   const [ownerBankAccounts, setOwnerBankAccounts] = useState<SettlementBankAccountItem[]>([]);
 
   useEffect(() => {
+    if (!currentPropertyId) {
+      setOwnerBankAccounts([]);
+      return;
+    }
     let isMounted = true;
-    getSettlementBankAccounts()
+    getSettlementBankAccounts(currentPropertyId)
       .then((res: any) => {
         if (!isMounted) return;
         const accounts = Array.isArray(res?.accounts)
@@ -893,15 +897,13 @@ function TenantDetailContent() {
           : Array.isArray(res?.data?.accounts)
           ? res.data.accounts
           : [];
-        if (accounts.length > 0) {
-          setOwnerBankAccounts(accounts);
-        }
+        setOwnerBankAccounts(accounts);
       })
-      .catch((e) => console.warn("Could not load owner bank accounts:", e));
+      .catch((e) => console.warn("Could not load this PG's bank accounts:", e));
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [currentPropertyId]);
 
   // Edit Profile form matching RentOk comprehensive fields
   const [form, setForm] = useState({
@@ -3589,7 +3591,7 @@ function TenantDetailContent() {
                                     </span>
                                     {assigned.isPrimary && (
                                       <span className="text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.2 rounded">
-                                        Owner Primary
+                                        PG Primary
                                       </span>
                                     )}
                                   </div>
@@ -3662,9 +3664,9 @@ function TenantDetailContent() {
                               <div className="flex items-start gap-2.5">
                                 <Building2 className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
                                 <div>
-                                  <span className="font-bold text-gray-900 block">Using Property / Owner Default Account</span>
+                                  <span className="font-bold text-gray-900 block">Using this PG&apos;s default account</span>
                                   <p className="text-gray-500 mt-0.5">
-                                    No custom account assigned. Rent and UPI payments are automatically directed to your PG property's default bank account.
+                                    No custom account assigned. Rent and UPI payments use this PG&apos;s own bank account and UPI.
                                   </p>
                                 </div>
                               </div>
@@ -3698,7 +3700,7 @@ function TenantDetailContent() {
                         </div>
                         {ownerBankAccounts.length === 0 ? (
                           <p className="text-xs text-muted-foreground">
-                            No bank accounts yet. Add one under Property, then choose it here.
+                            No bank account for this PG yet. Add one under Payment Details, then choose it here.
                           </p>
                         ) : null}
                         <Select
@@ -3714,7 +3716,7 @@ function TenantDetailContent() {
                             {(Array.isArray(ownerBankAccounts) ? ownerBankAccounts : []).map((acc) => (
                               <SelectItem key={acc.id} value={acc.id}>
                                 {acc.bankName || "Bank Account"} (••••{acc.accountNumber?.slice(-4)})
-                                {acc.isPrimary ? " [Owner Primary]" : ""}
+                                {acc.isPrimary ? " [Primary]" : ""}
                                 {acc.upiId ? ` — UPI: ${acc.upiId}` : ""}
                               </SelectItem>
                             ))}

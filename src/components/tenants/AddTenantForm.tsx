@@ -189,10 +189,15 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
   const [ifscCode, setIfscCode] = useState("");
   const [upiId, setUpiId] = useState("");
 
-  // Load owner's bank accounts on mount
+  // Load bank accounts for the PG this tenant is joining
   useEffect(() => {
+    if (!selectedPgId) {
+      setOwnerBankAccounts([]);
+      setSelectedBankAccountId("");
+      return;
+    }
     let isMounted = true;
-    getSettlementBankAccounts()
+    getSettlementBankAccounts(selectedPgId)
       .then((res: any) => {
         if (!isMounted) return;
         const accounts = Array.isArray(res?.accounts)
@@ -200,23 +205,27 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
           : Array.isArray(res?.data?.accounts)
           ? res.data.accounts
           : [];
-        if (accounts.length > 0) {
-          setOwnerBankAccounts(accounts);
-          const prim = res?.primaryAccount || res?.data?.primaryAccount || accounts.find((a: any) => a.isPrimary) || accounts[0];
-          if (prim) {
-            setSelectedBankAccountId(prim.id);
-            setBankName(prim.bankName || "");
-            setAccountNumber(prim.accountNumber || "");
-            setIfscCode(prim.ifscCode || "");
-            setUpiId(prim.upiId || "");
-          }
+        setOwnerBankAccounts(accounts);
+        const prim = res?.primaryAccount || res?.data?.primaryAccount || accounts.find((a: any) => a.isPrimary) || accounts[0];
+        if (prim) {
+          setSelectedBankAccountId(prim.id);
+          setBankName(prim.bankName || "");
+          setAccountNumber(prim.accountNumber || "");
+          setIfscCode(prim.ifscCode || "");
+          setUpiId(prim.upiId || "");
+        } else {
+          setSelectedBankAccountId("");
+          setBankName("");
+          setAccountNumber("");
+          setIfscCode("");
+          setUpiId("");
         }
       })
-      .catch((e) => console.warn("Could not load owner bank accounts:", e));
+      .catch((e) => console.warn("Could not load this PG's bank accounts:", e));
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [selectedPgId]);
 
   const handleBankSelectionChange = (accId: string) => {
     setSelectedBankAccountId(accId);
@@ -2387,7 +2396,7 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
                     <div>
                       <h4 className="text-sm font-bold text-foreground">Rent Settlement Destination</h4>
                       <p className="text-xs text-muted-foreground">
-                        Select which Bank Account / UPI QR Code this tenant receives for rent payments
+                        Accounts saved for the selected PG. Rent uses the one you pick, or that PG&apos;s primary UPI.
                       </p>
                     </div>
                   </div>
@@ -2413,7 +2422,7 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
                       {ownerBankAccounts.map((acc) => (
                         <SelectItem key={acc.id} value={acc.id}>
                           {acc.bankName || "Bank Account"} (••••{acc.accountNumber?.slice(-4)})
-                          {acc.isPrimary ? " [Owner Primary]" : ""}
+                          {acc.isPrimary ? " [Primary]" : ""}
                           {acc.upiId ? ` — UPI: ${acc.upiId}` : ""}
                         </SelectItem>
                       ))}
@@ -2723,7 +2732,7 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
                   <div>
                     <h4 className="text-sm font-bold text-foreground">Rent Settlement Destination</h4>
                     <p className="text-xs text-muted-foreground">
-                      Select which Bank Account / UPI QR Code this tenant receives for rent payments
+                      Accounts saved for the selected PG. Rent uses the one you pick, or that PG&apos;s primary UPI.
                     </p>
                   </div>
                 </div>
@@ -2749,7 +2758,7 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
                     {ownerBankAccounts.map((acc) => (
                       <SelectItem key={acc.id} value={acc.id}>
                         {acc.bankName || "Bank Account"} (••••{acc.accountNumber?.slice(-4)})
-                        {acc.isPrimary ? " [Owner Primary]" : ""}
+                        {acc.isPrimary ? " [Primary]" : ""}
                         {acc.upiId ? ` — UPI: ${acc.upiId}` : ""}
                       </SelectItem>
                     ))}

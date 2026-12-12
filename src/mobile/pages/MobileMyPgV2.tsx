@@ -156,7 +156,7 @@ export function MobileMyPgV2() {
   const managementItems: Array<{ title: string; sub: string; tone: IconTone; icon: React.ReactNode; to: string }> = [
     { title: "PG Layout Management", sub: "Manage blocks, floors & beds", tone: "teal", icon: <BedDouble className="h-5 w-5" />, to: "/my-pgs/structure" },
     { title: "Staff Management", sub: "Manage your staff and team", tone: "blue", icon: <UserCog className="h-5 w-5" />, to: "/team" },
-    { title: "Payment Details", sub: "Bank accounts, UPI & online payouts", tone: "green", icon: <Landmark className="h-5 w-5" />, to: "/my-pgs/bank" },
+    { title: "Payment Details", sub: "This PG's bank, UPI & gateway", tone: "green", icon: <Landmark className="h-5 w-5" />, to: "/my-pgs/bank" },
     { title: "Wi-Fi Information", sub: "Manage Wi-Fi details & passwords", tone: "sky", icon: <Wifi className="h-5 w-5" />, to: "/my-pgs/wifi" },
     { title: "KYC & Agreements", sub: "Manage tenant KYC & agreements", tone: "amber", icon: <FileCheck2 className="h-5 w-5" />, to: "/tenants/kyc" },
     { title: "Gate Requests & Night Out", sub: "Night out passes & visitor logs", tone: "indigo", icon: <Moon className="h-5 w-5" />, to: "/nightout" },

@@ -1,13 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
 import {
   getSettlementBankAccount,
+  getSettlementBankAccounts,
   updateSettlementBankAccount,
   addSettlementBankAccount,
+  setPrimarySettlementBankAccount,
+  deleteSettlementBankAccount,
   updatePaymentSettings,
   initiateEasebuzzOnboarding,
   lookupIfsc,
   getTenantPaymentLink,
 } from "../api/propertyOwner";
+import { upiPayUri } from "../lib/upiPayUri";
 
 describe("Settlement Bank Account & Tenant Payment Link APIs", () => {
   const originalFetch = globalThis.fetch;
@@ -247,7 +251,7 @@ describe("Settlement Bank Account & Tenant Payment Link APIs", () => {
     it("should construct valid NPCI UPI payment URI scheme", () => {
       const upiId = "shivam@oksbi";
       const name = "Shivam 6 pg";
-      const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(name)}&cu=INR`;
+      const upiUri = upiPayUri(upiId, name);
 
       expect(upiUri).toBe("upi://pay?pa=shivam%40oksbi&pn=Shivam%206%20pg&cu=INR");
       expect(upiUri).toMatch(/^upi:\/\/pay\?pa=[^&]+&pn=[^&]+&cu=INR$/);
@@ -309,6 +313,63 @@ describe("Settlement Bank Account & Tenant Payment Link APIs", () => {
       expect(JSON.parse(String(options.body))).toEqual({
         paymentMode: "MANUAL",
         upiId: "owner@okicici",
+      });
+    });
+
+    it("scopes bank accounts and UPI to a PG when propertyId is passed", async () => {
+      const propertyId = "11111111-1111-4111-8111-111111111111";
+      await getSettlementBankAccounts(propertyId);
+      await getSettlementBankAccount(propertyId);
+      await addSettlementBankAccount(
+        {
+          accountHolderName: "PG Ease Owner",
+          accountNumber: "123456789012",
+          ifscCode: "HDFC0000001",
+          bankName: "HDFC Bank",
+          accountType: "current",
+          isPrimary: true,
+        },
+        propertyId,
+      );
+      await setPrimarySettlementBankAccount("acc-1", propertyId);
+      await deleteSettlementBankAccount("acc-1", propertyId);
+      await updateSettlementBankAccount(
+        {
+          accountHolderName: "PG Ease Owner",
+          accountNumber: "123456789012",
+          ifscCode: "HDFC0000001",
+        },
+        propertyId,
+      );
+      await updatePaymentSettings({ paymentMode: "MANUAL", upiId: "pg@okhdfcbank", propertyId });
+
+      const mockFetch = globalThis.fetch as unknown as Mock;
+      const calls = mockFetch.mock.calls.map(([url, options]) => ({
+        url: String(url),
+        method: options?.method || "GET",
+        body: options?.body ? JSON.parse(String(options.body)) : undefined,
+      }));
+
+      expect(calls[0].url).toContain(`/property-owners/bank-accounts?propertyId=${propertyId}`);
+      expect(calls[0].method).toBe("GET");
+      expect(calls[1].url).toContain(`/property-owners/bank-account?propertyId=${propertyId}`);
+      expect(calls[1].url).not.toContain("/bank-accounts");
+      expect(calls[2].method).toBe("POST");
+      expect(calls[2].url).toContain(`/property-owners/bank-accounts?propertyId=${propertyId}`);
+      expect(calls[2].body.propertyId).toBe(propertyId);
+      expect(calls[2].body.accountNumber).toBe("123456789012");
+      expect(calls[3].method).toBe("PUT");
+      expect(calls[3].url).toContain(`/property-owners/bank-accounts/acc-1/primary?propertyId=${propertyId}`);
+      expect(calls[4].method).toBe("DELETE");
+      expect(calls[4].url).toContain(`/property-owners/bank-accounts/acc-1?propertyId=${propertyId}`);
+      expect(calls[5].method).toBe("PUT");
+      expect(calls[5].url).toContain(`/property-owners/bank-account?propertyId=${propertyId}`);
+      expect(calls[5].body.propertyId).toBe(propertyId);
+      expect(calls[6].url).toContain("/owner/payment-settings");
+      expect(calls[6].body).toEqual({
+        paymentMode: "MANUAL",
+        upiId: "pg@okhdfcbank",
+        propertyId,
       });
     });
 

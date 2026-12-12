@@ -32,10 +32,12 @@ import {
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import {
+  getPaymentSettings,
   getTenantPaymentLink,
   sendWhatsAppRentReminder,
   type TenantPaymentLinkData,
 } from "@/api/propertyOwner";
+import { upiPayUri } from "@/lib/upiPayUri";
 
 interface SharePaymentLinkDialogProps {
   open: boolean;
@@ -65,6 +67,7 @@ export function SharePaymentLinkDialog({
   const [copiedMessage, setCopiedMessage] = useState(false);
   const [isSendingReminder, setIsSendingReminder] = useState(false);
   const [showQr, setShowQr] = useState(false);
+  const [propertyUpiId, setPropertyUpiId] = useState("");
   const setupQuery = usePropertySetupStatus(open ? propertyId : null);
   const paymentSetupMissing = Boolean(
     setupQuery.data?.steps?.find((s) => s.key === "payment_account" && !s.done),
@@ -94,8 +97,24 @@ export function SharePaymentLinkDialog({
     } else {
       setData(null);
       setError(null);
+      setPropertyUpiId("");
     }
   }, [open, fetchPaymentLink]);
+
+  useEffect(() => {
+    if (!open || !propertyId) return;
+    let cancelled = false;
+    getPaymentSettings(propertyId)
+      .then((settings) => {
+        if (!cancelled) setPropertyUpiId((settings.upiId || "").trim());
+      })
+      .catch(() => {
+        if (!cancelled) setPropertyUpiId("");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, propertyId]);
 
   const handleCopy = (text: string, type: "link" | "direct" | "message") => {
     if (!text) return;
@@ -117,6 +136,11 @@ export function SharePaymentLinkDialog({
 
   const activePhone = data?.tenant?.phone || phone || "";
   const cleanPhone = activePhone.replace(/\D/g, "");
+  const payeeName = data?.property?.name || "PG Ease";
+  const payableUpi = (data?.settlement?.upiId || "").trim() || propertyUpiId;
+  const qrValue =
+    data?.settlement?.upiQrString ||
+    (payableUpi ? upiPayUri(payableUpi, payeeName) : data?.paymentLink || "");
 
   const handleOpenWhatsApp = () => {
     if (!data?.whatsAppMessage) return;
@@ -331,15 +355,15 @@ export function SharePaymentLinkDialog({
               {showQr && (
                 <div className="p-4 bg-white dark:bg-slate-900 border-2 border-dashed border-teal-300 dark:border-teal-700/60 rounded-2xl flex flex-col items-center justify-center text-center space-y-2 my-2 shadow-xs">
                   <QRCodeSVG
-                    value={data.settlement?.upiQrString || data.paymentLink}
+                    value={qrValue || data.paymentLink}
                     size={160}
                     level="M"
                     includeMargin={true}
                     className="rounded-lg mx-auto"
                   />
-                  {data.settlement?.upiQrString ? (
+                  {payableUpi ? (
                     <a
-                      href={data.settlement.upiQrString}
+                      href={data.settlement?.upiQrString || upiPayUri(payableUpi, payeeName)}
                       className="inline-flex min-h-11 items-center text-[11px] font-bold text-teal-800 underline dark:text-teal-300"
                     >
                       Scan with GPay / PhonePe / Paytm to Pay
@@ -349,10 +373,10 @@ export function SharePaymentLinkDialog({
                       Scan to Open Rent Payment Portal
                     </p>
                   )}
-                  {data.settlement && (
+                  {(data.settlement || payableUpi) && (
                     <div className="text-[10px] text-muted-foreground flex flex-col items-center gap-0.5">
-                      <span>Direct Payout to: <strong className="text-foreground">{data.settlement.bankName || "Settlement Bank"}</strong></span>
-                      {data.settlement.upiId && <span className="font-mono">{data.settlement.upiId}</span>}
+                      <span>Direct Payout to: <strong className="text-foreground">{data?.settlement?.bankName || payeeName}</strong></span>
+                      {payableUpi && <span className="font-mono">{payableUpi}</span>}
                     </div>
                   )}
                   <p className="text-[10px] text-muted-foreground">

@@ -2496,7 +2496,9 @@ export interface PaymentSettings {
   success?: boolean;
   paymentMode: "MANUAL" | "GATEWAY";
   activeMode?: "MANUAL" | "GATEWAY";
+  /** Manual collection UPI for the requested PG. Easebuzz `submerchant` stays owner-level. */
   upiId: string | null;
+  propertyId?: string | null;
   isKycActive?: boolean;
   kycStatus: string;
   canUseGateway?: boolean;
@@ -2510,10 +2512,21 @@ export async function getPaymentSettings(propertyId?: string | null) {
   return httpRequest<PaymentSettings>(`/owner/payment-settings${qs}`, { auth: true });
 }
 
-export async function updatePaymentSettings(body: { paymentMode: "MANUAL" | "GATEWAY"; upiId?: string }) {
+export async function updatePaymentSettings(body: {
+  paymentMode: "MANUAL" | "GATEWAY";
+  upiId?: string;
+  /** Saves `upiId` on this PG. Omit to keep the legacy owner-level write. */
+  propertyId?: string | null;
+}) {
+  const propertyId = body.propertyId?.trim();
+  const payload: { paymentMode: "MANUAL" | "GATEWAY"; upiId?: string; propertyId?: string } = {
+    paymentMode: body.paymentMode,
+  };
+  if (body.upiId !== undefined) payload.upiId = body.upiId;
+  if (propertyId) payload.propertyId = propertyId;
   return httpRequest<PaymentSettings>("/owner/payment-settings", {
     method: "PATCH",
-    body,
+    body: payload,
     auth: true,
   });
 }
@@ -3752,7 +3765,20 @@ export async function sendWhatsAppAgreementReminder(
 
 /**
  * ==================== SETTLEMENT BANK ACCOUNT APIS ====================
+ * Bank accounts and UPI are stored per PG. Pass `propertyId` (the selected PG).
+ * Calls without it stay owner-level for older clients. Easebuzz sub-merchant KYC
+ * is not on these routes — it stays owner-level.
  */
+
+function propertyScopeQuery(propertyId?: string | null): string {
+  const id = propertyId?.trim();
+  return id ? `?propertyId=${encodeURIComponent(id)}` : "";
+}
+
+function withPropertyId<T extends object>(dto: T, propertyId?: string | null): T & { propertyId?: string } {
+  const id = propertyId?.trim();
+  return id ? { ...dto, propertyId: id } : dto;
+}
 
 export interface SettlementBankAccount {
   id?: string;
@@ -3816,20 +3842,26 @@ export interface AddSettlementBankAccountDto extends UpdateSettlementBankAccount
 export type AddSettlementBankAccountPayload = AddSettlementBankAccountDto;
 
 /**
- * Fetch all registered settlement bank accounts & UPI IDs for the authenticated property owner
+ * Fetch settlement bank accounts for one PG (`propertyId`), or the owner list when omitted.
  */
-export async function getSettlementBankAccounts(): Promise<SettlementBankAccountsResponse> {
-  return httpRequest<SettlementBankAccountsResponse>(`${PROPERTY_OWNER_BASE}/bank-accounts`, {
-    method: "GET",
-    auth: true,
-  });
+export async function getSettlementBankAccounts(
+  propertyId?: string | null,
+): Promise<SettlementBankAccountsResponse> {
+  return httpRequest<SettlementBankAccountsResponse>(
+    `${PROPERTY_OWNER_BASE}/bank-accounts${propertyScopeQuery(propertyId)}`,
+    {
+      method: "GET",
+      auth: true,
+    },
+  );
 }
 
 /**
  * Add a new settlement bank account or UPI ID
  */
 export async function addSettlementBankAccount(
-  dto: AddSettlementBankAccountDto
+  dto: AddSettlementBankAccountDto,
+  propertyId?: string | null,
 ): Promise<{
   success: boolean;
   message: string;
@@ -3843,10 +3875,10 @@ export async function addSettlementBankAccount(
     account: SettlementBankAccountItem;
     accounts: SettlementBankAccountItem[];
     primaryAccount: SettlementBankAccountItem | null;
-  }>(`${PROPERTY_OWNER_BASE}/bank-accounts`, {
+  }>(`${PROPERTY_OWNER_BASE}/bank-accounts${propertyScopeQuery(propertyId)}`, {
     method: "POST",
     auth: true,
-    body: dto,
+    body: withPropertyId(dto, propertyId),
   });
 }
 
@@ -3854,7 +3886,8 @@ export async function addSettlementBankAccount(
  * Set an account as the primary settlement account
  */
 export async function setPrimarySettlementBankAccount(
-  accountId: string
+  accountId: string,
+  propertyId?: string | null,
 ): Promise<{
   success: boolean;
   message: string;
@@ -3866,7 +3899,7 @@ export async function setPrimarySettlementBankAccount(
     message: string;
     accounts: SettlementBankAccountItem[];
     primaryAccount: SettlementBankAccountItem | null;
-  }>(`${PROPERTY_OWNER_BASE}/bank-accounts/${accountId}/primary`, {
+  }>(`${PROPERTY_OWNER_BASE}/bank-accounts/${accountId}/primary${propertyScopeQuery(propertyId)}`, {
     method: "PUT",
     auth: true,
   });
@@ -3876,7 +3909,8 @@ export async function setPrimarySettlementBankAccount(
  * Delete a registered settlement bank account
  */
 export async function deleteSettlementBankAccount(
-  accountId: string
+  accountId: string,
+  propertyId?: string | null,
 ): Promise<{
   success: boolean;
   message: string;
@@ -3888,34 +3922,40 @@ export async function deleteSettlementBankAccount(
     message: string;
     accounts: SettlementBankAccountItem[];
     primaryAccount: SettlementBankAccountItem | null;
-  }>(`${PROPERTY_OWNER_BASE}/bank-accounts/${accountId}`, {
+  }>(`${PROPERTY_OWNER_BASE}/bank-accounts/${accountId}${propertyScopeQuery(propertyId)}`, {
     method: "DELETE",
     auth: true,
   });
 }
 
 /**
- * Fetch registered settlement bank account details for the authenticated property owner (Legacy)
+ * Fetch the primary settlement account for one PG, or the owner primary when `propertyId` is omitted.
  */
-export async function getSettlementBankAccount(): Promise<SettlementBankAccountResponse> {
-  return httpRequest<SettlementBankAccountResponse>(`${PROPERTY_OWNER_BASE}/bank-account`, {
-    method: "GET",
-    auth: true,
-  });
+export async function getSettlementBankAccount(
+  propertyId?: string | null,
+): Promise<SettlementBankAccountResponse> {
+  return httpRequest<SettlementBankAccountResponse>(
+    `${PROPERTY_OWNER_BASE}/bank-account${propertyScopeQuery(propertyId)}`,
+    {
+      method: "GET",
+      auth: true,
+    },
+  );
 }
 
 /**
  * Save or update registered settlement bank account details (Legacy)
  */
 export async function updateSettlementBankAccount(
-  dto: UpdateSettlementBankAccountDto
+  dto: UpdateSettlementBankAccountDto,
+  propertyId?: string | null,
 ): Promise<{ success: boolean; message: string; bankAccount: SettlementBankAccount }> {
   return httpRequest<{ success: boolean; message: string; bankAccount: SettlementBankAccount }>(
-    `${PROPERTY_OWNER_BASE}/bank-account`,
+    `${PROPERTY_OWNER_BASE}/bank-account${propertyScopeQuery(propertyId)}`,
     {
       method: "PUT",
       auth: true,
-      body: dto,
+      body: withPropertyId(dto, propertyId),
     }
   );
 }

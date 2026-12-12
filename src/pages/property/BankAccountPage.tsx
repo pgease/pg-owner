@@ -29,7 +29,7 @@ export const BankAccountPage = () => {
               <h1 className="text-lg md:text-page-title font-bold md:font-semibold text-slate-900 dark:text-white">Bank accounts</h1>
             </div>
             <p className="text-xs md:text-sm text-muted-foreground md:pl-10">
-              Accounts for {selectedPg?.name || "this PG"}. Online collection is set up below.
+              Bank and UPI for {selectedPg?.name || "the selected PG"}. Each PG has its own. Gateway KYC below stays on your owner account.
             </p>
           </div>
         </div>

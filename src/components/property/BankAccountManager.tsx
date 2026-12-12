@@ -59,6 +59,7 @@ import {
 import { useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
 import { QRCodeSVG } from "qrcode.react";
+import { upiPayUri } from "@/lib/upiPayUri";
 
 export const BankAccountManager = () => {
   const formId = useId();
@@ -111,34 +112,61 @@ export const BankAccountManager = () => {
   // Delete Confirmation State
   const [accountToDelete, setAccountToDelete] = useState<SettlementBankAccountItem | null>(null);
 
-  // 1. Fetch settlement bank accounts and owner payment settings
+  // 1. Fetch this PG's settlement accounts and manual UPI (not the owner-wide list)
   const fetchAccounts = useCallback(async () => {
+    if (!selectedPgId) {
+      setAccounts([]);
+      setPrimaryAccount(null);
+      setOwnerUpiId("");
+      setSelectedForQr("");
+      setIsLoading(false);
+      return;
+    }
+
     setIsLoading(true);
     try {
       const [accountsRes, settingsRes] = await Promise.allSettled([
-        getSettlementBankAccounts(),
-        getPaymentSettings(),
+        getSettlementBankAccounts(selectedPgId),
+        getPaymentSettings(selectedPgId),
       ]);
 
-      if (accountsRes.status === "fulfilled" && accountsRes.value?.success && Array.isArray(accountsRes.value.accounts)) {
-        setAccounts(accountsRes.value.accounts);
-        const prim = accountsRes.value.primaryAccount || accountsRes.value.accounts.find((a) => a.isPrimary) || accountsRes.value.accounts[0] || null;
+      const accountsOk =
+        accountsRes.status === "fulfilled" &&
+        accountsRes.value?.success &&
+        Array.isArray(accountsRes.value.accounts);
+      const settingsOk = settingsRes.status === "fulfilled";
+
+      if (!accountsOk && !settingsOk) {
+        throw new Error("settlement accounts unavailable");
+      }
+
+      if (accountsOk && accountsRes.status === "fulfilled") {
+        const list = accountsRes.value.accounts;
+        const prim =
+          accountsRes.value.primaryAccount || list.find((a) => a.isPrimary) || list[0] || null;
+        setAccounts(list);
         setPrimaryAccount(prim);
-        if (prim && !selectedForQr) {
-          setSelectedForQr(prim.id);
-        }
+        setSelectedForQr((prev) => (prev && list.some((a) => a.id === prev) ? prev : prim?.id || ""));
       } else {
         setAccounts([]);
         setPrimaryAccount(null);
+        setSelectedForQr("");
       }
 
-      if (settingsRes.status === "fulfilled" && settingsRes.value?.upiId) {
+      if (settingsOk && settingsRes.status === "fulfilled" && settingsRes.value?.upiId) {
         setOwnerUpiId(settingsRes.value.upiId.trim());
+      } else if (accountsOk && accountsRes.status === "fulfilled") {
+        const prim =
+          accountsRes.value.primaryAccount ||
+          accountsRes.value.accounts.find((a) => a.isPrimary) ||
+          accountsRes.value.accounts[0];
+        setOwnerUpiId(prim?.upiId?.trim() || "");
+      } else {
+        setOwnerUpiId("");
       }
     } catch (err: unknown) {
       console.warn("Could not fetch settlement bank accounts:", err);
-      // Fallback check from localStorage
-      const cached = localStorage.getItem(`pgease_bank_details_${currentOwner?.name || "default"}`);
+      const cached = localStorage.getItem(`pgease_bank_details_${selectedPgId}`);
       if (cached) {
         try {
           const parsed = JSON.parse(cached);
@@ -151,14 +179,19 @@ export const BankAccountManager = () => {
           setPrimaryAccount(fallbackAcc);
           setSelectedForQr("local_default");
           if (parsed.upiId) setOwnerUpiId(parsed.upiId);
+          return;
         } catch {
           setAccounts([]);
         }
+      } else {
+        setAccounts([]);
+        setPrimaryAccount(null);
+        setOwnerUpiId("");
       }
     } finally {
       setIsLoading(false);
     }
-  }, [currentOwner?.name, selectedForQr]);
+  }, [selectedPgId]);
 
   useEffect(() => {
     fetchAccounts();
@@ -255,6 +288,10 @@ export const BankAccountManager = () => {
       setBankErrors(problems);
       return;
     }
+    if (!selectedPgId) {
+      setBankErrors(["Select a PG from the header. Bank details are saved for that PG only."]);
+      return;
+    }
     setBankErrors([]);
     setIsSaving(true);
 
@@ -269,7 +306,7 @@ export const BankAccountManager = () => {
     };
 
     try {
-      const res = await addSettlementBankAccount(payload);
+      const res = await addSettlementBankAccount(payload, selectedPgId);
       if (res?.success) {
         setAccounts(res.accounts);
         if (res.primaryAccount) setPrimaryAccount(res.primaryAccount);
@@ -277,7 +314,7 @@ export const BankAccountManager = () => {
 
         toast({
           title: "Bank Account Added! 🎉",
-          description: `Linked ${res.account?.bankName || payload.bankName} (••••${cleanAcc.slice(-4)}) successfully.`,
+          description: `Linked ${res.account?.bankName || payload.bankName} (••••${cleanAcc.slice(-4)}) for ${selectedPg?.name || "this PG"}.`,
         });
         setIsModalOpen(false);
       } else {
@@ -314,13 +351,18 @@ export const BankAccountManager = () => {
       setUpiErrors(problems);
       return;
     }
+    if (!selectedPgId) {
+      setUpiErrors(["Select a PG from the header. This UPI is saved for that PG only."]);
+      return;
+    }
     setUpiErrors([]);
     setIsSaving(true);
 
     try {
-      const res = await updatePaymentSettings({
+      await updatePaymentSettings({
         paymentMode: "MANUAL",
         upiId: cleanUpi,
+        propertyId: selectedPgId,
       });
 
       setOwnerUpiId(cleanUpi);
@@ -336,7 +378,7 @@ export const BankAccountManager = () => {
 
       toast({
         title: "UPI ID Saved! 🎉",
-        description: `Standee QR is now active for ${cleanUpi}.`,
+        description: `${selectedPg?.name || "This PG"} now collects on ${cleanUpi}.`,
       });
       setIsModalOpen(false);
     } catch (err: unknown) {
@@ -352,9 +394,10 @@ export const BankAccountManager = () => {
 
   // 5. Set as Primary
   const handleSetPrimary = async (accId: string) => {
+    if (!selectedPgId) return;
     setActionInProgress(accId);
     try {
-      const res = await setPrimarySettlementBankAccount(accId);
+      const res = await setPrimarySettlementBankAccount(accId, selectedPgId);
       if (res?.success) {
         setAccounts(res.accounts);
         if (res.primaryAccount) setPrimaryAccount(res.primaryAccount);
@@ -377,11 +420,11 @@ export const BankAccountManager = () => {
 
   // 6. Delete Account
   const handleDeleteAccount = async () => {
-    if (!accountToDelete) return;
+    if (!accountToDelete || !selectedPgId) return;
     const accId = accountToDelete.id;
     setActionInProgress(accId);
     try {
-      const res = await deleteSettlementBankAccount(accId);
+      const res = await deleteSettlementBankAccount(accId, selectedPgId);
       if (res?.success) {
         setAccounts(res.accounts);
         if (res.primaryAccount) setPrimaryAccount(res.primaryAccount);
@@ -427,9 +470,10 @@ export const BankAccountManager = () => {
   const activeQrAccount = accounts.find((a) => a.id === selectedForQr) || primaryAccount || accounts[0] || null;
   const activeUpiId = activeQrAccount?.upiId?.trim() || ownerUpiId?.trim() || "";
   const upiQrString = activeUpiId
-    ? `upi://pay?pa=${encodeURIComponent(activeUpiId)}&pn=${encodeURIComponent(
-        selectedPg?.name || activeQrAccount?.accountHolderName || currentOwner?.name || "PG Ease Stay"
-      )}&cu=INR`
+    ? upiPayUri(
+        activeUpiId,
+        selectedPg?.name || activeQrAccount?.accountHolderName || currentOwner?.name || "PG Ease Stay",
+      )
     : "";
 
   if (isLoading) {
@@ -449,9 +493,11 @@ export const BankAccountManager = () => {
       {/* 1. PROFESSIONAL SETTLEMENT BANNER */}
       <div className="rounded-xl border bg-white p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold text-slate-900">Accounts tenants can pay into</p>
+          <p className="text-sm font-semibold text-slate-900">
+            Bank & UPI for {selectedPg?.name || "this PG"}
+          </p>
           <p className="text-xs text-slate-500 mt-1 max-w-xl">
-            Add each bank account here. On a tenant’s profile you choose which one that tenant should use.
+            Saved only for this PG. Switch the PG in the header to edit another one. Easebuzz gateway KYC stays on your owner account.
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
@@ -486,7 +532,7 @@ export const BankAccountManager = () => {
                 </Badge>
               </h3>
               <p className="text-xs text-muted-foreground">
-                Verified bank accounts for tenant settlements and manual bank transfers.
+                Bank accounts tenants of {selectedPg?.name || "this PG"} can transfer into.
               </p>
             </div>
             <div className="flex items-center gap-1.5">
@@ -511,7 +557,7 @@ export const BankAccountManager = () => {
               <div className="space-y-1">
                 <p className="font-bold text-sm text-foreground">No Bank Account Linked</p>
                 <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                  Add your bank account number and IFSC code to receive direct tenant deposits with zero commission.
+                  Add the account number and IFSC for {selectedPg?.name || "this PG"}. Other PGs keep their own accounts.
                 </p>
               </div>
               <Button
@@ -651,7 +697,7 @@ export const BankAccountManager = () => {
                 <QrCode className="h-4 w-4 text-teal-600" /> Collection Standee QR
               </CardTitle>
               <CardDescription className="text-xs">
-                Scan using any UPI app (GPay, PhonePe, Paytm, BHIM)
+                {selectedPg?.name || "This PG"} · scan with any UPI app
               </CardDescription>
             </CardHeader>
 
@@ -766,7 +812,7 @@ export const BankAccountManager = () => {
                   <div className="space-y-1">
                     <p className="font-bold text-sm text-amber-900">No UPI ID Added</p>
                     <p className="text-xs text-amber-700">
-                      Configure your UPI ID (e.g. name@bank) to generate and download your custom collection standee QR.
+                      Add the UPI ID for {selectedPg?.name || "this PG"} (e.g. name@bank) to print its collection standee.
                     </p>
                   </div>
                   <Button
@@ -800,8 +846,8 @@ export const BankAccountManager = () => {
             </DialogTitle>
             <DialogDescription className="text-xs">
               {modalTab === "bank"
-                ? "Enter your bank details for direct tenant deposits and settlements."
-                : "Enter your UPI ID to generate your custom reception standee QR."}
+                ? `Bank account for ${selectedPg?.name || "this PG"} only.`
+                : `UPI ID for ${selectedPg?.name || "this PG"}. Tenant QR codes for this PG use it.`}
             </DialogDescription>
           </DialogHeader>
 
@@ -1109,9 +1155,7 @@ export const BankAccountManager = () => {
                 <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-teal-200 dark:border-teal-900/50 flex items-center gap-3">
                   <div className="p-1.5 bg-white rounded-lg border shadow-xs shrink-0">
                     <QRCodeSVG
-                      value={`upi://pay?pa=${encodeURIComponent(upiInput.trim())}&pn=${encodeURIComponent(
-                        upiPayeeName.trim() || "PG Ease"
-                      )}&cu=INR`}
+                      value={upiPayUri(upiInput.trim(), upiPayeeName.trim() || selectedPg?.name || "PG Ease")}
                       size={64}
                       level="M"
                     />

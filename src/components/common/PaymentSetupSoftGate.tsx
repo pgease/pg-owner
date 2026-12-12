@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 const STRINGS = {
   title: "Add how you receive money first",
   description:
-    "Set up your bank account or UPI ID so rent collections and payment links work smoothly.",
+    "Set up this PG's bank account or UPI so rent collections use that PG.",
   setupButton: "Set up payment account",
   continueAnyway: "Continue anyway",
 };
@@ -50,7 +50,7 @@ export function PaymentSetupSoftGateSheet({
           <Landmark className="h-5 w-5" />
         </span>
         <p className="text-[12.5px] text-[var(--ms-ink-2)] leading-snug">
-          You can add a settlement bank account, Manual UPI ID, or complete Easebuzz KYC for online tenant payments.
+          Add this PG's bank account and UPI. Easebuzz gateway KYC is shared across your PGs.
         </p>
       </div>
     </ResponsiveSheet>

@@ -224,7 +224,11 @@ export default function Plans() {
     if (!ok) return;
     setSavingPay(true);
     try {
-      const saved = await updatePaymentSettings({ paymentMode: next, upiId });
+      const saved = await updatePaymentSettings({
+        paymentMode: next,
+        upiId,
+        ...(selectedPgId ? { propertyId: selectedPgId } : {}),
+      });
       setPayMode(saved.paymentMode === "GATEWAY" ? "GATEWAY" : "MANUAL");
       setUpiId(saved.upiId || "");
       setKycStatus(saved.kycStatus || "not_submitted");
@@ -240,7 +244,11 @@ export default function Plans() {
   const saveUpi = async () => {
     setSavingUpi(true);
     try {
-      const saved = await updatePaymentSettings({ paymentMode: payMode, upiId });
+      const saved = await updatePaymentSettings({
+        paymentMode: payMode,
+        upiId,
+        ...(selectedPgId ? { propertyId: selectedPgId } : {}),
+      });
       setUpiId(saved.upiId || "");
       setPayMessage(saved.message || "");
       toast({ title: "UPI ID saved" });
