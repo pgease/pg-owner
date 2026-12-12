@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRightLeft,
   Bell,
@@ -21,6 +21,75 @@ import {
 import { BottomSheet, IconTile } from "@/mobile/components/ui/Primitives";
 import type { IconTone } from "@/mobile/tokens";
 import type { TenantActionItem } from "./types";
+
+const HOVER_ARM_DISTANCE_PX = 10;
+
+type HoverPoint = { x: number; y: number };
+
+/** CSS :hover paints whichever row the sheet opens under. Arm only after the pointer moves. */
+export function pointerArmsHover(
+  armed: boolean,
+  origin: HoverPoint | null,
+  event: { pointerType: string; clientX: number; clientY: number },
+): { armed: boolean; origin: HoverPoint | null; active: boolean } {
+  if (event.pointerType === "touch") {
+    return { armed, origin, active: false };
+  }
+  if (armed) return { armed: true, origin, active: true };
+  if (!origin) {
+    return {
+      armed: false,
+      origin: { x: event.clientX, y: event.clientY },
+      active: false,
+    };
+  }
+  const dx = event.clientX - origin.x;
+  const dy = event.clientY - origin.y;
+  if (dx * dx + dy * dy < HOVER_ARM_DISTANCE_PX * HOVER_ARM_DISTANCE_PX) {
+    return { armed: false, origin, active: false };
+  }
+  return { armed: true, origin, active: true };
+}
+
+function useMoreSheetHover(open: boolean) {
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const armedRef = useRef(false);
+  const originRef = useRef<HoverPoint | null>(null);
+
+  useEffect(() => {
+    armedRef.current = false;
+    originRef.current = null;
+    setHoveredId((current) => (current == null ? current : null));
+    if (!open) return;
+
+    const onMove = (event: PointerEvent) => {
+      const next = pointerArmsHover(armedRef.current, originRef.current, event);
+      armedRef.current = next.armed;
+      originRef.current = next.origin;
+    };
+    window.addEventListener("pointermove", onMove);
+    return () => window.removeEventListener("pointermove", onMove);
+  }, [open]);
+
+  return (id: string) => ({
+    "data-tenant-more-action": id,
+    "data-highlighted": hoveredId === id ? "true" : "false",
+    onPointerEnter: (event: React.PointerEvent<HTMLButtonElement>) => {
+      if (!armedRef.current || event.pointerType === "touch") return;
+      setHoveredId(id);
+    },
+    onPointerMove: (event: React.PointerEvent<HTMLButtonElement>) => {
+      const next = pointerArmsHover(armedRef.current, originRef.current, event);
+      armedRef.current = next.armed;
+      originRef.current = next.origin;
+      if (!next.active) return;
+      setHoveredId(id);
+    },
+    onPointerLeave: () => {
+      setHoveredId((current) => (current === id ? null : current));
+    },
+  });
+}
 
 const STRINGS = {
   moreActions: "More actions",
@@ -82,6 +151,8 @@ export function TenantMoreSheet({
   tenantName: string;
   actions: TenantActionItem[];
 }) {
+  const rowHoverProps = useMoreSheetHover(open);
+
   return (
     <BottomSheet
       open={open}
@@ -96,11 +167,12 @@ export function TenantMoreSheet({
             <button
               key={item.id}
               type="button"
+              {...rowHoverProps(item.id)}
               onClick={() => {
                 onClose();
                 item.onSelect();
               }}
-              className="w-full flex items-center gap-3 py-3 text-left hover:bg-[var(--ms-page)] -mx-2 px-2 rounded-xl transition cursor-pointer"
+              className="w-full flex items-center gap-3 py-3 text-left bg-transparent -mx-2 px-2 rounded-xl transition-colors cursor-pointer data-[highlighted=true]:bg-[var(--ms-page)] active:bg-[var(--ms-page)]"
             >
               <IconTile icon={icon} tone={tileTone} size="md" />
               <div className="min-w-0 flex-1">
