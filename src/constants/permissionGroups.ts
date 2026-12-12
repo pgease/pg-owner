@@ -709,7 +709,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "group_chat",
-    label: "PG Group Chat (PRO)",
+    label: "PG Group Chat",
     category: "communication",
     description: "Private verified PG-level broadcast and discussion group for tenants & staff",
     permissions: [

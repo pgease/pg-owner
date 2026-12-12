@@ -69,7 +69,7 @@ const SEARCH_COMMANDS = [
   { title: "Staff & Permissions", category: "Management", icon: User, url: "/team", keywords: "manager warden security cook team staff roles" },
   { title: "Financial Reports", category: "Reports", icon: Building2, url: "/reports", keywords: "profit loss report analytics revenue" },
   { title: "Account Settings", category: "Settings", icon: User, url: "/settings", keywords: "profile bank details password account" },
-  { title: "Plans & Subscription", category: "Settings", icon: Sparkles, url: "/plans", keywords: "upgrade renew billing pro lite plan" },
+  { title: "Plans & Subscription", category: "Settings", icon: Sparkles, url: "/plans", keywords: "upgrade renew billing plan subscription" },
 ];
 
 const AppHeader = ({ onMenuToggle, onSidebarToggle, isSidebarCollapsed }: AppHeaderProps) => {
