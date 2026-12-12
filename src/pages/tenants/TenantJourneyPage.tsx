@@ -8,6 +8,7 @@ import { useTenantTimeline } from "@/hooks/usePropertyOwnerQueries";
 import type { TenantTimelineFilter, TenantTimelineItem } from "@/api/propertyOwner";
 import { SkeletonBlock } from "@/mobile/components/ui/Primitives";
 import { MascotEmptyState, MascotErrorState, OfflineBanner } from "@/mobile/components/ui/MascotStates";
+import { useNetworkStatus } from "@/mobile/hooks/useNetworkStatus";
 import { JourneyHero } from "@/components/tenants/journey/JourneyHero";
 import { JourneyFilters } from "@/components/tenants/journey/JourneyFilters";
 import { JourneyMonthGroup } from "@/components/tenants/journey/JourneyMonthGroup";
@@ -26,6 +27,7 @@ export default function TenantJourneyPage() {
   const { tenantId } = useParams<{ tenantId: string }>();
   const navigate = useNavigate();
   const { selectedPgId } = useApp();
+  const { isOffline, lastUpdated } = useNetworkStatus();
   const [filter, setFilter] = useState<TenantTimelineFilter>("all");
 
   const timelineQuery = useTenantTimeline(selectedPgId, tenantId, filter, 30);
@@ -99,7 +101,13 @@ export default function TenantJourneyPage() {
             )}
           </div>
 
-          <OfflineBanner />
+          {isOffline && (
+            <OfflineBanner
+              lastUpdated={lastUpdated}
+              onRetry={() => void timelineQuery.refetch()}
+              retrying={timelineQuery.isRefetching}
+            />
+          )}
 
           {timelineQuery.isLoading ? (
             <div className="space-y-4">
