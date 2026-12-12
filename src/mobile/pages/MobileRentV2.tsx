@@ -1,6 +1,26 @@
 import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Check, Copy, FileText, History, Plus, Search, Share2 } from "lucide-react";
+import {
+  AlertCircle,
+  Banknote,
+  Bell,
+  Calendar,
+  Check,
+  Clock,
+  Copy,
+  FileText,
+  Hash,
+  History,
+  IndianRupee,
+  Landmark,
+  Plus,
+  Search,
+  Share2,
+  Smartphone,
+  StickyNote,
+  UserRound,
+  Wallet,
+} from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { usePropertySummary } from "@/mobile/hooks/usePropertySummary";
 import { useNetworkStatus } from "@/mobile/hooks/useNetworkStatus";
@@ -21,6 +41,7 @@ import {
   SectionHeader,
   StatusChip,
   SwipeTabs,
+  type StatusChipTone,
 } from "@/mobile/components/ui/Primitives";
 import { MascotEmptyState } from "@/mobile/components/ui/MascotStates";
 import { toast } from "@/components/ui/use-toast";
@@ -367,126 +388,302 @@ export function MobileRentHeaderSection({
         </div>
       </BottomSheet>
 
-      {/* Transaction Detail Sheet (Preserves all ledger columns on mobile) */}
+      {/* Transaction Detail Sheet */}
       <BottomSheet open={Boolean(selectedTx)} onClose={() => setSelectedTx(null)} title="Transaction Details">
         {selectedTx && (
-          <div className="space-y-4 text-[13px]">
-            <div className="rounded-2xl bg-[var(--ms-teal-50)] px-4 py-3 text-center">
-              <div className="text-[11px] font-medium text-[var(--ms-ink-3)]">
-                {selectedTx.tenantName || "Resident"} · Room {selectedTx.roomNumber || "—"}
-              </div>
-              <MoneyText
-                amount={selectedTx.amountPaid}
-                className="text-2xl font-extrabold text-[var(--ms-teal)] tabular-nums block mt-0.5"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[var(--ms-divider)] p-3.5 text-xs">
-              <div>
-                <div className="text-[11px] text-[var(--ms-ink-3)]">Date &amp; Time</div>
-                <div className="font-semibold text-[var(--ms-ink)] mt-0.5">
-                  {(() => {
-                    const rawDate = selectedTx.paymentDate || selectedTx.paidAt || selectedTx.createdAt;
-                    if (!rawDate) return "—";
-                    const d = new Date(rawDate);
-                    return Number.isNaN(d.getTime())
-                      ? rawDate
-                      : d.toLocaleString("en-IN", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          hour12: true,
-                        });
-                  })()}
-                </div>
-              </div>
-              <div>
-                <div className="text-[11px] text-[var(--ms-ink-3)]">Mode</div>
-                <div className="font-semibold text-[var(--ms-ink)] mt-0.5">{selectedTx.paymentMethod || "—"}</div>
-              </div>
-              {selectedTx.collectedBy && (
-                <div>
-                  <div className="text-[11px] text-[var(--ms-ink-3)]">Collected By</div>
-                  <div className="font-semibold text-[var(--ms-ink)] mt-0.5">{selectedTx.collectedBy}</div>
-                </div>
-              )}
-              <div>
-                <div className="text-[11px] text-[var(--ms-ink-3)]">Receipt #</div>
-                <div className="font-mono text-[12px] text-[var(--ms-ink)] mt-0.5">
-                  {selectedTx.receiptNumber || "—"}
-                </div>
-              </div>
-              {(selectedTx.utrNumber || selectedTx.reference) && (
-                <div className="col-span-2">
-                  <div className="text-[11px] text-[var(--ms-ink-3)]">UTR / Ref</div>
-                  <div className="mt-0.5 flex items-center justify-between gap-2">
-                    <span className="font-mono text-[12px] text-[var(--ms-ink)] break-all">
-                      {selectedTx.utrNumber || selectedTx.reference}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const val = String(selectedTx.utrNumber || selectedTx.reference || "");
-                        navigator.clipboard?.writeText(val);
-                        setCopiedUtr(true);
-                        setTimeout(() => setCopiedUtr(false), 1800);
-                      }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--ms-divider)] px-2 py-1 text-[11px] font-medium text-[var(--ms-ink-2)] shrink-0"
-                    >
-                      {copiedUtr ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
-                      <span>{copiedUtr ? "Copied" : "Copy"}</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {selectedTx.notes && (
-              <div className="pt-2 border-t border-[var(--ms-divider)]">
-                <div className="text-[11px] text-[var(--ms-ink-3)]">Notes</div>
-                <div className="mt-0.5 text-[var(--ms-ink)]">
-                  {typeof selectedTx.notes === "string"
-                    ? selectedTx.notes
-                    : (selectedTx.notes as any)?.notes || JSON.stringify(selectedTx.notes)}
-                </div>
-              </div>
-            )}
-
-            <div className="pt-2 border-t border-[var(--ms-divider)] flex items-center gap-2">
-              {selectedTx.receiptNumber && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const msg = `PG Ease Rent Receipt #${selectedTx.receiptNumber}\nTenant: ${selectedTx.tenantName || "Resident"}\nRoom: ${selectedTx.roomNumber || "—"}\nAmount: ₹${selectedTx.amountPaid}`;
-                    if (navigator.share) {
-                      navigator.share({ title: `Receipt #${selectedTx.receiptNumber}`, text: msg }).catch(() => {});
-                    } else {
-                      navigator.clipboard?.writeText(msg);
-                    }
-                  }}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--ms-divider)] px-3.5 py-2.5 text-xs font-semibold text-[var(--ms-ink)]"
-                >
-                  <Share2 className="h-3.5 w-3.5" />
-                  Share receipt
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedTx(null);
-                  onChangeSubTab("register");
-                }}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--ms-teal-50)] px-3.5 py-2.5 text-xs font-semibold text-[var(--ms-teal)]"
-              >
-                <FileText className="h-3.5 w-3.5" />
-                View in Register
-              </button>
-            </div>
-          </div>
+          <TransactionDetailsBody
+            tx={selectedTx}
+            copiedUtr={copiedUtr}
+            onCopyUtr={(val) => {
+              navigator.clipboard?.writeText(val);
+              setCopiedUtr(true);
+              setTimeout(() => setCopiedUtr(false), 1800);
+            }}
+            onViewRegister={() => {
+              setSelectedTx(null);
+              onChangeSubTab("register");
+            }}
+          />
         )}
       </BottomSheet>
+    </div>
+  );
+}
+
+type RentSheetTx = {
+  tenantName?: string;
+  roomNumber?: string;
+  amountPaid?: number | string;
+  paymentMethod?: string;
+  paymentDate?: string;
+  paidAt?: string;
+  createdAt?: string;
+  status?: string;
+  utrNumber?: string;
+  reference?: string;
+  receiptNumber?: string;
+  notes?: string | Record<string, unknown> | null;
+  collectedBy?: string;
+};
+
+function paymentKey(raw?: string | null) {
+  return String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+}
+
+function humanizeKey(key: string) {
+  return key
+    .split("_")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+const MODE_LABELS: Record<string, string> = {
+  cash: "Cash",
+  upi: "UPI",
+  bank: "Bank",
+  bank_transfer: "Bank transfer",
+  neft: "NEFT",
+  imps: "IMPS",
+  rtgs: "RTGS",
+  card: "Card",
+  credit_card: "Card",
+  debit_card: "Card",
+  cheque: "Cheque",
+  check: "Cheque",
+  razorpay: "Razorpay",
+  easebuzz: "Easebuzz",
+  online: "Online",
+  gateway: "Online",
+};
+
+function modeGlyph(key: string, className: string) {
+  if (key.includes("cash")) return <Banknote className={className} />;
+  if (key.includes("upi")) return <Smartphone className={className} />;
+  if (key.includes("bank") || key === "neft" || key === "imps" || key === "rtgs") {
+    return <Landmark className={className} />;
+  }
+  if (key.includes("cheque") || key === "check") return <FileText className={className} />;
+  return <Wallet className={className} />;
+}
+
+function modePresentation(raw?: string | null) {
+  const key = paymentKey(raw);
+  if (!key) {
+    return {
+      label: "Not set",
+      tone: "neutral" as StatusChipTone,
+      icon: <Wallet className="h-3.5 w-3.5" />,
+    };
+  }
+  let tone: StatusChipTone = "info";
+  if (key.includes("cash")) tone = "success";
+  else if (key.includes("upi") || key.includes("card")) tone = "info";
+  else if (key.includes("bank") || key === "neft" || key === "imps" || key === "rtgs") tone = "review";
+  else if (key.includes("cheque") || key === "check") tone = "pending";
+  return {
+    label: MODE_LABELS[key] || humanizeKey(key),
+    tone,
+    icon: modeGlyph(key, "h-3.5 w-3.5"),
+  };
+}
+
+const STATUS_LABELS: Record<string, string> = {
+  paid: "Paid",
+  partial: "Partial",
+  pending: "Pending",
+  pending_invoice: "Pending invoice",
+  overdue: "Overdue",
+  verification_pending: "Needs review",
+  failed: "Failed",
+  rejected: "Rejected",
+  success: "Paid",
+  completed: "Paid",
+  settled: "Paid",
+  cancelled: "Cancelled",
+  canceled: "Cancelled",
+};
+
+function statusGlyph(tone: StatusChipTone, className: string) {
+  if (tone === "success") return <Check className={className} />;
+  if (tone === "error") return <AlertCircle className={className} />;
+  return <Clock className={className} />;
+}
+
+function statusPresentation(raw?: string | null) {
+  const key = paymentKey(raw) || "paid";
+  let tone: StatusChipTone = "neutral";
+  if (["paid", "success", "completed", "settled"].includes(key)) tone = "success";
+  else if (key === "overdue" || key === "failed" || key === "rejected" || key === "cancelled" || key === "canceled") {
+    tone = "error";
+  } else if (key.includes("verif")) tone = "review";
+  else if (key === "partial" || key.includes("pending")) tone = "pending";
+  return {
+    label: STATUS_LABELS[key] || humanizeKey(key),
+    tone,
+    icon: statusGlyph(tone, "h-3.5 w-3.5"),
+  };
+}
+
+function txWhen(tx: Pick<RentSheetTx, "paymentDate" | "paidAt" | "createdAt">) {
+  const raw = tx.paymentDate || tx.paidAt || tx.createdAt;
+  if (!raw) return "—";
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return raw;
+  return d.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
+function txNotesText(notes: RentSheetTx["notes"]) {
+  if (!notes) return "";
+  if (typeof notes === "string") return notes.trim();
+  const inner = notes.notes;
+  if (typeof inner === "string" && inner.trim()) return inner.trim();
+  try {
+    const text = JSON.stringify(notes);
+    return text === "{}" ? "" : text;
+  } catch {
+    return "";
+  }
+}
+
+function TxDetailRow({
+  icon,
+  label,
+  children,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-3 px-3.5 py-3">
+      <IconTile icon={icon} tone="teal" size="sm" />
+      <div className="min-w-0 flex-1">
+        <div className="text-[11px] font-medium text-[var(--ms-ink-3)]">{label}</div>
+        <div className="mt-1 text-[13px] font-semibold text-[var(--ms-ink)] break-words">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function TransactionDetailsBody({
+  tx,
+  copiedUtr,
+  onCopyUtr,
+  onViewRegister,
+}: {
+  tx: RentSheetTx;
+  copiedUtr: boolean;
+  onCopyUtr: (value: string) => void;
+  onViewRegister: () => void;
+}) {
+  const mode = modePresentation(tx.paymentMethod);
+  const status = statusPresentation(tx.status);
+  const notes = txNotesText(tx.notes);
+  const utr = String(tx.utrNumber || tx.reference || "");
+
+  return (
+    <div className="space-y-3 text-[13px]">
+      <div className="overflow-hidden rounded-2xl border border-[var(--ms-brand-100)] bg-[var(--ms-brand-50)]">
+        <div className="h-1.5 bg-[var(--ms-brand-600)]" />
+        <div className="px-4 pb-4 pt-3.5 text-center">
+          <span className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--ms-brand-100)] bg-[var(--ms-card)] text-[var(--ms-brand-text)]">
+            <IndianRupee className="h-5 w-5" />
+          </span>
+          <div className="truncate text-[13px] font-semibold text-[var(--ms-ink)]">
+            {tx.tenantName || "Resident"}
+            <span className="font-medium text-[var(--ms-ink-3)]"> · Room {tx.roomNumber || "—"}</span>
+          </div>
+          <div className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--ms-brand-text)]">
+            Amount received
+          </div>
+          <MoneyText
+            amount={tx.amountPaid}
+            className="mt-0.5 block text-[32px] font-extrabold leading-none tracking-tight text-[var(--ms-brand-text)]"
+          />
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-[var(--ms-divider)] divide-y divide-[var(--ms-divider)]">
+        <TxDetailRow icon={<Calendar className="h-4 w-4" />} label="Date & Time">
+          {txWhen(tx)}
+        </TxDetailRow>
+        <TxDetailRow icon={modeGlyph(paymentKey(tx.paymentMethod), "h-4 w-4")} label="Mode">
+          <StatusChip label={mode.label} tone={mode.tone} icon={mode.icon} />
+        </TxDetailRow>
+        <TxDetailRow icon={statusGlyph(status.tone, "h-4 w-4")} label="Status">
+          <StatusChip label={status.label} tone={status.tone} icon={status.icon} />
+        </TxDetailRow>
+        <TxDetailRow icon={<FileText className="h-4 w-4" />} label="Receipt #">
+          <span className={tx.receiptNumber ? "font-mono text-[12px]" : "text-[var(--ms-ink-3)]"}>
+            {tx.receiptNumber || "—"}
+          </span>
+        </TxDetailRow>
+        {tx.collectedBy && (
+          <TxDetailRow icon={<UserRound className="h-4 w-4" />} label="Collected by">
+            {tx.collectedBy}
+          </TxDetailRow>
+        )}
+        {utr && (
+          <TxDetailRow icon={<Hash className="h-4 w-4" />} label="UTR / Ref">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[12px] font-medium break-all">{utr}</span>
+              <button
+                type="button"
+                onClick={() => onCopyUtr(utr)}
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--ms-brand-100)] bg-[var(--ms-brand-50)] px-2 py-1 text-[11px] font-semibold text-[var(--ms-brand-text)] shrink-0"
+              >
+                {copiedUtr ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                <span>{copiedUtr ? "Copied" : "Copy"}</span>
+              </button>
+            </div>
+          </TxDetailRow>
+        )}
+      </div>
+
+      {notes && (
+        <div className="rounded-2xl border border-[var(--ms-brand-100)] bg-[var(--ms-brand-50)] px-3.5 py-3">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ms-brand-text)]">
+            <StickyNote className="h-3.5 w-3.5" />
+            Notes
+          </div>
+          <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-[var(--ms-ink)]">{notes}</p>
+        </div>
+      )}
+
+      <div className={tx.receiptNumber ? "grid grid-cols-2 gap-2" : "grid grid-cols-1"}>
+        {tx.receiptNumber && (
+          <OutlineButton
+            type="button"
+            className="w-full whitespace-nowrap px-2 text-[12px]"
+            onClick={() => {
+              const msg = `PG Ease Rent Receipt #${tx.receiptNumber}\nTenant: ${tx.tenantName || "Resident"}\nRoom: ${tx.roomNumber || "—"}\nAmount: ${formatINR(tx.amountPaid)}`;
+              if (navigator.share) {
+                navigator.share({ title: `Receipt #${tx.receiptNumber}`, text: msg }).catch(() => {});
+              } else {
+                navigator.clipboard?.writeText(msg);
+              }
+            }}
+          >
+            <Share2 className="h-3.5 w-3.5" />
+            Share receipt
+          </OutlineButton>
+        )}
+        <PrimaryButton type="button" className="w-full whitespace-nowrap px-2 text-[12px]" onClick={onViewRegister}>
+          <FileText className="h-3.5 w-3.5" />
+          View in Register
+        </PrimaryButton>
+      </div>
     </div>
   );
 }
