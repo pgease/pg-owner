@@ -30,7 +30,6 @@ import {
   MessageSquare,
   UserMinus,
   Link2,
-  Share2,
   Camera,
   Package,
   CreditCard,
@@ -71,7 +70,8 @@ import {
 } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { RentbookDuesList } from "@/components/tenants/RentbookDuesList";
+import { lateStatusForDue, rentbookDetailLine } from "@/lib/rentbookLate";
 import { toast } from "@/components/ui/use-toast";
 import type { PropertyTenant, SettlementBankAccountItem } from "@/api/propertyOwner";
 import {
@@ -1453,36 +1453,73 @@ function TenantDetailContent() {
     (Number(duesSummary?.securityDepositTotal) > 0 ? Number(duesSummary?.securityDepositTotal) : null);
   const outstandingTotal = Number(duesSummary?.grandTotalOutstanding || 0);
 
-  const passbookRows = (() => {
-    if (Array.isArray(itemizedDues) && itemizedDues.length > 0) {
-      return itemizedDues.map((d) => ({
-        id: d.id,
-        amount: d.amount,
-        formattedAmount: d.formattedAmount || formatINR(d.amount),
-        category: d.title || d.type,
-        subtitle: d.isOverdue ? `Late by ${d.daysOverdue} days` : "On schedule",
-        dueDate: d.dueDate ? formatDateText(d.dueDate) : "—",
-        daysOverdue: d.daysOverdue,
-        isOverdue: d.isOverdue,
-        addedBy: d.type === "rent" ? "Rent Manager" : "Owner",
-        status: d.status,
-        canDelete: d.type !== "rent",
-      }));
-    }
+  const billingCycleDays = (
+    tenantDuesQuery.data?.data as { billingCycle?: { daysOverdue?: unknown } } | undefined
+  )?.billingCycle?.daysOverdue;
 
-    const rows: Array<{
+  const passbookRows = (() => {
+    type Seed = {
       id: string;
       amount: number;
       formattedAmount: string;
       category: string;
       subtitle: string;
       dueDate: string;
-      daysOverdue: number;
-      isOverdue: boolean;
+      dueDateForLate?: unknown;
+      daysOverdue?: unknown;
+      isOverdue?: unknown;
+      fallbackDays?: unknown;
       addedBy: string;
       status: string;
       canDelete: boolean;
-    }> = [];
+    };
+
+    const toRow = (seed: Seed) => {
+      const late = lateStatusForDue({
+        isOverdue: seed.isOverdue,
+        daysOverdue: seed.daysOverdue,
+        dueDate: seed.dueDateForLate !== undefined ? seed.dueDateForLate : seed.dueDate,
+        fallbackDays: seed.fallbackDays,
+      });
+      return {
+        id: seed.id,
+        amount: seed.amount,
+        formattedAmount: seed.formattedAmount,
+        category: seed.category,
+        subtitle: rentbookDetailLine(seed.subtitle),
+        dueDate: seed.dueDate,
+        daysOverdue: late.days ?? 0,
+        isOverdue: late.isOverdue,
+        lateLabel: late.label,
+        addedBy: seed.addedBy,
+        status: seed.status,
+        canDelete: seed.canDelete,
+      };
+    };
+
+    if (Array.isArray(itemizedDues) && itemizedDues.length > 0) {
+      return itemizedDues.map((d, idx) => {
+        const isCurrentRent = d.category === "rent" || d.type === "rent";
+        const amount = Number(d.amount);
+        return toRow({
+          id: String(d.id ?? `due-${idx}`),
+          amount: Number.isFinite(amount) ? amount : 0,
+          formattedAmount: d.formattedAmount || formatINR(d.amount),
+          category: d.title || d.type || "Due",
+          subtitle: typeof d.subtitle === "string" ? d.subtitle : "",
+          dueDate: d.dueDate ? formatDateText(d.dueDate) : "—",
+          dueDateForLate: d.dueDate,
+          daysOverdue: d.daysOverdue,
+          isOverdue: d.isOverdue,
+          fallbackDays: isCurrentRent ? billingCycleDays : undefined,
+          addedBy: d.type === "rent" ? "Rent Manager" : "Owner",
+          status: d.status || "",
+          canDelete: d.type !== "rent",
+        });
+      });
+    }
+
+    const rows: Seed[] = [];
 
     const rentAmt = Number(effectiveRent || 0);
     const secAmt = Number(effectiveDeposit || 0);
@@ -1527,7 +1564,7 @@ function TenantDetailContent() {
     (electricityDuesList || []).forEach((e: any, idx: number) => {
       const amt = Number(e.totalAmount || e.amount || 0);
       rows.push({
-        id: e.id || `elec-${idx}`,
+        id: String(e.id || `elec-${idx}`),
         amount: amt,
         formattedAmount: formatINR(amt),
         category: "Electricity Bill",
@@ -1541,7 +1578,7 @@ function TenantDetailContent() {
       });
     });
 
-    return rows;
+    return rows.map((row) => toRow(row));
   })();
 
   const handleDeleteDue = async (dueId: string, dueTitle: string) => {
@@ -3811,172 +3848,63 @@ function TenantDetailContent() {
               <span className="mx-2 text-slate-300">·</span>
               Security <span className="font-semibold text-slate-900">{formatMoneyOrDash(effectiveDeposit)}</span>
             </div>
-            {/* Top Metric Cards Row matching RentOK Passbook layout */}
-            <div className="flex items-center gap-3 overflow-x-auto pb-2">
-              {/* PDF Ledger Export Button */}
+            <div className="grid grid-cols-2 gap-2 min-[390px]:grid-cols-3 md:grid-cols-5">
               <button
                 type="button"
                 onClick={handleExportLedgerPDF}
-                className="flex flex-col items-center justify-center p-3 rounded-xl border border-red-200 bg-white shadow-sm hover:bg-red-50/50 transition min-w-[110px] text-center cursor-pointer group"
+                className="flex min-w-0 flex-col items-center justify-center rounded-xl border border-red-200 bg-white p-2.5 text-center shadow-sm transition hover:bg-red-50/50 cursor-pointer group"
               >
-                <span className="text-xs font-black text-red-600 uppercase tracking-wider group-hover:scale-105 transition-transform">PDF</span>
-                <span className="text-[11px] font-semibold text-slate-700 mt-1">Tenant Ledger</span>
+                <span className="text-xs font-black uppercase tracking-wider text-red-600 group-hover:scale-105 transition-transform">PDF</span>
+                <span className="mt-1 text-[11px] font-semibold leading-tight text-slate-700">Tenant Ledger</span>
               </button>
 
-              {/* Total Dues Card (Red Highlight) */}
-              <div className="flex flex-col p-3 rounded-xl border border-red-300 bg-red-50/60 shadow-sm min-w-[130px] text-center">
-                <span className="text-[14px] font-black text-red-600">
+              <div className="flex min-w-0 flex-col items-center justify-center rounded-xl border border-red-300 bg-red-50/60 p-2.5 text-center shadow-sm">
+                <span className="break-words text-sm font-black tabular-nums leading-tight text-red-600">
                   {duesSummary?.formattedGrandTotal || formatINR(duesSummary?.grandTotalOutstanding ?? passbookRows.reduce((acc, r) => acc + r.amount, 0))}
                 </span>
-                <span className="text-[11px] font-semibold text-slate-600 mt-0.5">Total Dues</span>
+                <span className="mt-0.5 text-[11px] font-semibold leading-tight text-slate-600">Total Dues</span>
               </div>
 
-              {/* Total Collection */}
-              <div className="flex flex-col p-3 rounded-xl border border-slate-200 bg-white shadow-sm min-w-[120px] text-center">
-                <span className="text-[14px] font-black text-emerald-600">
+              <div className="flex min-w-0 flex-col items-center justify-center rounded-xl border border-slate-200 bg-white p-2.5 text-center shadow-sm">
+                <span className="break-words text-sm font-black tabular-nums leading-tight text-emerald-600">
                   {(duesSummary as any)?.totalCollectedFormatted || formatINR((duesSummary as any)?.totalCollected || 0)}
                 </span>
-                <span className="text-[11px] font-semibold text-slate-600 mt-0.5">Total Collection</span>
+                <span className="mt-0.5 text-[11px] font-semibold leading-tight text-slate-600">Total Collection</span>
               </div>
 
-              {/* Security Deposit */}
-              <div className="flex flex-col p-3 rounded-xl border border-slate-200 bg-white shadow-sm min-w-[130px] text-center">
-                <span className="text-[14px] font-black text-blue-600">
+              <div className="flex min-w-0 flex-col items-center justify-center rounded-xl border border-slate-200 bg-white p-2.5 text-center shadow-sm">
+                <span className="break-words text-sm font-black tabular-nums leading-tight text-blue-600">
                   {formatINR(Number(tenant?.securityDeposit || (tenant as any)?.roomTenant?.securityDeposit || 0))}
                 </span>
-                <span className="text-[11px] font-semibold text-slate-600 mt-0.5">Security Deposit</span>
+                <span className="mt-0.5 text-[11px] font-semibold leading-tight text-slate-600">Security Deposit</span>
               </div>
 
-              {/* + Add Dues Card Button */}
               <button
                 type="button"
                 onClick={() => setAddDuesDrawerOpen(true)}
-                className="flex flex-col items-center justify-center p-3 rounded-xl border border-dashed border-teal-500 bg-teal-50/50 text-teal-700 hover:bg-teal-100/60 transition min-w-[110px] text-center cursor-pointer group"
+                className="col-span-2 flex min-w-0 flex-col items-center justify-center rounded-xl border border-dashed border-teal-500 bg-teal-50/50 p-2.5 text-center text-teal-700 transition hover:bg-teal-100/60 cursor-pointer group min-[390px]:col-span-1"
               >
-                <Plus className="h-4 w-4 mb-0.5 group-hover:scale-110 transition-transform" />
+                <Plus className="mb-0.5 h-4 w-4 transition-transform group-hover:scale-110" />
                 <span className="text-xs font-bold">Add Dues</span>
               </button>
             </div>
 
-            {/* Itemized Passbook Ledger Table */}
-            <Card className="overflow-hidden border border-slate-200 shadow-sm rounded-xl">
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader className="bg-slate-50/90 border-b">
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead className="text-xs font-bold text-slate-600 uppercase py-3">Amount ↑↓</TableHead>
-                      <TableHead className="text-xs font-bold text-slate-600 uppercase py-3">Category ↑↓</TableHead>
-                      <TableHead className="text-xs font-bold text-slate-600 uppercase py-3">Due Date ↑↓</TableHead>
-                      <TableHead className="text-xs font-bold text-slate-600 uppercase py-3">Added By ↑↓</TableHead>
-                      <TableHead className="text-xs font-bold text-slate-600 uppercase text-right py-3">Action</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {passbookRows.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={5} className="text-center py-10 text-slate-500 text-sm">
-                          No active dues recorded for this tenant.
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      passbookRows.map((row) => (
-                        <TableRow key={row.id} className="hover:bg-slate-50/80 transition-colors">
-                          {/* Amount in Red font */}
-                          <TableCell className="font-extrabold text-red-600 text-sm py-3.5">
-                            {row.formattedAmount}
-                          </TableCell>
-
-                          {/* Category & Details */}
-                          <TableCell className="py-3.5">
-                            <div className="font-bold text-slate-900 text-sm">{row.category}</div>
-                            {row.subtitle && (
-                              <div className="text-xs text-slate-500 mt-0.5 font-medium">{row.subtitle}</div>
-                            )}
-                          </TableCell>
-
-                          {/* Due Date & Overdue Badge */}
-                          <TableCell className="py-3.5">
-                            <div className="font-semibold text-slate-800 text-xs">{row.dueDate}</div>
-                            {row.isOverdue ? (
-                              <div className="text-[11px] font-semibold text-red-500 mt-0.5">
-                                Late by {row.daysOverdue} days
-                              </div>
-                            ) : (
-                              <div className="text-[11px] font-medium text-emerald-600 mt-0.5">On schedule</div>
-                            )}
-                          </TableCell>
-
-                          {/* Added By */}
-                          <TableCell className="text-xs text-slate-700 font-semibold py-3.5">
-                            {row.addedBy}
-                          </TableCell>
-
-                          {/* Actions */}
-                          <TableCell className="text-right py-3.5">
-                            <div className="flex items-center justify-end gap-1">
-                              {/* Payment Link / Copy */}
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                className="h-8 w-8 text-teal-600 hover:text-teal-700 hover:bg-teal-50 rounded-lg"
-                                title="Share Payment Link"
-                                onClick={() => {
-                                  navigator.clipboard.writeText(window.location.href);
-                                  toast({ title: "Link Copied", description: "Payment link copied to clipboard." });
-                                }}
-                              >
-                                <Share2 className="h-4 w-4" />
-                              </Button>
-
-                              {/* WhatsApp Reminder */}
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                className="h-8 w-8 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg"
-                                title="Send WhatsApp Reminder"
-                                onClick={() => {
-                                  const text = encodeURIComponent(`Hi ${tenant?.name || "Tenant"}, your due for ${row.category} of ${row.formattedAmount} is pending.`);
-                                  window.open(`https://wa.me/${(tenant as any)?.phone || ''}?text=${text}`, '_blank');
-                                }}
-                              >
-                                <Send className="h-4 w-4" />
-                              </Button>
-
-                              {/* Record Payment */}
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                className="h-8 w-8 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg"
-                                title="Record Payment"
-                                onClick={() => {
-                                  setPaymentForm((p) => ({ ...p, amountPaid: row.amount }));
-                                  setRecordPaymentOpen(true);
-                                }}
-                              >
-                                <IndianRupee className="h-4 w-4" />
-                              </Button>
-
-                              {/* Delete Due */}
-                              {row.canDelete && (
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg"
-                                  title="Delete Due"
-                                  onClick={() => handleDeleteDue(row.id, row.category)}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              )}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </Card>
+            <RentbookDuesList
+              rows={passbookRows}
+              onShare={() => {
+                navigator.clipboard.writeText(window.location.href);
+                toast({ title: "Link Copied", description: "Payment link copied to clipboard." });
+              }}
+              onWhatsApp={(row) => {
+                const text = encodeURIComponent(`Hi ${tenant?.name || "Tenant"}, your due for ${row.category} of ${row.formattedAmount} is pending.`);
+                window.open(`https://wa.me/${(tenant as any)?.phone || ""}?text=${text}`, "_blank");
+              }}
+              onRecord={(row) => {
+                setPaymentForm((p) => ({ ...p, amountPaid: row.amount }));
+                setRecordPaymentOpen(true);
+              }}
+              onDelete={(row) => handleDeleteDue(row.id, row.category)}
+            />
           {/* ELECTRICITY DUES (inside Rentbook) */}
           <div className="space-y-4 pt-2">
             <Card className="border-border/60 shadow-sm overflow-hidden flex flex-col">
@@ -4023,84 +3951,65 @@ function TenantDetailContent() {
                     </Button>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="bg-muted/40 text-xs">
-                          <TableHead className="py-3 px-4">Billing Month / Date</TableHead>
-                          <TableHead className="py-3 px-4">Readings (Prev → Curr)</TableHead>
-                          <TableHead className="py-3 px-4">Units Consumed</TableHead>
-                          <TableHead className="py-3 px-4">Rate / Unit</TableHead>
-                          <TableHead className="py-3 px-4">Total Dues</TableHead>
-                          <TableHead className="py-3 px-4">Status</TableHead>
-                          <TableHead className="py-3 px-4 text-right">Action</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {electricityDuesList.map((due: any) => {
-                          const prev = Number(due.initialReading ?? due.previousReading ?? 0);
-                          const curr = Number(due.finalReading ?? due.currentReading ?? 0);
-                          const units = Number(due.unitsConsumed ?? Math.max(0, curr - prev));
-                          const rate = Number(due.amountPerUnit ?? due.ratePerUnit ?? 10);
-                          const total = Number(due.totalAmount ?? (units * rate));
-                          const dateStr = due.finalReadingDate || due.readingDate || due.createdAt;
-                          return (
-                            <TableRow key={due.id} className="hover:bg-muted/10 transition-colors">
-                              <TableCell className="py-3 px-4 font-semibold text-xs whitespace-nowrap">
-                                {dateStr
-                                  ? new Date(dateStr).toLocaleDateString("en-IN", {
-                                      month: "short",
-                                      year: "numeric",
-                                      day: "numeric",
-                                    })
-                                  : `Month ${due.billingMonth || 1}/${due.billingYear || 2026}`}
-                              </TableCell>
-                              <TableCell className="py-3 px-4 text-xs font-mono whitespace-nowrap">
-                                {prev} → {curr}
-                              </TableCell>
-                              <TableCell className="py-3 px-4 text-xs font-semibold whitespace-nowrap">
-                                {units.toFixed(1)} kWh
-                              </TableCell>
-                              <TableCell className="py-3 px-4 text-xs whitespace-nowrap">
-                                ₹{rate}/unit
-                              </TableCell>
-                              <TableCell className="py-3 px-4 text-xs font-bold text-teal-600 whitespace-nowrap">
-                                ₹{total.toLocaleString("en-IN")}
-                              </TableCell>
-                              <TableCell className="py-3 px-4 whitespace-nowrap">
-                                {due.isPaid ? (
-                                  <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-300">
-                                    Paid ✓
-                                  </Badge>
-                                ) : (
-                                  <Badge variant="destructive" className="text-[10px]">
-                                    Unpaid
-                                  </Badge>
-                                )}
-                              </TableCell>
-                              <TableCell className="py-3 px-4 text-right whitespace-nowrap">
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="h-7 w-7 p-0 text-destructive hover:bg-destructive/10"
-                                  onClick={async () => {
-                                    try {
-                                      await deleteElectricityMut.mutateAsync(due.id);
-                                      toast({ title: "Reading deleted successfully" });
-                                    } catch (e: any) {
-                                      toast({ title: "Failed to delete reading", description: e?.message, variant: "destructive" });
-                                    }
-                                  }}
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </Button>
-                              </TableCell>
-                            </TableRow>
-                          );
-                        })}
-                      </TableBody>
-                    </Table>
-                  </div>
+                  <ul className="divide-y divide-border/60">
+                    {electricityDuesList.map((due: any) => {
+                      const prev = Number(due.initialReading ?? due.previousReading ?? 0);
+                      const curr = Number(due.finalReading ?? due.currentReading ?? 0);
+                      const units = Number(due.unitsConsumed ?? Math.max(0, curr - prev));
+                      const rate = Number(due.amountPerUnit ?? due.ratePerUnit ?? 10);
+                      const total = Number(due.totalAmount ?? (units * rate));
+                      const dateStr = due.finalReadingDate || due.readingDate || due.createdAt;
+                      const when = dateStr
+                        ? new Date(dateStr).toLocaleDateString("en-IN", {
+                            month: "short",
+                            year: "numeric",
+                            day: "numeric",
+                          })
+                        : `Month ${due.billingMonth || 1}/${due.billingYear || 2026}`;
+                      return (
+                        <li key={due.id} className="flex items-start gap-3 px-3 py-3 sm:px-4">
+                          <div className="min-w-0 flex-1">
+                            <p className="break-words text-sm font-semibold text-slate-900">{when}</p>
+                            <p className="mt-0.5 break-words text-xs leading-snug text-slate-600">
+                              {prev} → {curr} · {units.toFixed(1)} kWh · ₹{rate}/unit
+                            </p>
+                            <div className="mt-1.5">
+                              {due.isPaid ? (
+                                <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-300">
+                                  Paid ✓
+                                </Badge>
+                              ) : (
+                                <Badge variant="destructive" className="text-[10px]">
+                                  Unpaid
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 flex-col items-end gap-1">
+                            <p className="text-sm font-bold tabular-nums text-teal-600">₹{total.toLocaleString("en-IN")}</p>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                              title="Delete reading"
+                              aria-label="Delete reading"
+                              onClick={async () => {
+                                try {
+                                  await deleteElectricityMut.mutateAsync(due.id);
+                                  toast({ title: "Reading deleted successfully" });
+                                } catch (e: any) {
+                                  toast({ title: "Failed to delete reading", description: e?.message, variant: "destructive" });
+                                }
+                              }}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 )}
               </CardContent>
             </Card>
