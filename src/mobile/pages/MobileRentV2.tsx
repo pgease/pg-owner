@@ -167,40 +167,35 @@ export function MobileRentHeaderSection({
               {formatINR(collectedToday)}
             </div>
 
-            <div className="flex items-end justify-between gap-3 mt-4 pt-3 border-t border-white/15">
-              <div>
+            <div className="mt-4 pt-3 border-t border-white/15 space-y-3">
+              <div className="min-w-0">
                 <div className="text-[11px] text-white/75">Monthly Revenue</div>
-                <div className="text-[18px] font-semibold tabular-nums mt-0.5">
+                <div className="text-[18px] font-semibold tabular-nums mt-0.5 whitespace-nowrap">
                   {formatINR(monthlyRevenue || summary.collectedThisMonth)}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => navigate("/finance")}
-                className="inline-flex items-center gap-1 px-3 h-10 min-h-[44px] rounded-2xl bg-white/15 border border-white/25 text-white text-[13px] font-semibold active:scale-95 transition-transform cursor-pointer"
-              >
-                <span>Finance</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/payment-approvals")}
-                className="inline-flex items-center gap-1.5 px-3 h-10 min-h-[44px] rounded-2xl bg-white/15 border border-white/25 text-white text-[13px] font-semibold active:scale-95 transition-transform cursor-pointer"
-              >
-                <span>Approvals</span>
-                {reviewCount > 0 && (
-                  <span className="rounded-full bg-white text-[var(--ms-brand-800)] px-1.5 py-0.2 text-[11px] font-bold">
-                    {reviewCount}
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => guardOnline("record a payment", onReceiveClick)}
-                className="inline-flex items-center gap-1.5 px-4 h-10 min-h-[44px] rounded-2xl bg-white text-[var(--ms-brand-800)] text-[14px] font-semibold shadow-sm active:scale-95 transition-transform cursor-pointer"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Receive</span>
-              </button>
+              <div className="flex flex-nowrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate("/payment-approvals")}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 px-3 h-10 min-h-[44px] rounded-2xl bg-white/15 border border-white/25 text-white text-[13px] font-semibold whitespace-nowrap active:scale-95 transition-transform cursor-pointer"
+                >
+                  <span>Approvals</span>
+                  {reviewCount > 0 && (
+                    <span className="rounded-full bg-white text-[var(--ms-brand-800)] px-1.5 py-0.2 text-[11px] font-bold shrink-0">
+                      {reviewCount}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => guardOnline("record a payment", onReceiveClick)}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 px-3 h-10 min-h-[44px] rounded-2xl bg-white text-[var(--ms-brand-800)] text-[14px] font-semibold whitespace-nowrap shadow-sm active:scale-95 transition-transform cursor-pointer"
+                >
+                  <Plus className="h-4 w-4 shrink-0" />
+                  <span>Receive</span>
+                </button>
+              </div>
             </div>
           </div>
 
