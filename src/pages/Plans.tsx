@@ -40,6 +40,85 @@ declare global {
   }
 }
 
+function ActivePlanSummary({
+  currentPlanData,
+  lastInvoice,
+  planName,
+}: {
+  currentPlanData: any;
+  lastInvoice: { invoiceNumber?: string; invoiceUrl?: string | null } | null;
+  planName: string;
+}) {
+  const invoicesList: any[] = Array.isArray(currentPlanData?.invoices) ? currentPlanData.invoices : [];
+  const latestTx = invoicesList[0] || null;
+  const activeSeats = currentPlanData?.maxBeds ?? currentPlanData?.currentPlan?.maxBeds ?? latestTx?.maxBeds ?? null;
+  const startD = currentPlanData?.subscription?.subscriptionStartDate || latestTx?.startDate;
+  const endD = currentPlanData?.expiresAt || currentPlanData?.subscription?.subscriptionEndDate || latestTx?.endDate;
+  const daysLeft = currentPlanData?.daysRemaining;
+  const inv = lastInvoice?.invoiceUrl ? lastInvoice : currentPlanData?.latestInvoice || lastInvoice;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-start gap-2 rounded-lg bg-[#ECFAF1] px-3 py-2 text-xs font-semibold leading-relaxed text-[#157F3D]">
+        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <span>{planName} is active</span>
+      </div>
+
+      <div className="overflow-hidden rounded-lg border border-[#E2E6EA] bg-[#F8FAFC]">
+        <div className="grid grid-cols-2 divide-x divide-[#EEF1F3]">
+          <div className="px-3 py-2.5">
+            <p className="text-[11px] text-[#6B7785]">Beds</p>
+            <p className="mt-0.5 text-sm font-bold text-[#18212B]">{activeSeats ? activeSeats : "—"}</p>
+          </div>
+          <div className="px-3 py-2.5">
+            <p className="text-[11px] text-[#6B7785]">Days left</p>
+            <p className="mt-0.5 text-sm font-bold text-[#157F3D]">{typeof daysLeft === "number" ? daysLeft : "—"}</p>
+          </div>
+        </div>
+        <div className="border-t border-[#EEF1F3] px-3 py-2.5">
+          <p className="text-[11px] text-[#6B7785]">Validity</p>
+          <p className="mt-0.5 text-sm font-semibold leading-snug text-[#18212B]">
+            {startD ? formatDate(startD) : "—"} → {endD ? formatDate(endD) : "—"}
+          </p>
+        </div>
+        <div className="grid grid-cols-2 divide-x divide-[#EEF1F3] border-t border-[#EEF1F3]">
+          <div className="min-w-0 px-3 py-2.5">
+            <p className="text-[11px] text-[#6B7785]">Last paid</p>
+            <p className="mt-0.5 text-sm font-bold tabular-nums text-[#18212B]">
+              {latestTx?.amount != null ? formatINR(latestTx.amount) : "—"}
+            </p>
+          </div>
+          <div className="min-w-0 px-3 py-2.5">
+            <p className="text-[11px] text-[#6B7785]">Subtotal + GST</p>
+            <p className="mt-0.5 text-sm font-semibold tabular-nums leading-snug text-[#18212B]">
+              {latestTx?.subtotal != null ? `${formatINR(latestTx.subtotal)} + ${formatINR(latestTx.gstAmount)}` : "—"}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {inv?.invoiceUrl ? (
+        <a
+          href={inv.invoiceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex w-full items-center justify-center rounded-lg border border-[#008080] px-3 py-2.5 text-center text-xs font-semibold leading-snug text-[#008080] hover:bg-[#E6F4F4]"
+        >
+          Download GST Invoice{inv.invoiceNumber ? ` (${inv.invoiceNumber})` : ""}
+        </a>
+      ) : (
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="flex w-full cursor-pointer items-center justify-center rounded-lg border border-[#E2E6EA] bg-white px-3 py-2.5 text-xs font-semibold text-[#18212B] hover:bg-[#F6F7F8]"
+        >
+          Download Invoice
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function Plans() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -54,7 +133,7 @@ export default function Plans() {
   const { data: plansData } = usePlansList();
   const { data: currentPlanData, refetch: refetchCurrentPlan } = useCurrentPlan();
   const subAccess = useSubscriptionAccess();
-  const { selectedPgId, setSelectedPgId, properties } = useApp();
+  const { selectedPgId, properties } = useApp();
 
   // Dynamic plans resolution from API
   const plansList: any[] = useMemo(() => {
@@ -425,158 +504,44 @@ export default function Plans() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5 pb-16">
-      <div>
+    <div className="mx-auto w-full min-w-0 max-w-3xl space-y-5 pb-16">
+      <div className="space-y-3">
         <h1 className="hidden md:block text-2xl font-semibold text-[#18212B]">Plans & billing</h1>
-        <p className="mt-1 text-sm text-[#556270]">
-          Plans are billed separately for each PG. Choose the PG below, then pick how many beds you need.
-        </p>
-        {properties.length > 0 && (
-          <div className="mt-3 rounded-xl border border-[#E2E6EA] bg-white p-3 shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-[#556270]">
-                {properties.length > 1 ? "Select PG to manage plan" : "Active PG"}
-              </span>
-              {selectedPg?.name && (
-                <span className="text-xs font-semibold text-[#008080]">
-                  Viewing: {selectedPg.name}
-                </span>
-              )}
-            </div>
-            {properties.length > 1 ? (
-              <div className="mt-2 flex flex-wrap gap-2">
-                {properties.map((pg) => {
-                  const isActive = pg.id === selectedPgId;
-                  return (
-                    <button
-                      key={pg.id}
-                      type="button"
-                      onClick={() => setSelectedPgId(pg.id)}
-                      className={cn(
-                        "rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer",
-                        isActive
-                          ? "border-[#008080] bg-[#008080] text-white shadow-xs"
-                          : "border-[#E2E6EA] bg-[#F6F7F8] text-[#18212B] hover:border-[#008080]/50",
-                      )}
-                    >
-                      {pg.name}
-                    </button>
-                  );
-                })}
+        <section className="min-w-0 rounded-xl border border-[#E2E6EA] bg-white p-4 shadow-sm">
+          <h2 className="break-words text-base font-semibold leading-snug text-[#18212B]">
+            Plan for {selectedPg?.name || "this PG"}
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-[#556270]">
+            Plans are billed separately for each PG. This page follows the property selected in the menu above.
+          </p>
+
+          <div className="mt-3">
+            {subAccess.isTrial ? (
+              <div className="flex items-start gap-2 rounded-lg bg-[#FFF7E6] px-3 py-2 text-xs font-semibold leading-relaxed text-[#A15C07]">
+                <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>Your current access ends in {subAccess.trialDaysRemaining} days. Buy a plan below to continue.</span>
+              </div>
+            ) : subAccess.planRequired ? (
+              <div className="flex items-start gap-2 rounded-lg bg-[#FEF1F0] px-3 py-2 text-xs font-semibold leading-relaxed text-[#B42318]">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>No active plan. Choose a plan below to activate.</span>
+              </div>
+            ) : subAccess.isExpired ? (
+              <div className="flex items-start gap-2 rounded-lg bg-[#FEF1F0] px-3 py-2 text-xs font-semibold leading-relaxed text-[#B42318]">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>This plan has expired. Choose a plan below to renew.</span>
               </div>
             ) : (
-              <p className="mt-1 text-sm font-semibold text-[#18212B]">{selectedPg?.name}</p>
+              <ActivePlanSummary currentPlanData={currentPlanData} lastInvoice={lastInvoice} planName={subAccess.planDisplayName} />
             )}
           </div>
-        )}
-        <div className="mt-3">
-          {subAccess.isTrial ? (
-            <span className="inline-flex items-center gap-1 rounded bg-[#FFF7E6] px-2.5 py-1 text-xs font-semibold text-[#A15C07]">
-              <Clock className="h-3.5 w-3.5" />
-              {selectedPg?.name ? `${selectedPg.name}: ` : ""}Your current access ends in {subAccess.trialDaysRemaining} days. Buy a plan to continue.
-            </span>
-          ) : subAccess.planRequired ? (
-            <span className="inline-flex items-center gap-1 rounded bg-[#FEF1F0] px-2.5 py-1 text-xs font-semibold text-[#B42318]">
-              <AlertTriangle className="h-3.5 w-3.5" />
-              No active plan for {selectedPg?.name || "this PG"}. Choose a plan below to activate.
-            </span>
-          ) : subAccess.isExpired ? (
-            <span className="inline-flex items-center gap-1 rounded bg-[#FEF1F0] px-2.5 py-1 text-xs font-semibold text-[#B42318]">
-              <AlertTriangle className="h-3.5 w-3.5" />
-              Plan expired for {selectedPg?.name || "this PG"}. Choose a plan below to renew.
-            </span>
-          ) : (
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded bg-[#ECFAF1] px-2.5 py-1 text-xs font-semibold text-[#157F3D]">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  {subAccess.planDisplayName} is active for {selectedPg?.name || "this PG"}
-                </span>
-                {(() => {
-                  const inv = lastInvoice?.invoiceUrl
-                    ? lastInvoice
-                    : (currentPlanData as any)?.latestInvoice || lastInvoice;
-                  if (inv?.invoiceUrl) {
-                    return (
-                      <a
-                        href={inv.invoiceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded border border-[#008080] px-2.5 py-1 text-xs font-semibold text-[#008080] hover:bg-[#E6F4F4]"
-                      >
-                        Download GST Invoice {inv.invoiceNumber ? `(${inv.invoiceNumber})` : ""}
-                      </a>
-                    );
-                  }
-                  return (
-                    <button
-                      type="button"
-                      onClick={() => window.print()}
-                      className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                    >
-                      Download Invoice
-                    </button>
-                  );
-                })()}
-              </div>
-
-              {/* Current Subscription & Billing Summary */}
-              {(() => {
-                const invoicesList: any[] = Array.isArray((currentPlanData as any)?.invoices)
-                  ? (currentPlanData as any).invoices
-                  : [];
-                const latestTx = invoicesList[0] || null;
-                const activeSeats =
-                  (currentPlanData as any)?.maxBeds ??
-                  (currentPlanData as any)?.currentPlan?.maxBeds ??
-                  latestTx?.maxBeds ??
-                  null;
-                const startD = (currentPlanData as any)?.subscription?.subscriptionStartDate || latestTx?.startDate;
-                const endD = (currentPlanData as any)?.expiresAt || (currentPlanData as any)?.subscription?.subscriptionEndDate || latestTx?.endDate;
-                const daysLeft = (currentPlanData as any)?.daysRemaining;
-                return (
-                  <div className="rounded-lg border border-[#E2E6EA] bg-[#F8FAFC] p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                    <div>
-                      <p className="text-[#6B7785]">Active Seats (Beds)</p>
-                      <p className="mt-0.5 font-bold text-[#18212B]">
-                        {activeSeats ? `${activeSeats} Beds` : "—"}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[#6B7785]">Validity</p>
-                      <p className="mt-0.5 font-bold text-[#18212B]">
-                        {startD ? formatDate(startD) : "—"} → {endD ? formatDate(endD) : "—"}
-                      </p>
-                      {typeof daysLeft === "number" && (
-                        <p className="text-[11px] text-[#157F3D] font-medium">{daysLeft} days left</p>
-                      )}
-                    </div>
-                    <div>
-                      <p className="text-[#6B7785]">Last Subtotal + GST (18%)</p>
-                      <p className="mt-0.5 font-bold text-[#18212B]">
-                        {latestTx?.subtotal != null
-                          ? `${formatINR(latestTx.subtotal)} + ${formatINR(latestTx.gstAmount)}`
-                          : "—"}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[#6B7785]">Last Amount Paid</p>
-                      <p className="mt-0.5 font-bold text-[#18212B]">
-                        {latestTx?.amount != null ? formatINR(latestTx.amount) : "—"}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
-          )}
-        </div>
+        </section>
       </div>
 
       {subAccess.isExpired && (
         <div className="rounded-lg border border-[#F6C7C2] bg-[#FEF1F0] p-4 text-sm text-[#7A1E14]">
           Your data is safe and viewable. Buy a plan below to continue adding residents and recording payments.
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 flex flex-wrap gap-2">
             <a href={SUPPORT_PHONE_TEL} className="inline-flex items-center gap-1 rounded border bg-white px-3 py-1.5 text-xs font-semibold text-[#18212B]">
               <Phone className="h-3.5 w-3.5" /> Call Support
             </a>
@@ -588,17 +553,23 @@ export default function Plans() {
       )}
 
       {/* Step 1: Select Plan & Capacity */}
-      <section className="rounded-xl border border-[#E2E6EA] bg-white p-5 shadow-sm space-y-5">
+      <section className="min-w-0 space-y-5 rounded-xl border border-[#E2E6EA] bg-white p-4 shadow-sm">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-[#008080]">Step 1</p>
-          <h2 className="mt-1 text-lg font-bold text-[#18212B]">
-            {plansList.length > 1 ? "Choose Your Plan" : normalizedPlanName}
-          </h2>
-          <p className="mt-0.5 text-xs text-[#556270]">
-            {plansList.length > 1
-              ? "Select the plan that fits your PG's collection style."
-              : `${normalizedPlanName} is priced per bed. GST is added at checkout.`}
+          <p className="text-xs font-bold uppercase tracking-wide text-[#008080]">
+            {plansList.length > 1 ? "Choose a plan" : "Buy or renew"}
           </p>
+          {plansList.length > 1 ? (
+            <>
+              <h2 className="mt-1 text-lg font-bold leading-snug text-[#18212B]">Choose your plan</h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-[#556270]">
+                Select the plan that fits your PG&apos;s collection style.
+              </p>
+            </>
+          ) : (
+            <p className="mt-1 text-xs leading-relaxed text-[#556270]">
+              Priced per bed. GST is added at checkout.
+            </p>
+          )}
         </div>
 
         {/* Dynamic Plan Cards from API */}
@@ -649,8 +620,8 @@ export default function Plans() {
                       <ul className="mt-3 space-y-1.5 text-xs text-slate-700">
                         {features.slice(0, 5).map((f: string, i: number) => (
                           <li key={i} className="flex items-center gap-1.5">
-                            <Check className="h-3.5 w-3.5 text-[#008080] shrink-0" />
-                            <span>{f}</span>
+                            <Check className="h-3.5 w-3.5 shrink-0 text-[#008080]" />
+                            <span className="min-w-0">{f}</span>
                           </li>
                         ))}
                       </ul>
@@ -663,45 +634,43 @@ export default function Plans() {
         ) : (
           /* Single Plan Card (matches API when 1 plan is configured) */
           activePlan && (
-            <div className="rounded-xl border border-[#008080] bg-[#E8F4F4]/40 p-4.5 space-y-3 relative">
+            <div className="relative min-w-0 space-y-3 rounded-xl border border-[#008080] bg-[#E8F4F4]/40 p-4">
               {activeOfferBadge && (
-                <div className="inline-block rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-800 text-[11px] font-bold px-2.5 py-0.5">
+                <div className="inline-block rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
                   {activeOfferBadge}
                 </div>
               )}
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-lg font-bold text-[#18212B]">
-                    {normalizedPlanName}
-                  </h3>
-                  <p className="text-xs text-[#556270] mt-0.5">
-                    {activePlan.description || "Complete PG management system with automated rent collection, KYC, and instant reminders."}
-                  </p>
-                </div>
-                <div className="text-right shrink-0 whitespace-nowrap">
-                  <div className="flex items-baseline justify-end gap-1.5 whitespace-nowrap">
+              <div className="flex items-start justify-between gap-3">
+                <h2 className="min-w-0 text-lg font-bold leading-tight text-[#18212B]">
+                  {normalizedPlanName}
+                </h2>
+                <div className="shrink-0 text-right">
+                  <div className="flex items-baseline justify-end gap-1.5">
                     {strikeRate && strikeRate > unitRate && (
-                      <span className="text-sm text-slate-400 line-through font-semibold tabular-nums">
+                      <span className="text-sm font-semibold tabular-nums text-slate-400 line-through">
                         ₹{strikeRate}
                       </span>
                     )}
-                    <span className="text-2xl font-extrabold text-[#18212B] tabular-nums">
+                    <span className="text-2xl font-extrabold tabular-nums text-[#18212B]">
                       ₹{unitRate}
                     </span>
                   </div>
-                  <span className="text-[11px] text-[#556270] block whitespace-nowrap">
+                  <span className="block text-[11px] text-[#556270]">
                     per bed / {billingCycle === "annual" ? "year" : "month"}
                   </span>
                 </div>
               </div>
+              <p className="break-words text-xs leading-relaxed text-[#556270]">
+                {activePlan.description || "Complete PG management system with automated rent collection, KYC, and instant reminders."}
+              </p>
 
               {/* Dynamic Feature list from API */}
               {sanitizedFeatures.length > 0 && (
                 <div className="pt-2 border-t border-teal-600/15 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-700">
                   {sanitizedFeatures.map((feat: string, idx: number) => (
                     <div key={idx} className="flex items-center gap-1.5">
-                      <Check className="h-3.5 w-3.5 text-[#008080] shrink-0" />
-                      <span>{feat}</span>
+                      <Check className="h-3.5 w-3.5 shrink-0 text-[#008080]" />
+                      <span className="min-w-0">{feat}</span>
                     </div>
                   ))}
                 </div>
@@ -796,24 +765,27 @@ export default function Plans() {
         {/* Monthly vs Annual Toggle */}
         <div>
           <p className="text-sm font-semibold text-[#18212B]">Pay every month, or once a year?</p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="mt-2 grid min-w-0 grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => setBillingCycle("monthly")}
-              className={`rounded-lg border p-3 text-left cursor-pointer ${billingCycle === "monthly" ? "border-[#008080] bg-[#E8F4F4]" : "border-[#E2E6EA] bg-white"}`}
+              className={`min-w-0 whitespace-normal rounded-lg border p-3 text-left cursor-pointer ${billingCycle === "monthly" ? "border-[#008080] bg-[#E8F4F4]" : "border-[#E2E6EA] bg-white"}`}
             >
               <div className="text-sm font-bold text-[#18212B]">Monthly</div>
-              <div className="text-xs text-[#556270]">
+              <div className="text-xs leading-snug text-[#556270]">
                 ₹{activeMonthlyRate} per bed
               </div>
             </button>
             <button
               type="button"
               onClick={() => setBillingCycle("annual")}
-              className={`rounded-lg border p-3 text-left cursor-pointer ${billingCycle === "annual" ? "border-[#008080] bg-[#E8F4F4]" : "border-[#E2E6EA] bg-white"}`}
+              className={`min-w-0 whitespace-normal rounded-lg border p-3 text-left cursor-pointer ${billingCycle === "annual" ? "border-[#008080] bg-[#E8F4F4]" : "border-[#E2E6EA] bg-white"}`}
             >
               <div className="text-sm font-bold text-[#18212B]">Yearly</div>
-              <div className="text-xs text-[#157F3D] font-semibold">2 months free (₹{activeYearlyRate}/bed)</div>
+              <div className="text-xs font-semibold leading-snug text-[#157F3D]">
+                2 months free
+                <span className="mt-0.5 block font-medium">₹{activeYearlyRate}/bed</span>
+              </div>
             </button>
           </div>
         </div>
@@ -823,28 +795,28 @@ export default function Plans() {
           <p className="text-sm font-semibold text-[#18212B]">
             Billing Breakdown ({activePlan?.displayName || activePlan?.name || "PG Ease Plan"})
           </p>
-          <div className="rounded-lg border border-[#E2E6EA] bg-[#F8FAFC] p-3.5 space-y-2 text-xs">
-            <div className="flex items-center justify-between text-[#556270]">
-              <span>Property</span>
-              <span className="font-semibold text-[#18212B]">{selectedPg?.name || "Selected PG"}</span>
+          <div className="min-w-0 space-y-2 rounded-lg border border-[#E2E6EA] bg-[#F8FAFC] p-3.5 text-xs">
+            <div className="text-[#556270]">
+              <p>Property</p>
+              <p className="mt-0.5 break-words font-semibold text-[#18212B]">{selectedPg?.name || "Selected PG"}</p>
             </div>
-            <div className="flex items-center justify-between text-[#556270]">
-              <span>
-                Seats / Beds ({selectedBeds} beds × {formatINR(unitRate)} / {billingCycle === "annual" ? "year" : "month"})
+            <div className="flex items-start justify-between gap-3 text-[#556270]">
+              <span className="min-w-0 leading-snug">
+                {selectedBeds} {selectedBeds === 1 ? "bed" : "beds"} × {formatINR(unitRate)} / {billingCycle === "annual" ? "year" : "month"}
               </span>
-              <span className="font-semibold text-[#18212B]">{formatINR(subtotal)}</span>
+              <span className="shrink-0 font-semibold tabular-nums text-[#18212B]">{formatINR(subtotal)}</span>
             </div>
-            <div className="flex items-center justify-between text-[#556270]">
+            <div className="flex items-center justify-between gap-3 text-[#556270]">
               <span>GST ({gstPercent}%)</span>
-              <span className="font-semibold text-[#18212B]">{formatINR(gstAmount)}</span>
+              <span className="shrink-0 font-semibold tabular-nums text-[#18212B]">{formatINR(gstAmount)}</span>
             </div>
-            <div className="flex items-center justify-between text-[#556270]">
-              <span>Extra Charges / Platform Fee</span>
-              <span className="font-semibold text-[#18212B]">₹0</span>
+            <div className="flex items-center justify-between gap-3 text-[#556270]">
+              <span>Platform fee</span>
+              <span className="shrink-0 font-semibold tabular-nums text-[#18212B]">₹0</span>
             </div>
-            <div className="border-t border-[#E2E6EA] pt-2 flex items-center justify-between text-sm font-extrabold text-[#18212B]">
-              <span>Total Payable ({billingCycle === "annual" ? "Yearly" : "Monthly"})</span>
-              <span>{formatINR(planTotal)}</span>
+            <div className="flex items-center justify-between gap-3 border-t border-[#E2E6EA] pt-2 text-sm font-extrabold text-[#18212B]">
+              <span>Total ({billingCycle === "annual" ? "yearly" : "monthly"})</span>
+              <span className="shrink-0 tabular-nums">{formatINR(planTotal)}</span>
             </div>
           </div>
         </div>
@@ -923,10 +895,10 @@ export default function Plans() {
           ? (currentPlanData as any).invoices
           : [];
         return (
-          <section className="rounded-xl border border-[#E2E6EA] bg-white p-5 shadow-sm space-y-3">
+          <section className="space-y-3 rounded-xl border border-[#E2E6EA] bg-white p-4 shadow-sm">
             <div>
               <p className="text-xs font-bold uppercase tracking-wide text-[#008080]">Billing History</p>
-              <h2 className="mt-0.5 text-lg font-bold text-[#18212B]">Subscription Transactions & GST Invoices</h2>
+              <h2 className="mt-0.5 text-base font-bold leading-snug text-[#18212B]">Invoices</h2>
               <p className="text-xs text-[#556270]">
                 All subscription payments, seat counts, GST breakdowns, and downloadable tax invoices.
               </p>
@@ -936,7 +908,54 @@ export default function Plans() {
                 No subscription transactions recorded yet for {selectedPg?.name || "this PG"}.
               </p>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              <div className="space-y-2 md:hidden">
+                {invoicesList.map((inv: any) => (
+                  <article key={inv.id || inv.invoiceNumber} className="rounded-lg border border-[#E2E6EA] bg-[#F8FAFC] p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#18212B]">{inv.planName || "PG Ease Plan"}</p>
+                        <p className="mt-0.5 text-[11px] leading-snug text-[#6B7785]">
+                          {formatDate(inv.createdAt || inv.startDate)}
+                          {inv.invoiceNumber ? ` · ${inv.invoiceNumber}` : ""}
+                        </p>
+                      </div>
+                      <span className="inline-flex shrink-0 rounded-full bg-[#ECFAF1] px-2 py-0.5 text-[11px] font-semibold capitalize text-[#157F3D]">
+                        {inv.status || "paid"}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-[11px] text-[#6B7785]">
+                      {inv.maxBeds ? `${inv.maxBeds} beds` : "—"}
+                      {inv.durationMonths ? ` · ${inv.durationMonths} mo` : ""}
+                    </p>
+                    <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                      <div className="min-w-0">
+                        <p className="text-[11px] text-[#6B7785]">Subtotal</p>
+                        <p className="font-semibold tabular-nums text-[#18212B]">{inv.subtotal != null ? formatINR(inv.subtotal) : "—"}</p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[11px] text-[#6B7785]">GST</p>
+                        <p className="font-semibold tabular-nums text-[#18212B]">{inv.gstAmount != null ? formatINR(inv.gstAmount) : "—"}</p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[11px] text-[#6B7785]">Paid</p>
+                        <p className="font-bold tabular-nums text-[#18212B]">{inv.amount != null ? formatINR(inv.amount) : "—"}</p>
+                      </div>
+                    </div>
+                    {inv.invoiceUrl ? (
+                      <a
+                        href={inv.invoiceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2.5 flex w-full items-center justify-center rounded-lg border border-[#008080] px-2 py-2 text-[11px] font-semibold text-[#008080] hover:bg-[#E6F4F4]"
+                      >
+                        Download PDF
+                      </a>
+                    ) : null}
+                  </article>
+                ))}
+              </div>
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="border-b border-[#E2E6EA] text-[#6B7785]">
@@ -999,6 +1018,7 @@ export default function Plans() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </section>
         );
