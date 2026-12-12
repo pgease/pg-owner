@@ -43,6 +43,7 @@ import { useApp } from "@/context/AppContext";
 import type { PropertyTenant } from "@/api/propertyOwner";
 import { roomHasVacancyForAllocation } from "@/api/propertyOwner";
 import { CheckoutInventoryCheckModal } from "@/components/inventory/CheckoutInventoryCheckModal";
+import { resolveTenantSecurityDeposit } from "@/lib/depositSettlement";
 import {
   useBlocks,
   useFloors,
@@ -1118,7 +1119,7 @@ const Tenants = () => {
             name: tenantDisplayName(selectedTenantForVacate),
             roomNumber: selectedTenantForVacate.roomNumber || selectedTenantForVacate.room?.roomNumber || "",
             bedNumber: selectedTenantForVacate.bedNo || selectedTenantForVacate.bed?.bedNumber || "",
-            securityDeposit: Number(selectedTenantForVacate.securityDeposit || 10000),
+            securityDeposit: resolveTenantSecurityDeposit(selectedTenantForVacate as any),
             pendingRentDues: Number((selectedTenantForVacate as any).pendingDues || (selectedTenantForVacate as any).pendingRent || 0),
             roomId: selectedTenantForVacate.roomId,
           } : null}

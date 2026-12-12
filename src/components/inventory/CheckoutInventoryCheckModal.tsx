@@ -34,6 +34,7 @@ import {
   saveCheckoutInventoryCheck,
 } from '@/api/inventoryApi';
 import { toast } from '@/components/ui/use-toast';
+import { resolveTenantSecurityDeposit } from '@/lib/depositSettlement';
 
 interface CheckoutInventoryCheckModalProps {
   open: boolean;
@@ -78,7 +79,7 @@ export const CheckoutInventoryCheckModal = ({
   const [reason, setReason] = useState<string>('');
   const [remarks, setRemarks] = useState<string>('');
 
-  const securityDeposit = Number(tenant?.securityDeposit || 0);
+  const securityDeposit = resolveTenantSecurityDeposit(tenant);
   const pendingRentDues = Number(tenant?.pendingRentDues || 0);
 
   useEffect(() => {
@@ -376,6 +377,11 @@ export const CheckoutInventoryCheckModal = ({
                   <span>Security Deposit Collected:</span>
                   <span className="font-semibold text-gray-900">
                     + ₹{securityDeposit.toLocaleString('en-IN')}
+                    {securityDeposit === 0 && (
+                      <span className="ml-1.5 text-[11px] font-normal text-gray-500">
+                        (No deposit recorded)
+                      </span>
+                    )}
                   </span>
                 </div>
 

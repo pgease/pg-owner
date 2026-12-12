@@ -145,6 +145,7 @@ import { useTenantActions } from "@/components/tenants/profile/useTenantActions"
 import { IconTile } from "@/mobile/components/ui/Primitives";
 import { TrialExpiredGateModal } from "@/components/common/TrialExpiredGateModal";
 import { CheckoutInventoryCheckModal } from "@/components/inventory/CheckoutInventoryCheckModal";
+import { resolveTenantSecurityDeposit } from "@/lib/depositSettlement";
 import { getRoomInventory, type RoomInventoryResponse } from "@/api/inventoryApi";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -1145,7 +1146,7 @@ function TenantDetailContent() {
         setAgreementForm((prev) => ({
           ...prev,
           monthlyRent: Number(tenant.monthlyRent),
-          securityDeposit: Number(tenant.securityDeposit || 10000),
+          securityDeposit: resolveTenantSecurityDeposit(tenant as any),
         }));
       }
     }
@@ -4977,7 +4978,7 @@ function TenantDetailContent() {
             name: tenantDisplayName(tenant),
             roomNumber: tenantRoomNo(tenant) || "",
             bedNumber: tenantBedNo(tenant) || "",
-            securityDeposit: Number(tenant.securityDeposit || 10000),
+            securityDeposit: resolveTenantSecurityDeposit(tenant as any),
             pendingRentDues: Number((tenant as any).pendingDues || (tenant as any).pendingRent || 0),
             roomId: tenant.roomId,
           } : null}
