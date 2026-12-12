@@ -1,32 +1,24 @@
-import { useState, useMemo } from "react";
+import { Fragment } from "react";
 import { Link } from "react-router-dom";
+import type { LucideIcon } from "lucide-react";
 import {
   Shield,
   Eye,
-  Edit3,
   CheckCircle2,
   XCircle,
   Users,
-  Sparkles,
-  ArrowRight,
-  Info,
-  Layers,
-  Zap,
-  Lock,
-  Unlock,
-  AlertCircle,
-  IndianRupee,
+  ClipboardCheck,
   Home,
   Wrench,
-  Utensils,
-  ClipboardCheck,
   MessageSquare,
+  IndianRupee,
   HelpCircle,
+  Brush,
+  Briefcase,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table,
   TableBody,
@@ -36,9 +28,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/common/PageHeader";
-import { useSubscriptionAccess } from "@/hooks/useSubscriptionAccess";
-import { usePermissions } from "@/context/PermissionContext";
-import { useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
 
 interface EverydayAction {
@@ -47,34 +36,86 @@ interface EverydayAction {
   question: string;
   explanation: string;
   type: "view" | "edit";
-  planRequired: "Free" | "Included (₹29/bed/mo)";
   manager: boolean;
   caretaker: boolean;
   cleaner: boolean;
   warden: boolean;
 }
 
+type RoleKey = "manager" | "caretaker" | "cleaner" | "warden";
+
+const ROLE_COLUMNS: { key: RoleKey; label: string; head: string }[] = [
+  { key: "manager", label: "Manager", head: "text-indigo-700 dark:text-indigo-300" },
+  { key: "caretaker", label: "Caretaker", head: "text-amber-800 dark:text-amber-300" },
+  { key: "cleaner", label: "Cleaner", head: "text-emerald-700 dark:text-emerald-300" },
+  { key: "warden", label: "Warden", head: "text-purple-700 dark:text-purple-300" },
+];
+
+const ROLE_SUMMARIES: {
+  key: RoleKey;
+  title: string;
+  tag: string;
+  blurb: string;
+  icon: LucideIcon;
+  accent: string;
+  iconWrap: string;
+}[] = [
+  {
+    key: "cleaner",
+    title: "Cleaner",
+    tag: "Housekeeping",
+    blurb: "Sees rooms and who stays in them. Cannot edit tenant details. Rent and money stay hidden.",
+    icon: Brush,
+    accent: "border-l-emerald-500",
+    iconWrap: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
+  },
+  {
+    key: "caretaker",
+    title: "Caretaker",
+    tag: "Ground operations",
+    blurb: "Check-ins, rooms, complaints, and attendance. Rent stays hidden unless you turn it on for that person.",
+    icon: Shield,
+    accent: "border-l-amber-500",
+    iconWrap: "bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
+  },
+  {
+    key: "manager",
+    title: "Manager",
+    tag: "Full operations",
+    blurb: "Tenants, rooms, complaints, payments, and the full rent ledger.",
+    icon: Briefcase,
+    accent: "border-l-indigo-500",
+    iconWrap: "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300",
+  },
+  {
+    key: "warden",
+    title: "Warden",
+    tag: "Gate",
+    blurb: "Attendance, night-out passes, and the visitor log. Rent and money stay hidden.",
+    icon: ClipboardCheck,
+    accent: "border-l-purple-500",
+    iconWrap: "bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300",
+  },
+];
+
 const EVERYDAY_ACTIONS: EverydayAction[] = [
-  // Money & Rent
   {
     id: "see_rent_dues",
     category: "Rent & Money",
     question: "Can see who paid rent and pending dues?",
-    explanation: "If turned OFF, all rent amounts, tenant dues, and payment screens are completely HIDDEN from staff.",
+    explanation: "If turned off, rent amounts, tenant dues, and payment screens are hidden from this person.",
     type: "view",
-    planRequired: "Included (₹29/bed/mo)",
     manager: true,
-    caretaker: false, // User requested: hide rent from caretaker
-    cleaner: false,   // User requested: hide rent from cleaner
+    caretaker: false,
+    cleaner: false,
     warden: false,
   },
   {
     id: "collect_payments",
     category: "Rent & Money",
     question: "Can collect and record rent payments?",
-    explanation: "Allows staff to collect cash or offline UPI and issue a receipt voucher to tenant.",
+    explanation: "Collect cash or offline UPI and issue a receipt to the tenant.",
     type: "edit",
-    planRequired: "Included (₹29/bed/mo)",
     manager: true,
     caretaker: false,
     cleaner: false,
@@ -84,9 +125,8 @@ const EVERYDAY_ACTIONS: EverydayAction[] = [
     id: "send_reminders",
     category: "Rent & Money",
     question: "Can send WhatsApp rent reminders?",
-    explanation: "Send 1-click payment reminder alerts to tenants who have overdue balances.",
+    explanation: "Send a payment reminder to tenants who have an overdue balance.",
     type: "edit",
-    planRequired: "Included (₹29/bed/mo)",
     manager: true,
     caretaker: false,
     cleaner: false,
@@ -96,47 +136,41 @@ const EVERYDAY_ACTIONS: EverydayAction[] = [
     id: "log_expenses",
     category: "Rent & Money",
     question: "Can log daily property expenses?",
-    explanation: "Record petty cash payments for plumbing, electricals, groceries, or cleaning supplies.",
+    explanation: "Record petty cash for plumbing, electricals, groceries, or cleaning supplies.",
     type: "edit",
-    planRequired: "Included (₹29/bed/mo)",
     manager: true,
     caretaker: false,
     cleaner: false,
     warden: false,
   },
-
-  // Tenants
   {
     id: "view_tenants",
     category: "Tenants",
-    question: "Can see list of tenants and their rooms?",
-    explanation: "Allows staff to see tenant names, phone numbers, and room allocation (needed for housekeeping & maintenance).",
+    question: "Can see the list of tenants and their rooms?",
+    explanation: "Names, phone numbers, and room allocation for housekeeping and maintenance.",
     type: "view",
-    planRequired: "Free",
     manager: true,
     caretaker: true,
-    cleaner: true, // Cleaner can see rooms & occupants
+    cleaner: true,
     warden: true,
   },
   {
     id: "edit_tenant_details",
     category: "Tenants",
     question: "Can edit tenant details and phone numbers?",
-    explanation: "Update profile, emergency contact, or address. Cleaners are blocked to prevent accidental changes.",
+    explanation: "Update a profile, emergency contact, or address. Cleaners stay blocked.",
     type: "edit",
-    planRequired: "Free",
     manager: true,
     caretaker: true,
-    cleaner: false, // User requested: Cleaner CANNOT edit tenant details
+    cleaner: false,
     warden: false,
   },
   {
     id: "add_tenant",
     category: "Tenants",
-    question: "Can register and check-in new tenants?",
-    explanation: "Onboard walk-in tenants and assign them to vacant beds.",
+    question: "Can register and check in new tenants?",
+    explanation: "Onboard a walk-in tenant and assign a vacant bed.",
     type: "edit",
-    planRequired: "Free",
     manager: true,
     caretaker: true,
     cleaner: false,
@@ -145,50 +179,42 @@ const EVERYDAY_ACTIONS: EverydayAction[] = [
   {
     id: "change_room",
     category: "Tenants",
-    question: "Can shift tenants to another room?",
-    explanation: "Move tenants to different floors or vacant rooms.",
+    question: "Can shift a tenant to another room?",
+    explanation: "Move a tenant to a different floor or a vacant room.",
     type: "edit",
-    planRequired: "Included (₹29/bed/mo)",
     manager: true,
     caretaker: true,
     cleaner: false,
     warden: false,
   },
-
-  // Rooms
   {
     id: "view_rooms",
     category: "Rooms",
     question: "Can view rooms and bed occupancy?",
-    explanation: "See room layout, vacant beds, and who is staying where.",
+    explanation: "See the room layout, vacant beds, and who is staying where.",
     type: "view",
-    planRequired: "Free",
     manager: true,
     caretaker: true,
-    cleaner: true, // Cleaner needs to see rooms to clean
+    cleaner: true,
     warden: true,
   },
   {
     id: "edit_rooms",
     category: "Rooms",
-    question: "Can add new rooms or change room prices?",
-    explanation: "Create new rooms, change room capacity, or modify monthly rent pricing.",
+    question: "Can add rooms or change room prices?",
+    explanation: "Create rooms, change capacity, or update the monthly rent.",
     type: "edit",
-    planRequired: "Included (₹29/bed/mo)",
     manager: true,
     caretaker: true,
     cleaner: false,
     warden: false,
   },
-
-  // Complaints
   {
     id: "view_all_complaints",
     category: "Complaints",
     question: "Can see all tenant complaints?",
-    explanation: "View all plumbing, electrical, WiFi, and cleaning complaints from all tenants.",
+    explanation: "Plumbing, electrical, Wi-Fi, and cleaning complaints from every tenant.",
     type: "view",
-    planRequired: "Free",
     manager: true,
     caretaker: true,
     cleaner: false,
@@ -198,9 +224,8 @@ const EVERYDAY_ACTIONS: EverydayAction[] = [
     id: "resolve_complaints",
     category: "Complaints",
     question: "Can update status and resolve complaints?",
-    explanation: "Mark complaints as In Progress or Resolved after repairs are completed.",
+    explanation: "Mark a complaint in progress or resolved after the repair.",
     type: "edit",
-    planRequired: "Included (₹29/bed/mo)",
     manager: true,
     caretaker: true,
     cleaner: false,
@@ -209,24 +234,20 @@ const EVERYDAY_ACTIONS: EverydayAction[] = [
   {
     id: "raise_complaint",
     category: "Complaints",
-    question: "Can log new complaints for tenants?",
-    explanation: "Raise maintenance tickets when an issue is spotted during daily rounds.",
+    question: "Can log a new complaint for a tenant?",
+    explanation: "Raise a maintenance ticket when an issue shows up on a round.",
     type: "edit",
-    planRequired: "Free",
     manager: true,
     caretaker: true,
     cleaner: true,
     warden: true,
   },
-
-  // Attendance & Gate
   {
     id: "mark_attendance",
     category: "Attendance & Gate",
     question: "Can take daily tenant attendance?",
-    explanation: "Mark daily tenant presence or absence during morning/evening roll call.",
+    explanation: "Mark who is present during morning or evening roll call.",
     type: "edit",
-    planRequired: "Free",
     manager: true,
     caretaker: true,
     cleaner: false,
@@ -235,10 +256,9 @@ const EVERYDAY_ACTIONS: EverydayAction[] = [
   {
     id: "approve_nightout",
     category: "Attendance & Gate",
-    question: "Can approve late curfew / night out passes?",
-    explanation: "Grant or decline tenant requests to stay out late or overnight.",
+    question: "Can approve late curfew or night-out passes?",
+    explanation: "Grant or decline a request to stay out late or overnight.",
     type: "edit",
-    planRequired: "Free",
     manager: true,
     caretaker: true,
     cleaner: false,
@@ -248,23 +268,19 @@ const EVERYDAY_ACTIONS: EverydayAction[] = [
     id: "gate_visitor_log",
     category: "Attendance & Gate",
     question: "Can log visitors at the gate?",
-    explanation: "Record entry and exit of guests and delivery personnel.",
+    explanation: "Record entry and exit of guests and delivery staff.",
     type: "edit",
-    planRequired: "Free",
     manager: true,
     caretaker: true,
     cleaner: false,
     warden: true,
   },
-
-  // Group Chat
   {
     id: "group_chat",
     category: "PG Group Chat",
-    question: "Can send messages in PG Group Chat?",
-    explanation: "Post official announcements and chat with tenants in the private verified PG group.",
+    question: "Can send messages in the PG group chat?",
+    explanation: "Post announcements and reply in the property group.",
     type: "edit",
-    planRequired: "Included (₹29/bed/mo)",
     manager: true,
     caretaker: true,
     cleaner: false,
@@ -272,355 +288,251 @@ const EVERYDAY_ACTIONS: EverydayAction[] = [
   },
 ];
 
-export default function PermissionsMatrixPage() {
-  const { currentPlan, isTrial, trialDaysRemaining } = useSubscriptionAccess();
-  const { isOwner } = usePermissions();
-  const [activeTab, setActiveTab] = useState<"roles" | "plans" | "simple_explainer">("roles");
-  const [selectedRoleForTester, setSelectedRoleForTester] = useState<"cleaner" | "caretaker" | "manager" | "warden">("cleaner");
+const CATEGORIES: { name: string; icon: LucideIcon }[] = [
+  { name: "Rent & Money", icon: IndianRupee },
+  { name: "Tenants", icon: Users },
+  { name: "Rooms", icon: Home },
+  { name: "Complaints", icon: Wrench },
+  { name: "Attendance & Gate", icon: ClipboardCheck },
+  { name: "PG Group Chat", icon: MessageSquare },
+];
 
+const GROUPS = CATEGORIES.map((category) => ({
+  ...category,
+  items: EVERYDAY_ACTIONS.filter((item) => item.category === category.name),
+}));
+
+function TypeBadge({ type }: { type: EverydayAction["type"] }) {
+  const isView = type === "view";
   return (
-    <div className="space-y-6 max-w-6xl mx-auto p-4 md:p-6 pb-24 animate-fade-in">
-      <PageHeader
-        title="Staff Roles & Plan Access"
-        description="Clear, simple guide to what each staff member can see, what is hidden, and what features your plan includes."
-        actions={
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" asChild>
-              <Link to="/team">
-                <Users className="h-4 w-4 mr-1.5" /> Back to Staff Team
-              </Link>
-            </Button>
-            <Button size="sm" asChild className="bg-primary hover:bg-primary/90 text-primary-foreground">
-              <Link to="/team/add-staff">
-                <Shield className="h-4 w-4 mr-1.5" /> Add New Staff
-              </Link>
-            </Button>
+    <Badge
+      variant="outline"
+      className={cn(
+        "shrink-0 px-1.5 py-0 text-[10px] font-semibold uppercase tracking-wide",
+        isView
+          ? "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-300"
+          : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300",
+      )}
+    >
+      {isView ? (
+        <>
+          <Eye className="mr-1 h-3 w-3" aria-hidden />
+          View
+        </>
+      ) : (
+        "Edit"
+      )}
+    </Badge>
+  );
+}
+
+function AccessMark({ allowed, compact = false }: { allowed: boolean; compact?: boolean }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center justify-center text-[11px] font-semibold leading-none",
+        compact ? "flex-col gap-0.5" : "gap-1",
+        allowed ? "text-emerald-700 dark:text-emerald-300" : "font-medium text-muted-foreground",
+      )}
+    >
+      {allowed ? (
+        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      ) : (
+        <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-500" aria-hidden />
+      )}
+      {allowed ? "Yes" : "No"}
+    </span>
+  );
+}
+
+function RoleAccessGrid({ item }: { item: EverydayAction }) {
+  return (
+    <div className="mt-2.5 grid grid-cols-4 gap-1 rounded-lg bg-muted/40 px-1 py-2">
+      {ROLE_COLUMNS.map((role) => {
+        const allowed = item[role.key];
+        return (
+          <div key={role.key} className="flex min-w-0 flex-col items-center gap-1 px-0.5">
+            <span className={cn("text-center text-[10px] font-semibold leading-tight", role.head)}>
+              {role.label}
+            </span>
+            <AccessMark allowed={allowed} compact />
           </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function PermissionsMatrixPage() {
+  return (
+    <div className="mx-auto max-w-6xl space-y-4 pb-4 animate-fade-in">
+      <PageHeader
+        title="Staff roles"
+        description="What Cleaner, Caretaker, Manager, and Warden can see or change. These are defaults — open Team to change them for one person."
+        backTo="/team"
+        backLabel="Back to team"
+        actions={
+          <Button size="sm" className="whitespace-nowrap bg-primary text-primary-foreground hover:bg-primary/90" asChild>
+            <Link to="/team/add-staff">
+              <Shield className="h-4 w-4" />
+              Add staff
+            </Link>
+          </Button>
         }
       />
 
-      {/* Clear Top Summary Banner */}
-      <Card className="border-border/60 bg-gradient-to-r from-primary/5 via-background to-emerald-500/5 shadow-2xs">
-        <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
-              <Zap className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-bold text-sm sm:text-base text-foreground">
-                  Your Current Plan:{" "}
-                  <span className="text-primary font-black uppercase">
-                    {isTrial ? "LEGACY ACCESS" : currentPlan || "ACTIVE PLAN"}
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        {ROLE_SUMMARIES.map((role) => {
+          const Icon = role.icon;
+          return (
+            <Card key={role.key} className={cn("border-border/60 border-l-[3px] shadow-2xs", role.accent)}>
+              <CardContent className="flex items-start gap-3 p-3">
+                <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", role.iconWrap)}>
+                  <Icon className="h-4 w-4" aria-hidden />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <h2 className="text-sm font-semibold leading-tight text-foreground">{role.title}</h2>
+                    <span className="text-[10px] font-medium text-muted-foreground">{role.tag}</span>
+                  </div>
+                  <p className="mt-1 text-xs leading-snug text-muted-foreground">{role.blurb}</p>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      <section className="space-y-2.5" aria-labelledby="daily-access-heading">
+        <div className="flex items-end justify-between gap-3">
+          <h2 id="daily-access-heading" className="text-sm font-semibold text-foreground">
+            Daily access
+          </h2>
+          <p className="text-right text-[11px] leading-snug text-muted-foreground">
+            Customize any row per person in Team
+          </p>
+        </div>
+
+        <div className="space-y-3 md:hidden">
+          {GROUPS.map((group) => {
+            const Icon = group.icon;
+            return (
+              <Card key={group.name} className="overflow-hidden border-border/60 shadow-2xs">
+                <div className="flex items-center gap-2 border-b border-border/60 bg-muted/30 px-3 py-2.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Icon className="h-3.5 w-3.5" aria-hidden />
                   </span>
-                </h3>
-                <Badge variant="outline" className="text-[11px] font-bold bg-emerald-50 text-emerald-700 border-emerald-200">
-                  {isTrial ? `${trialDaysRemaining} Days Remaining` : "Active"}
-                </Badge>
-              </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                All staff permissions and features below are active for your property. You have complete control to turn any feature ON or OFF for any staff member.
+                  <h3 className="text-sm font-semibold text-foreground">{group.name}</h3>
+                </div>
+                <ul className="divide-y divide-border/60">
+                  {group.items.map((item) => (
+                    <li key={item.id} className="px-3 py-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 text-[13px] font-semibold leading-snug text-foreground">{item.question}</p>
+                        <TypeBadge type={item.type} />
+                      </div>
+                      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{item.explanation}</p>
+                      <RoleAccessGrid item={item} />
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            );
+          })}
+        </div>
+
+        <Card className="hidden overflow-hidden border-border/60 shadow-2xs md:block">
+          <Table>
+            <TableHeader className="bg-muted/40">
+              <TableRow>
+                <TableHead className="min-w-[240px]">Daily action</TableHead>
+                <TableHead className="w-[88px]">Type</TableHead>
+                {ROLE_COLUMNS.map((role) => (
+                  <TableHead key={role.key} className={cn("w-[100px] text-center text-xs font-semibold", role.head)}>
+                    {role.label}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {GROUPS.map((group) => {
+                const Icon = group.icon;
+                return (
+                  <Fragment key={group.name}>
+                    <TableRow className="bg-muted/30 hover:bg-muted/30">
+                      <TableCell colSpan={6} className="py-2">
+                        <span className="inline-flex items-center gap-2 text-xs font-semibold text-foreground">
+                          <Icon className="h-3.5 w-3.5 text-primary" aria-hidden />
+                          {group.name}
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                    {group.items.map((item) => (
+                      <TableRow key={item.id}>
+                        <TableCell className="py-3">
+                          <p className="text-sm font-semibold text-foreground">{item.question}</p>
+                          <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">{item.explanation}</p>
+                        </TableCell>
+                        <TableCell className="align-middle">
+                          <TypeBadge type={item.type} />
+                        </TableCell>
+                        {ROLE_COLUMNS.map((role) => (
+                          <TableCell key={role.key} className="text-center align-middle">
+                            <AccessMark allowed={item[role.key]} />
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </Fragment>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </Card>
+      </section>
+
+      <Card className="border-border/60 shadow-2xs">
+        <CardContent className="space-y-3 p-3 sm:p-4">
+          <div className="flex items-center gap-2">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <HelpCircle className="h-3.5 w-3.5" aria-hidden />
+            </span>
+            <h2 className="text-sm font-semibold text-foreground">When access is turned off</h2>
+          </div>
+
+          <div className="space-y-2.5 text-xs">
+            <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+              <h3 className="flex items-start gap-2 text-sm font-semibold leading-snug text-foreground">
+                <IndianRupee className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+                How do I hide rent from a caretaker or cleaner?
+              </h3>
+              <p className="mt-1.5 leading-relaxed text-muted-foreground">
+                Open <strong className="font-semibold text-foreground">Team</strong>, choose <strong className="font-semibold text-foreground">Edit Permissions</strong>, and turn off <strong className="font-semibold text-foreground">See Rent Amounts & Pending Dues</strong>. Money and Rent leave their screen. They will not see who paid, who owes, or bank transactions.
+              </p>
+            </div>
+
+            <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+              <h3 className="flex items-start gap-2 text-sm font-semibold leading-snug text-foreground">
+                <Users className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+                Can a cleaner see who lives in a room without editing anything?
+              </h3>
+              <p className="mt-1.5 leading-relaxed text-muted-foreground">
+                Yes. Leave <strong className="font-semibold text-foreground">View Tenant Roster & Rooms</strong> on and <strong className="font-semibold text-foreground">Edit Tenant Details</strong> off. They can see the room and the name. Edit and delete stay disabled.
+              </p>
+            </div>
+
+            <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+              <h3 className="flex items-start gap-2 text-sm font-semibold leading-snug text-foreground">
+                <Wrench className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+                What is the difference between View and Edit?
+              </h3>
+              <p className="mt-1.5 leading-relaxed text-muted-foreground">
+                <strong className="font-semibold text-foreground">View</strong> means they can read it — a complaint, a phone number, a room rate — and cannot change it. <strong className="font-semibold text-foreground">Edit</strong> means they can act: resolve a complaint, update a number, shift a room, or mark a payment collected.
               </p>
             </div>
           </div>
-
-          <Button variant="outline" size="sm" className="h-8 text-xs shrink-0 self-start sm:self-center" asChild>
-            <Link to="/plans">
-              <Sparkles className="h-3.5 w-3.5 text-amber-500 mr-1.5" /> View Pricing Plans
-            </Link>
-          </Button>
         </CardContent>
       </Card>
-
-      {/* Main Tabs */}
-      <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="space-y-5">
-        <TabsList className="bg-muted/60 p-1">
-          <TabsTrigger value="roles" className="text-xs gap-1.5">
-            <Users className="h-3.5 w-3.5" /> Staff Roles Guide (Cleaner, Caretaker, Manager)
-          </TabsTrigger>
-          <TabsTrigger value="plans" className="text-xs gap-1.5">
-            <Layers className="h-3.5 w-3.5" /> Plan & Pricing (₹29/bed/month)
-          </TabsTrigger>
-          <TabsTrigger value="simple_explainer" className="text-xs gap-1.5">
-            <HelpCircle className="h-3.5 w-3.5" /> What Happens When a Feature is OFF?
-          </TabsTrigger>
-        </TabsList>
-
-        {/* Tab 1: Staff Roles Matrix in Plain English */}
-        <TabsContent value="roles" className="space-y-5">
-          {/* Quick Summary Cards of the 3 key roles */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-            <Card className="border-border/60 bg-emerald-50/20 dark:bg-emerald-950/10 shadow-2xs border-l-4 border-l-emerald-500">
-              <CardContent className="p-4 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xl">🧹</span>
-                  <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px] font-bold">
-                    Housekeeping
-                  </Badge>
-                </div>
-                <h4 className="font-bold text-sm text-foreground">Cleaner</h4>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  ✓ Can see rooms & occupants to know where to clean.<br />
-                  ✗ <strong>CANNOT edit</strong> any tenant details.<br />
-                  ✗ <strong>ALL RENT & MONEY IS HIDDEN</strong>.
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="border-border/60 bg-amber-50/20 dark:bg-amber-950/10 shadow-2xs border-l-4 border-l-amber-500">
-              <CardContent className="p-4 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xl">🛡️</span>
-                  <Badge className="bg-amber-100 text-amber-800 border-amber-200 text-[10px] font-bold">
-                    Ground Operations
-                  </Badge>
-                </div>
-                <h4 className="font-bold text-sm text-foreground">Caretaker</h4>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  ✓ Manages check-ins, rooms, complaints & attendance.<br />
-                  ✓ Can update basic phone/emergency contacts.<br />
-                  ✗ <strong>RENT DUES & COLLECTIONS HIDDEN BY DEFAULT</strong>.
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="border-border/60 bg-indigo-50/20 dark:bg-indigo-950/10 shadow-2xs border-l-4 border-l-indigo-500">
-              <CardContent className="p-4 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xl">👔</span>
-                  <Badge className="bg-indigo-100 text-indigo-800 border-indigo-200 text-[10px] font-bold">
-                    Full Operations
-                  </Badge>
-                </div>
-                <h4 className="font-bold text-sm text-foreground">Manager</h4>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  ✓ Full administrative authority.<br />
-                  ✓ Can view & edit tenants, rooms, complaints.<br />
-                  ✓ Can record payments & view complete rent ledger.
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Simple Table */}
-          <Card className="border-border/60 shadow-2xs overflow-hidden">
-            <CardHeader className="bg-muted/20 border-b border-border/50 py-3.5 px-4">
-              <CardTitle className="text-sm font-bold flex items-center justify-between">
-                <span>Who Can Do What? (Daily Operations Checklist)</span>
-                <span className="text-xs text-muted-foreground font-normal">
-                  All presets can be customized per staff member in Team settings
-                </span>
-              </CardTitle>
-            </CardHeader>
-            <div className="overflow-x-auto">
-              <Table className="table-compact">
-                <TableHeader className="bg-muted/40 text-xs">
-                  <TableRow>
-                    <TableHead className="w-[320px]">Daily Action</TableHead>
-                    <TableHead className="w-[110px]">Type</TableHead>
-                    <TableHead className="text-center font-bold text-indigo-700 bg-indigo-50/30">Manager</TableHead>
-                    <TableHead className="text-center font-bold text-amber-700 bg-amber-50/30">Caretaker</TableHead>
-                    <TableHead className="text-center font-bold text-emerald-700 bg-emerald-50/30">Cleaner</TableHead>
-                    <TableHead className="text-center font-bold text-purple-700 bg-purple-50/30">Warden</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="text-xs divide-y divide-border/40">
-                  {EVERYDAY_ACTIONS.map((item) => (
-                    <TableRow key={item.id} className="hover:bg-muted/20">
-                      <TableCell className="py-3">
-                        <div className="space-y-0.5">
-                          <p className="font-bold text-foreground text-xs sm:text-sm">{item.question}</p>
-                          <p className="text-muted-foreground text-[11px] leading-relaxed">{item.explanation}</p>
-                        </div>
-                      </TableCell>
-
-                      <TableCell className="align-middle">
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            "text-[9px] font-bold uppercase",
-                            item.type === "view"
-                              ? "bg-sky-50 text-sky-700 border-sky-200"
-                              : "bg-amber-50 text-amber-700 border-amber-200"
-                          )}
-                        >
-                          {item.type === "view" ? "View Only" : "Edit / Action"}
-                        </Badge>
-                      </TableCell>
-
-                      <TableCell className="text-center align-middle bg-indigo-50/10">
-                        {item.manager ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 rounded px-2 py-0.5 border border-emerald-200">
-                            <CheckCircle2 className="h-3 w-3" /> Yes
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground/60 bg-muted/40 rounded px-2 py-0.5 border border-border/40">
-                            <XCircle className="h-3 w-3 text-rose-500" /> No
-                          </span>
-                        )}
-                      </TableCell>
-
-                      <TableCell className="text-center align-middle bg-amber-50/10">
-                        {item.caretaker ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 rounded px-2 py-0.5 border border-emerald-200">
-                            <CheckCircle2 className="h-3 w-3" /> Yes
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 rounded px-2 py-0.5 border border-rose-200">
-                            <XCircle className="h-3 w-3 text-rose-500" /> Hidden
-                          </span>
-                        )}
-                      </TableCell>
-
-                      <TableCell className="text-center align-middle bg-emerald-50/10">
-                        {item.cleaner ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 rounded px-2 py-0.5 border border-emerald-200">
-                            <CheckCircle2 className="h-3 w-3" /> Yes
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground/60 bg-muted/40 rounded px-2 py-0.5 border border-border/40">
-                            <XCircle className="h-3 w-3 text-muted-foreground/40" /> Locked
-                          </span>
-                        )}
-                      </TableCell>
-
-                      <TableCell className="text-center align-middle bg-purple-50/10">
-                        {item.warden ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 rounded px-2 py-0.5 border border-emerald-200">
-                            <CheckCircle2 className="h-3 w-3" /> Yes
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground/60 bg-muted/40 rounded px-2 py-0.5 border border-border/40">
-                            <XCircle className="h-3 w-3 text-muted-foreground/40" /> No
-                          </span>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </Card>
-        </TabsContent>
-
-        {/* Tab 2: Single Plan & Pricing in Simple Words */}
-        <TabsContent value="plans" className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Single PG Ease Plan */}
-            <Card className="border-teal-300 bg-teal-50/20 dark:bg-teal-950/10 shadow-2xs ring-1 ring-teal-500/30">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <Badge className="bg-[#008080] text-white text-xs font-bold">
-                    PG EASE PLAN
-                  </Badge>
-                  <span className="text-sm font-black text-teal-700 dark:text-teal-300">₹29 / bed / mo</span>
-                </div>
-                <CardTitle className="text-base font-bold pt-1">Complete PG Operations & Staff Permissions</CardTitle>
-                <CardDescription className="text-xs">
-                  One simple plan with every feature unlocked: rent tracking, WhatsApp reminders, staff roles, direct UPI & online collection.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2.5 text-xs text-muted-foreground">
-                <div className="space-y-1.5 pt-1">
-                  <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Room Layout, Tenants, Dues & Receipts
-                  </p>
-                  <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> WhatsApp Rent & Notice Reminders
-                  </p>
-                  <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Granular Staff Roles (Hide Money from Caretakers/Cleaners)
-                  </p>
-                  <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Direct UPI (0% fee) & Automatic Gateway (0.2% fee)
-                  </p>
-                  <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Expenses, Notice Board, Public PG Listing & Audit Logs
-                  </p>
-                </div>
-                <div className="pt-3 border-t text-[11px] text-teal-800 dark:text-teal-300 font-semibold">
-                  ✓ Yearly billing gives 2 months free (10 months priced).
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Optional Add-On Credits */}
-            <Card className="border-border/70 shadow-2xs">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <Badge variant="outline" className="text-xs font-bold text-foreground">
-                    SEPARATE CREDITS
-                  </Badge>
-                  <span className="text-xs font-semibold text-muted-foreground">Pay as needed</span>
-                </div>
-                <CardTitle className="text-base font-bold pt-1">KYC & Digital Agreement Credits</CardTitle>
-                <CardDescription className="text-xs">
-                  Aadhaar DigiLocker KYC and e-Sign rental agreements use separately purchased credits.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2.5 text-xs text-muted-foreground">
-                <div className="space-y-1.5 pt-1">
-                  <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> KYC Credits for DigiLocker Aadhaar verification
-                  </p>
-                  <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> KYC + Agreement Credits for Aadhaar e-Sign rental contracts
-                  </p>
-                  <p className="flex items-center gap-2 text-foreground font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Purchased anytime from the KYC & Topup Credits desk
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-
-        {/* Tab 3: Simple Explainer (What happens when OFF?) */}
-        <TabsContent value="simple_explainer" className="space-y-4">
-          <Card className="border-border/60 shadow-2xs">
-            <CardHeader>
-              <CardTitle className="text-sm font-bold">
-                Clear Answers to Common Questions
-              </CardTitle>
-              <CardDescription className="text-xs">
-                How turning permissions ON or OFF affects what your staff sees on their screen.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4 text-xs">
-              <div className="p-3.5 rounded-lg border border-border/60 space-y-1 bg-muted/20">
-                <h5 className="font-bold text-foreground text-sm flex items-center gap-2">
-                  <IndianRupee className="h-4 w-4 text-emerald-600" />
-                  How do I prevent my caretaker or cleaner from seeing how much rent I receive?
-                </h5>
-                <p className="text-muted-foreground leading-relaxed">
-                  Simply open <strong>Team</strong> → Click <strong>Edit Permissions</strong> next to the caretaker or cleaner → Turn off <strong>"See Rent Amounts & Pending Dues"</strong>. Once turned off, the Money and Rent tabs are completely removed from their screen. They will never see who has paid, who owes money, or any bank transactions.
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-lg border border-border/60 space-y-1 bg-muted/20">
-                <h5 className="font-bold text-foreground text-sm flex items-center gap-2">
-                  <Users className="h-4 w-4 text-blue-600" />
-                  Can a cleaner see which tenant lives in Room 204 without being able to edit anything?
-                </h5>
-                <p className="text-muted-foreground leading-relaxed">
-                  Yes! Keep <strong>"View Tenant Roster & Rooms"</strong> turned ON so they know who lives where, and keep <strong>"Edit Tenant Details"</strong> turned OFF. The cleaner can view room numbers and tenant names, but all Edit buttons and delete options will be disabled.
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-lg border border-border/60 space-y-1 bg-muted/20">
-                <h5 className="font-bold text-foreground text-sm flex items-center gap-2">
-                  <Wrench className="h-4 w-4 text-amber-600" />
-                  What is the difference between View and Edit?
-                </h5>
-                <p className="text-muted-foreground leading-relaxed">
-                  <strong>VIEW ONLY:</strong> The staff member can read information (e.g. read complaint description, see tenant contact number, view room rate), but cannot alter any data.<br />
-                  <strong>EDIT / ACTION:</strong> The staff member can press buttons to make changes (e.g. resolve complaint, update phone number, shift room, mark payment collected).
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
     </div>
   );
 }
