@@ -711,11 +711,11 @@ export function MobileDashboardV2() {
                 className="w-full rounded-2xl border border-teal-200 bg-teal-50/70 px-4 py-3 flex items-center justify-between text-left"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="h-9 w-9 rounded-xl bg-[#008080] text-white flex items-center justify-center shrink-0">
+                  <div className="h-9 w-9 rounded-xl bg-[var(--ms-brand-600)] text-white flex items-center justify-center shrink-0">
                     <Users className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-[#005F5F] truncate">
+                    <div className="text-xs font-bold text-[var(--ms-brand-800)] truncate">
                       New inquiries ({inquiries.length})
                     </div>
                     <div className="text-[11px] text-teal-800/80 truncate">
@@ -723,7 +723,7 @@ export function MobileDashboardV2() {
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="h-4 w-4 text-[#008080] shrink-0" />
+                <ChevronRight className="h-4 w-4 text-[var(--ms-brand-600)] shrink-0" />
               </button>
             )}
 
@@ -830,7 +830,7 @@ export function MobileDashboardV2() {
                     {inq.tenantPhone && (
                       <a
                         href={`tel:${inq.tenantPhone}`}
-                        className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 font-semibold text-[#008080]"
+                        className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1.5 font-semibold text-[var(--ms-brand-600)]"
                       >
                         Call {inq.tenantPhone}
                       </a>

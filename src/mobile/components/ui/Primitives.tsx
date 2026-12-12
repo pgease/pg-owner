@@ -867,7 +867,7 @@ export function StatTile({
         "ms-tile flex flex-col items-start text-left transition-all",
         compact ? "gap-1.5 p-2.5" : "gap-2 p-3.5",
         onClick && "cursor-pointer active:scale-[0.98]",
-        active && "ring-2 ring-[#008080] border-[#008080]",
+        active && "ring-2 ring-[var(--ms-brand-600)] border-[var(--ms-brand-600)]",
         className,
       )}
     >
@@ -994,8 +994,8 @@ export function FilterChip({
       className={cn(
         "inline-flex items-center justify-center gap-1.5 rounded-full h-9 px-3.5 text-[12px] font-semibold border whitespace-nowrap shrink-0 transition-all cursor-pointer active:scale-95",
         active
-          ? "bg-[#008080] text-white border-[#008080] shadow-xs"
-          : "bg-[var(--ms-card)] text-[var(--ms-ink-2)] border-[var(--ms-border)] hover:border-[#008080]/40",
+          ? "bg-[var(--ms-brand-600)] text-white border-[var(--ms-brand-600)] shadow-xs"
+          : "bg-[var(--ms-card)] text-[var(--ms-ink-2)] border-[var(--ms-border)] hover:border-[var(--ms-brand-600)]/40",
         className,
       )}
     >

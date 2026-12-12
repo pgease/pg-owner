@@ -331,7 +331,7 @@ export function MobileMyPgV2() {
                 value={pgName}
                 onChange={(e) => setPgName(e.target.value.slice(0, 100))}
                 placeholder="e.g. Shivam PG"
-                className="mt-1.5 w-full h-11 rounded-xl border border-[var(--ms-border)] bg-white px-3 text-[14px] text-[var(--ms-ink)] focus:border-[#008080] focus:outline-none"
+                className="mt-1.5 w-full h-11 rounded-xl border border-[var(--ms-border)] bg-white px-3 text-[14px] text-[var(--ms-ink)] focus:border-[var(--ms-brand-600)] focus:outline-none"
               />
               {formErrors.pgName && <p className="mt-1 text-[11px] text-[var(--ms-error)]">{formErrors.pgName}</p>}
             </div>
@@ -344,7 +344,7 @@ export function MobileMyPgV2() {
                 value={pgBedRange}
                 onChange={(e) => setPgBedRange(e.target.value)}
                 placeholder="e.g. 50-100"
-                className="mt-1.5 w-full h-11 rounded-xl border border-[var(--ms-border)] bg-white px-3 text-[14px] text-[var(--ms-ink)] focus:border-[#008080] focus:outline-none"
+                className="mt-1.5 w-full h-11 rounded-xl border border-[var(--ms-border)] bg-white px-3 text-[14px] text-[var(--ms-ink)] focus:border-[var(--ms-brand-600)] focus:outline-none"
               />
             </div>
           </div>

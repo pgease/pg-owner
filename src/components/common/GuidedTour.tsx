@@ -266,7 +266,7 @@ export function GuidedTour() {
 
       {/* Highlight cutout */}
       <div
-        className={`fixed rounded-2xl border-2 border-[#008080] pointer-events-none ${
+        className={`fixed rounded-2xl border-2 border-[var(--brand-600)] pointer-events-none ${
           reducedMotion ? "" : "transition-all duration-200"
         }`}
         style={{
@@ -336,7 +336,7 @@ export function GuidedTour() {
             <button
               type="button"
               onClick={handleNext}
-              className="h-8 px-3.5 rounded-xl bg-[#008080] hover:bg-[#006B6B] text-xs font-semibold text-white cursor-pointer"
+              className="h-8 px-3.5 rounded-xl bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-xs font-semibold text-white cursor-pointer"
             >
               {stepIdx + 1 >= availableSteps.length ? "Done" : "Next"}
             </button>
