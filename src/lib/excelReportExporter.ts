@@ -446,7 +446,7 @@ export function exportReportToExcel(
       options.managedBy || "Owner",
       "PGE-" + (options.pgName.slice(0, 3).toUpperCase() || "PG1"),
       totalTenants,
-      options.contactNo || "7701953356",
+      options.contactNo || "—",
       totalPendingDues,
       totalCollection,
       rentDues,

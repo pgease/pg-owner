@@ -70,10 +70,18 @@ export function helpCenterSearchUrl(query: string): string {
   return q ? `${HELP_CENTER_URL}/?q=${encodeURIComponent(q)}` : HELP_CENTER_URL;
 }
 
-/** Support contacts (single source of truth — previously duplicated in several pages). */
-export const SUPPORT_PHONE_DISPLAY = "+91 77019 53356";
-export const SUPPORT_PHONE_TEL = "tel:+917701953356";
-export const SUPPORT_WHATSAPP_NUMBER = "917701953356";
+/** Support contacts (single source of truth — overridable via VITE_SUPPORT_WHATSAPP_NUMBER). */
+export const SUPPORT_WHATSAPP_NUMBER =
+  (env.VITE_SUPPORT_WHATSAPP_NUMBER || "917701953356").replace(/\D/g, "") || "917701953356";
+const SUPPORT_LOCAL_TEN =
+  SUPPORT_WHATSAPP_NUMBER.startsWith("91") && SUPPORT_WHATSAPP_NUMBER.length === 12
+    ? SUPPORT_WHATSAPP_NUMBER.slice(2)
+    : SUPPORT_WHATSAPP_NUMBER;
+export const SUPPORT_PHONE_DISPLAY =
+  SUPPORT_LOCAL_TEN.length === 10
+    ? `+91 ${SUPPORT_LOCAL_TEN.slice(0, 5)} ${SUPPORT_LOCAL_TEN.slice(5)}`
+    : `+${SUPPORT_WHATSAPP_NUMBER}`;
+export const SUPPORT_PHONE_TEL = `tel:+${SUPPORT_WHATSAPP_NUMBER}`;
 export const SUPPORT_EMAIL = "support@pgease.com";
 export const SUPPORT_HOURS = "Mon – Sat, 9:30 AM – 7:00 PM IST";
 

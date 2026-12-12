@@ -310,7 +310,7 @@ export default function Reports() {
     exportReportToExcel(rowsToExport, {
       pgName: pgDisplayName,
       managedBy: selectedPg?.mobileContactNumber ? "Owner" : "Admin",
-      contactNo: selectedPg?.mobileContactNumber || "7701953356",
+      contactNo: selectedPg?.mobileContactNumber || "—",
       reportType: config.type,
     });
 

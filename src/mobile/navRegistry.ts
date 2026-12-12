@@ -1,3 +1,5 @@
+import { SUPPORT_PHONE_DISPLAY } from "@/config/links";
+
 export type RegistryCategory =
   | "tab"
   | "dashboard"
@@ -574,7 +576,7 @@ export const NAV_REGISTRY: NavRegistryItem[] = [
   {
     id: "support.help",
     label: "Help & Support",
-    subtitle: "WhatsApp, Call +91 77019 53356 & FAQs",
+    subtitle: `WhatsApp, Call ${SUPPORT_PHONE_DISPLAY} & FAQs`,
     icon: "HelpCircle",
     route: "/support",
     tab: "menu",

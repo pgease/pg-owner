@@ -38,6 +38,11 @@ import {
 import { authStorage } from "@/api/http";
 import { useSubscriptionAccess } from "@/hooks/useSubscriptionAccess";
 import { TrialExpiredGateModal } from "@/components/common/TrialExpiredGateModal";
+import {
+  SUPPORT_PHONE_DISPLAY,
+  SUPPORT_PHONE_TEL,
+  supportWhatsAppUrl,
+} from "@/config/links";
 
 type Lang = "en" | "hi";
 
@@ -615,14 +620,14 @@ const Onboarding = () => {
           <div className="flex items-center gap-2 sm:gap-4 shrink-0">
             {/* Desktop Support Phone */}
             <a
-              href="https://wa.me/917701953356"
+              href={supportWhatsAppUrl()}
               target="_blank"
               rel="noopener noreferrer"
               className="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gray-50 hover:bg-gray-100 border border-gray-200/80 text-xs font-semibold text-gray-700 transition-colors"
             >
               <WhatsAppIcon size={14} />
               <span className="text-gray-500 font-medium">Support:</span>
-              <span className="tabular-nums text-gray-900 font-bold">+91 77019 53356</span>
+              <span className="tabular-nums text-gray-900 font-bold">{SUPPORT_PHONE_DISPLAY}</span>
             </a>
 
             {/* Language Toggle Pill */}
@@ -662,15 +667,15 @@ const Onboarding = () => {
           <div className="flex items-center gap-2 text-[11px] text-gray-600">
             <span className="font-medium text-gray-500">Support:</span>
             <a
-              href="tel:+917701953356"
+              href={SUPPORT_PHONE_TEL}
               className="inline-flex items-center gap-1 font-bold text-[#1F2937] tabular-nums hover:text-[#008080]"
             >
               <Phone className="h-3 w-3 text-[#008080]" />
-              +91 77019 53356
+              {SUPPORT_PHONE_DISPLAY}
             </a>
           </div>
           <a
-            href="https://wa.me/917701953356"
+            href={supportWhatsAppUrl()}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E6F3F3] text-[#005F5F] text-[10px] font-semibold"
