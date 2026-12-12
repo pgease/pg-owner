@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/use-toast";
+import { CanAccess, CanAccessPage } from "@/components/PermissionGuard";
 import { cn } from "@/lib/utils";
 
 type ApprovalTab = "pending_verification" | "success" | "rejected";
@@ -90,6 +91,14 @@ function formatDateTime(raw?: string | null): string {
 }
 
 export default function PaymentApprovalsPage() {
+  return (
+    <CanAccessPage permission="account_view_dues">
+      <PaymentApprovalsContent />
+    </CanAccessPage>
+  );
+}
+
+function PaymentApprovalsContent() {
   const { selectedPgId, properties } = useApp();
   const { isOffline, lastUpdated } = useNetworkStatus();
   const selectedPg = useMemo(
@@ -379,35 +388,37 @@ export default function PaymentApprovalsPage() {
                     </div>
 
                     {tab === "pending_verification" && (
-                      <div className="grid grid-cols-2 gap-2 pt-1">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={review.isBusy || isOffline}
-                          onClick={() => {
-                            review.setRejectionReason("");
-                            review.setRejectTarget(item);
-                          }}
-                          className="h-10 rounded-xl text-xs font-semibold text-rose-600 border-rose-200 hover:bg-rose-50 dark:border-rose-900/50 dark:hover:bg-rose-950/30"
-                        >
-                          <X className="h-3.5 w-3.5 mr-1" /> Reject
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={review.isBusy || isOffline}
-                          onClick={() => review.setApproveConfirmTarget(item)}
-                          className="h-10 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"
-                        >
-                          {busy && review.isApproving ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
-                          ) : (
-                            <Check className="h-3.5 w-3.5 mr-1" />
-                          )}
-                          Approve
-                        </Button>
-                      </div>
+                      <CanAccess permission="account_view_dues">
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={review.isBusy || isOffline}
+                            onClick={() => {
+                              review.setRejectionReason("");
+                              review.setRejectTarget(item);
+                            }}
+                            className="h-10 rounded-xl text-xs font-semibold text-rose-600 border-rose-200 hover:bg-rose-50 dark:border-rose-900/50 dark:hover:bg-rose-950/30"
+                          >
+                            <X className="h-3.5 w-3.5 mr-1" /> Reject
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={review.isBusy || isOffline}
+                            onClick={() => review.setApproveConfirmTarget(item)}
+                            className="h-10 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"
+                          >
+                            {busy && review.isApproving ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
+                            ) : (
+                              <Check className="h-3.5 w-3.5 mr-1" />
+                            )}
+                            Approve
+                          </Button>
+                        </div>
+                      </CanAccess>
                     )}
 
                     {tab === "success" && (
