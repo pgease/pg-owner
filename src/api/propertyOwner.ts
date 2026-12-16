@@ -3709,6 +3709,49 @@ export interface BulkRentReminderResponse {
   };
 }
 
+export interface RentReminderBreakdownItem {
+  type: "rent" | "electricity" | "security_deposit" | "notice" | "other";
+  label: string;
+  amount: number;
+  periodLabel?: string;
+  dueDate?: string;
+}
+
+export interface RentReminderCandidate {
+  roomTenantId: string;
+  tenantId: string;
+  tenantName: string;
+  phone: string | null;
+  roomNumber: string;
+  bedLabel: string | null;
+  totalDue: number;
+  dueCount: number;
+  breakdown: RentReminderBreakdownItem[];
+  oldestDueDate: string | null;
+  daysOverdue: number;
+  eligible: boolean;
+  reason: "NO_PHONE" | "SENT_24H" | "NO_DUES" | "MOVED_OUT" | null;
+  lastReminderAt: string | null;
+}
+
+export async function getRentReminderCandidates(
+  propertyId: string,
+  month?: number,
+  year?: number
+): Promise<{ candidates: RentReminderCandidate[] }> {
+  const qs = new URLSearchParams();
+  if (month != null) qs.set("month", String(month));
+  if (year != null) qs.set("year", String(year));
+  const query = qs.toString();
+  return httpRequest<{ candidates: RentReminderCandidate[] }>(
+    `${PROPERTY_OWNER_BASE}/properties/${propertyId}/reminders/rent/candidates${query ? `?${query}` : ""}`,
+    {
+      method: "GET",
+      auth: true,
+    }
+  );
+}
+
 export async function getRentReminderEligibility(
   propertyId: string,
   month?: number,

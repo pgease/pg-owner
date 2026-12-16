@@ -27,6 +27,7 @@ import {
   getPropertyAmenities,
   getPropertyRestrictions,
   getRentCollectionDashboard,
+  getRentReminderCandidates,
   getRentReminderEligibility,
   getRentCollectionHistory,
   type RentCollectionHistoryParams,
@@ -820,6 +821,19 @@ export function useRentCollectionDashboard(
     queryKey: ["rent-collection-dashboard", propertyId, periodMonth, periodYear],
     queryFn: () => getRentCollectionDashboard(propertyId!, periodMonth!, periodYear!),
     enabled: Boolean(propertyId && periodMonth != null && periodYear != null),
+  });
+}
+
+export function useRentReminderCandidates(
+  propertyId?: string | null,
+  month?: number,
+  year?: number
+) {
+  return useQuery({
+    queryKey: ["rent-reminder-candidates", propertyId, month, year],
+    queryFn: () => getRentReminderCandidates(propertyId!, month, year),
+    enabled: Boolean(propertyId),
+    retry: false,
   });
 }
 

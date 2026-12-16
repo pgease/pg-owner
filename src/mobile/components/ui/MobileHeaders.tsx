@@ -222,8 +222,9 @@ export function MobileAppHeader({
 
 /**
  * R3: Sticky 2-row header for all pushed screens (SubHeader).
- * Row 1: PG avatar + PG switcher + Notification Bell.
- * Row 2: Back arrow + page title + optional subtitle + page actions.
+/**
+ * R7-00: Single sub-page header (Back arrow + page title + subtitle + page actions).
+ * Never stacks a second PG switcher header above it.
  */
 export function MobileSubHeader({
   title,
@@ -237,11 +238,10 @@ export function MobileSubHeader({
   rightActions?: React.ReactNode;
 }) {
   const navigate = useNavigate();
-  const { properties, selectedPgId, setIsPgSwitcherOpen } = useApp();
-  const { unreadCount } = useOwnerNotifications();
+  const { properties, selectedPgId } = useApp();
   const list = Array.isArray(properties) ? properties : [];
   const selectedPg = list.find((p) => p.id === selectedPgId);
-  const canSwitch = list.length > 1;
+  const resolvedSubtitle = subtitle !== undefined ? subtitle : selectedPg?.name;
 
   const handleBack = () => {
     if (onBack) {
@@ -256,45 +256,7 @@ export function MobileSubHeader({
       className="ms-header-gradient text-white px-4 pb-3 sticky top-0 z-30 shadow-xs"
       style={{ paddingTop: headerTopPadding() }}
     >
-      {/* Row 1: Global Sticky PG Switcher + Bell */}
-      <div className="flex items-center justify-between gap-2.5 min-h-[40px]">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <PgAvatar pg={selectedPg} size="sm" />
-          <button
-            type="button"
-            onClick={() => setIsPgSwitcherOpen(true)}
-            className="min-w-0 flex-1 text-left cursor-pointer flex flex-col justify-center"
-            aria-label="Switch property"
-          >
-            <div className="flex items-center gap-1">
-              <span className="text-[14px] font-semibold leading-tight truncate">
-                {selectedPg?.name ?? "Select PG"}
-              </span>
-              {canSwitch && <ChevronDown className="h-3.5 w-3.5 text-white/85 shrink-0" />}
-            </div>
-            {selectedPg?.address && (
-              <p className="text-[11px] text-white/75 truncate">{selectedPg.address}</p>
-            )}
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => navigate("/notifications")}
-          className="relative h-9 w-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-white active:scale-95 transition-transform cursor-pointer shrink-0"
-          aria-label="Notifications"
-        >
-          <Bell className="h-4 w-4" />
-          {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[var(--ms-error-icon)] text-white text-[10px] font-semibold flex items-center justify-center">
-              {unreadCount > 9 ? "9+" : unreadCount}
-            </span>
-          )}
-        </button>
-      </div>
-
-      {/* Row 2: Back Arrow + Page Title + Actions */}
-      <div className="mt-2 pt-2 border-t border-white/15 flex items-center justify-between gap-2.5 min-h-[40px]">
+      <div className="flex items-center justify-between gap-2.5 min-h-[44px]">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <button
             type="button"
@@ -305,8 +267,10 @@ export function MobileSubHeader({
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="text-[16px] font-semibold leading-tight truncate">{title}</h1>
-            {subtitle && <p className="text-[11px] text-white/80 truncate mt-0.5">{subtitle}</p>}
+            <h1 className="text-[17px] font-semibold leading-tight truncate">{title}</h1>
+            {resolvedSubtitle && (
+              <p className="text-[12px] text-white/80 truncate mt-0.5">{resolvedSubtitle}</p>
+            )}
           </div>
         </div>
         {rightActions && <div className="flex items-center gap-2 shrink-0">{rightActions}</div>}
