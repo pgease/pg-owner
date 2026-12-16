@@ -3,11 +3,17 @@ import {
   FileSpreadsheet,
   Download,
   Eye,
-  RefreshCw,
+  Calendar,
+  Clock,
+  IndianRupee,
+  ShieldCheck,
+  Users,
   FileText,
   ChevronDown,
   Building2,
 } from "lucide-react";
+import { MonthPickerSheet, MONTH_PICKER_NAMES } from "@/mobile/components/ui/MonthPickerSheet";
+import { StatTile, StatTileGrid } from "@/mobile/components/ui/Primitives";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -93,8 +99,11 @@ export default function Reports() {
 
   const tenantsQuery = usePropertyTenants(selectedPgId);
   const roomsQuery = useAllRoomsAndCounts(selectedPgId);
-  const now = new Date();
-  const rentQuery = useRentCollectionDashboard(selectedPgId, now.getMonth() + 1, now.getFullYear());
+  const now = useMemo(() => new Date(), []);
+  const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
+  const [selectedYear, setSelectedYear] = useState(now.getFullYear());
+  const [monthPickerOpen, setMonthPickerOpen] = useState(false);
+  const rentQuery = useRentCollectionDashboard(selectedPgId, selectedMonth, selectedYear);
 
   const rentStatusIndex = useMemo(() => {
     const unpaid = new Set<string>();
@@ -384,14 +393,11 @@ export default function Reports() {
               variant="outline"
               size="sm"
               className="border-[var(--gray-300)] gap-1.5"
-              onClick={() => {
-                tenantsQuery.refetch();
-                roomsQuery.refetch();
-                rentQuery.refetch();
-                toast({ title: "Syncing latest records..." });
-              }}
+              onClick={() => setMonthPickerOpen(true)}
             >
-              <RefreshCw className="h-3.5 w-3.5" /> Refresh data
+              <Calendar className="h-3.5 w-3.5 text-[var(--ms-brand-text)]" />
+              <span>{MONTH_PICKER_NAMES[selectedMonth - 1]?.slice(0, 3)} {selectedYear}</span>
+              <ChevronDown className="h-3.5 w-3.5 opacity-70" />
             </Button>
           }
         />
@@ -411,33 +417,37 @@ export default function Reports() {
           </div>
         ) : (
           <>
-            {/* Top Operational Metrics (Includes collection moved from Rent Collection) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <MetricDisplay
-                label="Month Collected"
-                value={formatINR(metrics.collected)}
-                hint="Current month rent collected"
+            {/* Top Operational Metrics (2x2 tinted StatTile strip on mobile, 4-col on desktop) */}
+            <StatTileGrid>
+              <StatTile
+                compact
                 tone="success"
+                icon={<IndianRupee className="h-4 w-4" />}
+                value={formatINR(metrics.collected)}
+                label="Month Collected"
               />
-              <MetricDisplay
-                label="Month Pending"
+              <StatTile
+                compact
+                tone={metrics.pending > 0 ? "danger" : "neutral"}
+                icon={<Clock className="h-4 w-4" />}
                 value={formatINR(metrics.pending)}
-                hint="Outstanding dues for month"
-                tone={metrics.pending > 0 ? "error" : "neutral"}
+                label="Month Pending"
               />
-              <MetricDisplay
+              <StatTile
+                compact
+                tone="teal"
+                icon={<Users className="h-4 w-4" />}
+                value={String(metrics.totalTenants)}
                 label="Total Residents"
-                value={metrics.totalTenants}
-                hint="Active occupants across rooms"
-                tone="neutral"
               />
-              <MetricDisplay
-                label="KYC Verified"
-                value={`${metrics.kycVerified} / ${metrics.totalTenants}`}
-                hint="Compliance verified tenants"
+              <StatTile
+                compact
                 tone={metrics.kycVerified === metrics.totalTenants ? "success" : "warning"}
+                icon={<ShieldCheck className="h-4 w-4" />}
+                value={`${metrics.kycVerified} / ${metrics.totalTenants}`}
+                label="KYC Verified"
               />
-            </div>
+            </StatTileGrid>
 
             {/* Toolbar */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-md border border-[var(--gray-200)]">
@@ -717,6 +727,17 @@ export default function Reports() {
           </DialogContent>
         </Dialog>
         </FeatureGuard>
+
+        <MonthPickerSheet
+          open={monthPickerOpen}
+          onClose={() => setMonthPickerOpen(false)}
+          selectedMonth={selectedMonth}
+          selectedYear={selectedYear}
+          onSelect={(m, y) => {
+            setSelectedMonth(m);
+            setSelectedYear(y);
+          }}
+        />
       </div>
     </CanAccessPage>
   );
