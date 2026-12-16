@@ -222,21 +222,12 @@ export default function Finance() {
             </button>
           </div>
 
-          <SegmentedTabs
-            tabs={[
-              { id: "income" as const, label: "Income" },
-              { id: "expenses" as const, label: "Expenses" },
-            ]}
-            value={tab}
-            onChange={(next) => setTab(next)}
-          />
-
           {!selectedPgId ? (
             <MobileCard className="p-6">
               <MascotEmptyState
                 variant="empty"
                 title="Select a PG"
-                message="Pick a PG from the top bar to view monthly rent income and expenses."
+                message="Pick a PG from the top bar to view monthly rent income."
               />
             </MobileCard>
           ) : isInitialLoading ? (
@@ -287,7 +278,6 @@ export default function Finance() {
                   </div>
                 </MobileCard>
 
-                {tab === "income" ? (
                   <div className="ms-header-gradient rounded-[20px] p-5 text-white shadow-md space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div>
@@ -323,52 +313,10 @@ export default function Finance() {
                       </div>
                     )}
                   </div>
-                ) : (
-                  <div className="rounded-[20px] border border-[var(--ms-border)] bg-[var(--ms-card)] p-5 shadow-xs space-y-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="text-[12px] text-[var(--ms-ink-3)] font-medium">
-                          {STRINGS.expensesHeroLabel}
-                        </div>
-                        <div className="text-[28px] font-bold text-[var(--ms-ink)] tabular-nums mt-0.5">
-                          {formatINR(expensesTotal)}
-                        </div>
-                      </div>
-                      <span className="h-10 w-10 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-                        <TrendingDown className="h-5 w-5" />
-                      </span>
-                    </div>
-
-                    <div className="pt-3 border-t border-[var(--ms-divider)] flex items-center justify-between text-xs">
-                      <span className="text-[var(--ms-ink-3)] flex items-center gap-1.5">
-                        <TrendingUp className="h-3.5 w-3.5 text-[var(--ms-teal)]" />
-                        {STRINGS.netLabel}
-                      </span>
-                      <span
-                        className={`font-bold tabular-nums text-[14px] ${
-                          netAmount >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
-                        }`}
-                      >
-                        {formatINR(netAmount)}
-                      </span>
-                    </div>
-
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => navigate("/expenses")}
-                      className="w-full h-10 rounded-xl bg-[var(--ms-brand-600)] hover:bg-[var(--ms-brand-700)] text-white font-semibold gap-1.5"
-                    >
-                      <Plus className="h-4 w-4" />
-                      <span>{STRINGS.addExpense}</span>
-                    </Button>
-                  </div>
-                )}
               </div>
 
-              {/* Right column: Month's Rent Payments (Income) OR Expenses by Category */}
+              {/* Right column: Month's Rent Payments (Income) */}
               <div className="lg:col-span-7 space-y-3">
-                {tab === "income" ? (
                   <>
                     <SectionHeader
                       title={STRINGS.paymentsListTitle}
@@ -426,74 +374,6 @@ export default function Finance() {
                       </MobileCard>
                     )}
                   </>
-                ) : (
-                  <FeatureGuard feature="expense_tracking">
-                    <SectionHeader
-                      title={STRINGS.categoriesTitle}
-                      actionLabel="All expenses"
-                      onAction={() => navigate("/expenses")}
-                    />
-                    {expensesQuery.isLoading ? (
-                      <div className="space-y-2.5">
-                        <SkeletonBlock className="h-16 rounded-2xl" />
-                        <SkeletonBlock className="h-16 rounded-2xl" />
-                      </div>
-                    ) : expensesQuery.isError ? (
-                      <MobileCard className="p-4">
-                        <MascotErrorState
-                          title="Could not load expenses"
-                          message="Please retry to load monthly expenses."
-                          onRetry={() => void expensesQuery.refetch()}
-                        />
-                      </MobileCard>
-                    ) : expensesByCategory.length === 0 ? (
-                      <MobileCard className="p-6">
-                        <MascotEmptyState
-                          variant="empty"
-                          title={`No expenses in ${MONTH_PICKER_NAMES[selectedMonth - 1]}`}
-                          message="Record bills, salaries, and maintenance costs on the Expenses page."
-                        />
-                        <div className="mt-4 flex justify-center">
-                          <OutlineButton onClick={() => navigate("/expenses")}>
-                            <Plus className="h-4 w-4 mr-1" /> {STRINGS.addExpense}
-                          </OutlineButton>
-                        </div>
-                      </MobileCard>
-                    ) : (
-                      <MobileCard className="p-0 overflow-hidden divide-y divide-[var(--ms-divider)]">
-                        {expensesByCategory.map((cat) => (
-                          <button
-                            key={cat.category}
-                            type="button"
-                            onClick={() => navigate("/expenses")}
-                            className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--ms-surface-2)]/60 transition-colors cursor-pointer"
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <span className="h-9 w-9 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-                                <Receipt className="h-4 w-4" />
-                              </span>
-                              <div className="min-w-0">
-                                <div className="text-[14px] font-semibold text-[var(--ms-ink)] truncate">
-                                  {cat.label}
-                                </div>
-                                <div className="text-[12px] text-[var(--ms-ink-3)]">
-                                  {cat.count} {cat.count === 1 ? "entry" : "entries"}
-                                </div>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <MoneyText
-                                amount={cat.total}
-                                className="text-[14px] font-semibold text-[var(--ms-ink)] tabular-nums"
-                              />
-                              <ChevronRight className="h-4 w-4 text-[var(--ms-ink-3)]" />
-                            </div>
-                          </button>
-                        ))}
-                      </MobileCard>
-                    )}
-                  </FeatureGuard>
-                )}
               </div>
             </div>
           )}

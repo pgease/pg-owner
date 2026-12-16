@@ -368,12 +368,12 @@ export const NAV_REGISTRY: NavRegistryItem[] = [
   {
     id: "rent.finance",
     label: "Finance",
-    subtitle: "Monthly rent income, expenses & net summary",
+    subtitle: "Monthly rent income summary",
     icon: "IndianRupee",
     route: "/finance",
     tab: "rent",
     category: "rent",
-    keywords: ["finance", "income", "expenses", "net", "profit", "monthly"],
+    keywords: ["finance", "income", "rent", "monthly"],
     gating: { permission: "account_view_dues" },
   },
   {
@@ -388,15 +388,15 @@ export const NAV_REGISTRY: NavRegistryItem[] = [
     gating: { permission: "account_view_dues" },
   },
   {
-    id: "rent.expenses",
-    label: "Expenses",
-    subtitle: "Track utility bills, salaries & monthly costs",
-    icon: "Receipt",
-    route: "/expenses",
-    tab: "rent",
+    id: "rent.electricity",
+    label: "Electricity Meter Readings",
+    subtitle: "Add meter reading & electricity dues in Tenant Profile",
+    icon: "Zap",
+    route: "/tenants",
+    tab: "tenants",
     category: "rent",
-    keywords: ["expenses", "kharcha", "bills", "electricity", "salary", "maintenance"],
-    gating: { permission: "expense_view", planFeature: "expense_tracking" },
+    keywords: ["electricity", "meter", "reading", "units", "bijli"],
+    gating: { permission: "account_view_dues" },
   },
 
   // === OPERATIONS ===

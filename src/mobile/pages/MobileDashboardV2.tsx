@@ -212,7 +212,6 @@ export function MobileDashboardV2() {
     { label: "PG Layout & Beds", subtitle: "Blocks, floors & bed grid", to: "/my-pgs/structure", tone: "teal", icon: <BedDouble className="h-5 w-5" /> },
     { label: "Verify KYC", subtitle: "Aadhaar e-KYC & agreements", to: "/tenants/kyc", tone: "amber", icon: <ShieldCheck className="h-5 w-5" /> },
     { label: "View complaints", subtitle: "Open maintenance tickets", to: "/complaints", tone: "red", icon: <MessageSquareWarning className="h-5 w-5" /> },
-    { label: "Expenses", subtitle: "Track bills & payouts", to: "/expenses", tone: "rose", icon: <TrendingUp className="h-5 w-5" /> },
     { label: "Plans & Billing", subtitle: "Plan, credits & invoices", to: "/plans", tone: "indigo", icon: <Crown className="h-5 w-5" /> },
   ];
 
@@ -522,18 +521,18 @@ export function MobileDashboardV2() {
                     onClick={() => navigate("/rent-payments")}
                   />
                   <StatTile
-                    tone="red"
-                    icon={<TrendingUp className="h-5 w-5" />}
-                    value={<MoneyText amount={financeQuery.data?.expenseTotal ?? 0} />}
-                    label="Expenses"
-                    onClick={() => navigate("/expenses")}
-                  />
-                  <StatTile
                     tone="indigo"
                     icon={<Coins className="h-5 w-5" />}
-                    value={<MoneyText amount={financeQuery.data?.net ?? 0} />}
-                    label="Net"
-                    onClick={() => navigate("/reports")}
+                    value={
+                      <MoneyText
+                        amount={
+                          (financeQuery.data?.collected ?? monthlyRevenue) +
+                          (financeQuery.data?.pending ?? financeQuery.data?.pendingAmount ?? 0)
+                        }
+                      />
+                    }
+                    label="Expected rent"
+                    onClick={() => navigate("/finance")}
                   />
                   <StatTile
                     tone="blue"

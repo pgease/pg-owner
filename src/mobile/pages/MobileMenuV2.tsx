@@ -158,10 +158,9 @@ export default function MobileMenuV2() {
     ...(isAppShell()
       ? []
       : [{ title: "Activity Audit Trail", sub: "View system action logs & history", tone: "indigo" as IconTone, icon: <History className="h-5 w-5" />, to: "/activity-logs" }]),
-    { title: "Finance", sub: "Monthly income, expenses & net summary", tone: "emerald", icon: <IndianRupee className="h-5 w-5" />, to: "/finance" },
+    { title: "Finance", sub: "Monthly rent income summary", tone: "emerald", icon: <IndianRupee className="h-5 w-5" />, to: "/finance" },
     { title: "Payment Approvals", sub: "Verify tenant Direct UPI & cash claims", tone: "teal", icon: <ShieldCheck className="h-5 w-5" />, to: "/payment-approvals" },
     { title: "Settlement Accounts & UPI", sub: "Bank & UPI for the selected PG", tone: "green", icon: <Landmark className="h-5 w-5" />, to: "/my-pgs/bank" },
-    { title: "Expenses", sub: "Track bills & maintenance costs", tone: "rose", icon: <Receipt className="h-5 w-5" />, to: "/expenses" },
     { title: "Inventory & Assets", sub: "Track rooms & appliances", tone: "sky", icon: <Package className="h-5 w-5" />, to: "/settings/inventory" },
     { title: "Refer & Earn", sub: "Invite PG owners to PG Ease", tone: "orange", icon: <Gift className="h-5 w-5" />, to: "/referrals" },
     { title: "Tutorials & Guides", sub: "Learn how to use PG Ease", tone: "emerald", icon: <BookOpen className="h-5 w-5" />, to: "/support" },

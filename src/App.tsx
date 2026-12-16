@@ -21,7 +21,6 @@ import Reports from "./pages/Reports";
 import Plans from "./pages/Plans";
 import SettingsPage from "./pages/SettingsPage";
 import { InventoryManagementPage } from "./pages/inventory/InventoryManagementPage";
-import Expenses from "./pages/Expenses";
 import Support from "./pages/Support";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
 import TermsConditionsPage from "./pages/TermsConditionsPage";
@@ -303,9 +302,9 @@ const App = () => {
                         <Route path="/operations" element={<Navigate to="/complaints" replace />} />
                         <Route path="/account" element={<Navigate to="/settings" replace />} />
                         <Route path="/staff/roles" element={<Staff />} />
-                        <Route path="/expenses" element={<Expenses />} />
-                        <Route path="/expenses/categories" element={<Expenses />} />
-                        <Route path="/expenses/monthly" element={<Expenses />} />
+                        <Route path="/expenses" element={<Navigate to="/finance" replace />} />
+                        <Route path="/expenses/categories" element={<Navigate to="/finance" replace />} />
+                        <Route path="/expenses/monthly" element={<Navigate to="/finance" replace />} />
                         <Route path="/reports" element={<Reports />} />
                         <Route path="/reports/payments" element={<Reports />} />
                         <Route path="/reports/export" element={<Reports />} />

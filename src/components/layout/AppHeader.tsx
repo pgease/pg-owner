@@ -56,7 +56,7 @@ const SEARCH_COMMANDS = [
   { title: "All Tenants", category: "Tenants", icon: Users, url: "/tenants", keywords: "tenant resident occupant customer find list" },
   { title: "Rent Collection & Dues", category: "Finance", icon: IndianRupee, url: "/rent-payments", keywords: "payment rent collect dues pending overdue unpaid defaulter" },
   { title: "Payment History", category: "Finance", icon: IndianRupee, url: "/rent-payments/history", keywords: "transactions receipts ledger history" },
-  { title: "Expenses Tracker", category: "Finance", icon: IndianRupee, url: "/expenses", keywords: "bills electricity maintenance spend cost" },
+  { title: "Electricity Meter Dues", category: "Finance", icon: IndianRupee, url: "/tenants", keywords: "electricity meter reading units" },
   { title: "Rooms & Structure", category: "Property", icon: Building2, url: "/my-pgs/structure", keywords: "rooms beds floors building layout" },
   { title: "Facilities", category: "Property", icon: Building2, url: "/my-pgs/amenities", keywords: "facilities amenities ac geyser laundry gym ro water" },
   { title: "Restrictions", category: "Property", icon: Building2, url: "/my-pgs/restrictions", keywords: "restrictions house rules gate timing curfew smoking policy rules" },
