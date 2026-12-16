@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Bell, Plus, Trash2, Megaphone, Clock, Calendar, Send, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,8 +20,17 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { EmptyState } from "@/components/common/EmptyState";
 import { formatDate } from "@/lib/formatters";
-import { FilterChips, StatusChip } from "@/mobile/components/ui/Primitives";
-import { SegmentedChips } from "@/components/shared/UiKit";
+import {
+  ActiveFilterPills,
+  BottomSheet,
+  DatePill,
+  FilterButton,
+  FilterChips,
+  OutlineButton,
+  PrimaryButton,
+  StatusChip,
+} from "@/mobile/components/ui/Primitives";
+import { invalidateNotices } from "@/lib/queryInvalidation";
 
 function capitalizeLabel(value?: string | null, fallback = "General") {
   const s = String(value ?? "").trim();
@@ -49,12 +58,14 @@ export default function PropertyNoticesPage() {
   });
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [expiryTab, setExpiryTab] = useState<"active" | "expired">("active");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [category, setCategory] = useState("general");
-  const [priority, setPriority] = useState<"low" | "normal" | "high" | "urgent">("normal");
+  const [priority, setPriority] = useState<"normal" | "high" | "urgent">("normal");
   const [targetType, setTargetType] = useState("all_tenants");
   const [sendOnWhatsApp, setSendOnWhatsApp] = useState(false);
   const [attachmentUrl, setAttachmentUrl] = useState("");
@@ -103,6 +114,7 @@ export default function PropertyNoticesPage() {
       setSendOnWhatsApp(false);
       setAttachmentUrl("");
       setExpiresAt("");
+      invalidateNotices(queryClient, selectedPgId);
       queryClient.invalidateQueries({ queryKey: ["propertyNotices", selectedPgId] });
     },
     onError: (e: any) => {
@@ -119,6 +131,7 @@ export default function PropertyNoticesPage() {
     },
     onSuccess: () => {
       toast({ title: "Notice Deleted" });
+      invalidateNotices(queryClient, selectedPgId);
       queryClient.invalidateQueries({ queryKey: ["propertyNotices", selectedPgId] });
     },
   });
@@ -135,9 +148,25 @@ export default function PropertyNoticesPage() {
     return true;
   });
 
+  const availableCategories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const n of notices) {
+      const c = String(n?.category || "general").toLowerCase();
+      counts.set(c, (counts.get(c) ?? 0) + 1);
+    }
+    return Array.from(counts.entries()).map(([id, count]) => ({
+      id,
+      label: capitalizeLabel(id),
+      count,
+    }));
+  }, [notices]);
+
   const filteredNotices = notices.filter((n: any) => {
     const c = String(n?.category || "general").toLowerCase();
     const p = String(n?.priority || "normal").toLowerCase();
+    const isExp = Boolean(n?.expiresAt && new Date(n.expiresAt).getTime() <= Date.now());
+    if (expiryTab === "active" && isExp) return false;
+    if (expiryTab === "expired" && !isExp) return false;
     if (categoryFilter !== "all" && c !== categoryFilter) return false;
     if (priorityFilter !== "all" && p !== priorityFilter) return false;
     return true;
@@ -170,42 +199,46 @@ export default function PropertyNoticesPage() {
         ) : (
           <div className="bg-white rounded-md border border-[var(--gray-200)] p-6 space-y-4">
             <div className="flex flex-col gap-3 border-b border-[var(--gray-200)] pb-4">
-              <div>
-                <h2 className="text-base font-semibold text-[var(--gray-900)]">
-                  Active Announcements
-                </h2>
-                <p className="text-xs text-[var(--gray-500)] mt-0.5">
-                  Notices currently visible on the tenant mobile app ({filteredNotices.length})
-                </p>
-              </div>
-              <div className="overflow-x-auto pb-1">
-                <SegmentedChips
-                  options={[
-                    { id: "all", label: "All Categories" },
-                    { id: "general", label: "General" },
-                    { id: "maintenance", label: "Maintenance" },
-                    { id: "complaint", label: "Complaint" },
-                    { id: "food", label: "Food" },
-                    { id: "rules", label: "Rules" },
-                    { id: "event", label: "Event" },
-                  ]}
-                  value={categoryFilter}
-                  onChange={setCategoryFilter}
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-semibold text-[var(--gray-900)]">
+                    Announcements
+                  </h2>
+                  <p className="text-xs text-[var(--gray-500)] mt-0.5">
+                    {expiryTab === "active"
+                      ? `Visible on the tenant app (${filteredNotices.length})`
+                      : `Expired notices (${filteredNotices.length})`}
+                  </p>
+                </div>
+                <FilterButton
+                  activeCount={(categoryFilter !== "all" ? 1 : 0) + (priorityFilter !== "all" ? 1 : 0)}
+                  onClick={() => setFilterSheetOpen(true)}
                 />
               </div>
-              <div className="overflow-x-auto pb-1">
-                <SegmentedChips
-                  options={[
-                    { id: "all", label: "All Priorities" },
-                    { id: "urgent", label: "Urgent" },
-                    { id: "high", label: "High" },
-                    { id: "normal", label: "Normal" },
-                    { id: "low", label: "Low" },
-                  ]}
-                  value={priorityFilter}
-                  onChange={setPriorityFilter}
-                />
-              </div>
+
+              <FilterChips
+                items={[
+                  { id: "active", label: "Active" },
+                  { id: "expired", label: "Expired" },
+                ]}
+                value={expiryTab}
+                onChange={(v) => setExpiryTab(v as "active" | "expired")}
+              />
+
+              <ActiveFilterPills
+                pills={[
+                  ...(categoryFilter !== "all"
+                    ? [{ id: "cat", label: capitalizeLabel(categoryFilter), onRemove: () => setCategoryFilter("all") }]
+                    : []),
+                  ...(priorityFilter !== "all"
+                    ? [{ id: "prio", label: capitalizeLabel(priorityFilter), onRemove: () => setPriorityFilter("all") }]
+                    : []),
+                ]}
+                onClearAll={() => {
+                  setCategoryFilter("all");
+                  setPriorityFilter("all");
+                }}
+              />
             </div>
 
             {whatsAppError && (
@@ -296,11 +329,14 @@ export default function PropertyNoticesPage() {
                               {formatDate(notice.createdAt)}
                             </span>
                           )}
-                          {notice.expiresAt && (
-                            <span className={`flex items-center gap-1 tabular-nums ${getExpiryToneClass(notice.expiresAt)}`}>
-                              <Calendar className="h-3 w-3" />
-                              Expires {formatDate(notice.expiresAt)}
-                            </span>
+                          {notice.expiresAt ? (
+                            <DatePill
+                              date={notice.expiresAt}
+                              labelPrefix={new Date(notice.expiresAt).getTime() <= Date.now() ? "Expired" : "Visible until"}
+                              overdue={new Date(notice.expiresAt).getTime() <= Date.now()}
+                            />
+                          ) : (
+                            <span className="text-[11px] text-[var(--ms-ink-3)]">No end date</span>
                           )}
                           {notice.sendOnWhatsApp && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
@@ -433,7 +469,7 @@ export default function PropertyNoticesPage() {
 
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium text-[var(--gray-700)]">
-                    Expiry Date (optional)
+                    Show until (optional)
                   </Label>
                   <Input
                     type="date"
@@ -442,6 +478,9 @@ export default function PropertyNoticesPage() {
                     onChange={(e) => setExpiresAt(e.target.value)}
                     className="h-9 text-sm"
                   />
+                  <p className="text-[11px] text-[var(--gray-500)]">
+                    After this date the notice is automatically hidden from tenants&apos; app. Leave empty to keep it until you remove it.
+                  </p>
                 </div>
               </div>
 
@@ -485,6 +524,56 @@ export default function PropertyNoticesPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {/* Filter Sheet (only real PG categories + real priorities) */}
+        <BottomSheet
+          open={filterSheetOpen}
+          onClose={() => setFilterSheetOpen(false)}
+          title="Filter notices"
+          footer={
+            <div className="grid grid-cols-2 gap-2.5">
+              <OutlineButton
+                type="button"
+                onClick={() => {
+                  setCategoryFilter("all");
+                  setPriorityFilter("all");
+                  setFilterSheetOpen(false);
+                }}
+              >
+                Reset
+              </OutlineButton>
+              <PrimaryButton type="button" onClick={() => setFilterSheetOpen(false)}>
+                Apply ({filteredNotices.length})
+              </PrimaryButton>
+            </div>
+          }
+        >
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <p className="text-[12px] font-semibold text-[var(--ms-ink-2)]">Priority</p>
+              <FilterChips
+                items={[
+                  { id: "all", label: "All" },
+                  { id: "urgent", label: "Urgent" },
+                  { id: "high", label: "High" },
+                  { id: "normal", label: "Normal" },
+                ]}
+                value={priorityFilter}
+                onChange={setPriorityFilter}
+              />
+            </div>
+            {availableCategories.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[12px] font-semibold text-[var(--ms-ink-2)]">Category</p>
+                <FilterChips
+                  items={[{ id: "all", label: "All" }, ...availableCategories]}
+                  value={categoryFilter}
+                  onChange={setCategoryFilter}
+                />
+              </div>
+            )}
+          </div>
+        </BottomSheet>
       </div>
     </CanAccessPage>
   );
