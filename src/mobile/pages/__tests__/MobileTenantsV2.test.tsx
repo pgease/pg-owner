@@ -97,7 +97,7 @@ describe("MobileTenantsV2 tenant cards (R5-10)", () => {
     expect(screen.getByRole("button", { name: "WhatsApp No Phone" })).toBeDisabled();
 
     const fab = screen.getByRole("button", { name: "Add Tenant" });
-    expect(fab.className).toContain("right-[calc(1rem+3rem+0.75rem)]");
-    expect(fab.className).not.toMatch(/(?:^|\s)right-4(?:\s|$)/);
+    expect(fab.className).toContain("ms-fab-bottom");
+    expect(fab.className).toContain("ms-fab-hide-kb");
   });
 });

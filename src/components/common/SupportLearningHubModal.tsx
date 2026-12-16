@@ -78,11 +78,6 @@ export const SupportLearningHubModal: React.FC<SupportLearningHubModalProps> = (
     });
   }, [tutorials, selectedCategory, searchQuery]);
 
-  const handleOpenEaseBuddy = () => {
-    onOpenChange(false);
-    window.dispatchEvent(new CustomEvent("open-ease-buddy"));
-  };
-
   const handlePlay = (t: TutorialItem) => {
     const key = t.tutorial_key || t.tutorialKey || t.id;
     onOpenChange(false);
@@ -135,21 +130,6 @@ export const SupportLearningHubModal: React.FC<SupportLearningHubModalProps> = (
                 hint="Billing & account queries"
                 href={supportMailtoUrl("PG Ease Support Request")}
               />
-            </div>
-
-            <div className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                  <Bot className="h-4 w-4" />
-                </span>
-                <div>
-                  <p className="text-sm font-medium">Quick answers with EaseBuddy</p>
-                  <p className="text-xs text-muted-foreground">Ask about plans, rent collection, KYC or adding tenants — available any time.</p>
-                </div>
-              </div>
-              <Button size="sm" variant="outline" onClick={handleOpenEaseBuddy} className="shrink-0">
-                Ask EaseBuddy
-              </Button>
             </div>
 
             <div className="flex flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">

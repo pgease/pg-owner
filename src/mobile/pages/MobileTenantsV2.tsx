@@ -432,12 +432,11 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
         </div>
       </BottomSheet>
 
-      {/* EaseBuddy sparkle is fixed at right-4 and up to 3rem wide. Shift Add Tenant left of it. */}
       <ExtendedFAB
         icon={<Plus className="h-5 w-5" />}
         label="Add Tenant"
         onClick={handleAddTenant}
-        className="bottom-[calc(76px+env(safe-area-inset-bottom,0px))] right-[calc(1rem+3rem+0.75rem)] z-[35] [&>span]:whitespace-nowrap [&>span]:break-normal"
+        className="z-[35]"
       />
 
       <BottomSheet open={overflowOpen} onClose={() => setOverflowOpen(false)} title="Tenant Options">

@@ -48,7 +48,6 @@ import PropertyNoticesPage from "./pages/property/PropertyNoticesPage";
 import GuestRequestsPage from "./pages/operations/GuestRequestsPage";
 import NightOutRequestsPage from "./pages/operations/NightOutRequestsPage";
 import FoodDiningPage from "./pages/food/FoodDiningPage";
-import { EaseBuddyAI } from "./components/common/EaseBuddyAI";
 import ActivityLogsPage from "./pages/ActivityLogsPage";
 import NoticePeriodPage from "./pages/tenants/NoticePeriodPage";
 import BankAccountPage from "./pages/property/BankAccountPage";
@@ -361,7 +360,6 @@ const App = () => {
                         />
                         <Route path="*" element={<NotFound />} />
                       </Routes>
-                      <EaseBuddyAI />
                     </AppLayout>
                   </TutorialProvider>
                 </PermissionProvider>

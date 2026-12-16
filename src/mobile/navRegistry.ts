@@ -116,17 +116,6 @@ export const NAV_REGISTRY: NavRegistryItem[] = [
     keywords: ["notifications", "alerts", "bell", "suchna"],
   },
   {
-    id: "dash.ease_buddy",
-    label: "Ease Buddy AI",
-    subtitle: "Ask AI assistant about your PG",
-    icon: "Sparkles",
-    route: "/dashboard#ease-buddy",
-    tab: "dashboard",
-    category: "dashboard",
-    keywords: ["ease buddy", "ai", "assistant", "chat", "bot", "help"],
-    actionType: "modal",
-  },
-  {
     id: "reports.main",
     label: "Reports & Analytics",
     subtitle: "Excel export, PDF report & monthly statements",

@@ -57,10 +57,13 @@ const KNOWLEDGE_RESPONSES: Record<string, { answer: string; link?: { label: stri
   },
 };
 
+export const FEATURE_EASE_BUDDY = false;
+
 export const EaseBuddyAI: React.FC<{
   isOpenExternal?: boolean;
   onCloseExternal?: () => void;
 }> = ({ isOpenExternal, onCloseExternal }) => {
+  if (!FEATURE_EASE_BUDDY) return null;
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([

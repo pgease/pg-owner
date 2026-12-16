@@ -164,17 +164,6 @@ const Support = () => {
           }
           meta="We reply within one working day"
         />
-        <ChannelCard
-          icon={<Sparkles className="h-5 w-5" />}
-          title="Ease Buddy"
-          description="Ask quick questions about using PG Ease."
-          action={
-            <Button variant="outline" className="w-full" onClick={() => window.dispatchEvent(new CustomEvent("open-ease-buddy"))}>
-              Ask Ease Buddy
-            </Button>
-          }
-          meta="Available anytime"
-        />
       </section>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

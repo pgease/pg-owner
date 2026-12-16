@@ -431,26 +431,6 @@ const AppHeader = ({ onMenuToggle, onSidebarToggle, isSidebarCollapsed }: AppHea
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Ease Buddy AI Trigger (Rentok Mascot Style in top bar!) */}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={() => window.dispatchEvent(new CustomEvent("open-ease-buddy"))}
-                  className="relative group p-0.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 hover:border-emerald-300 transition-all shadow-md shrink-0 cursor-pointer"
-                  aria-label="Open Ease Buddy AI"
-                >
-                  <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-teal-600 text-white ring-2 ring-emerald-400 group-hover:scale-105 transition-transform">
-                    <Sparkles className="h-4 w-4" />
-                  </div>
-                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-700 ring-2 ring-slate-900" aria-hidden="true" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent className="text-xs bg-slate-900 text-white border-slate-700">
-                Ask Ease Buddy AI operational questions
-              </TooltipContent>
-            </Tooltip>
-
             {/* Rentok-style User Avatar Pill (Solid circular with initial or photo) */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
