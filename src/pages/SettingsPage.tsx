@@ -32,6 +32,8 @@ import {
   LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { isAppShell } from "@/lib/appShell";
+import { openExternalUrl } from "@/config/links";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -378,22 +380,9 @@ export default function SettingsPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setIsEditingProfile(true)}
-                className="h-8 text-xs border-[var(--gray-300)] gap-1.5"
+                className="h-9 text-xs border-[var(--ms-brand-600)] text-[var(--ms-brand-text)] rounded-xl gap-1.5"
               >
-                <Edit2 className="h-3.5 w-3.5 text-[var(--brand-600)]" /> Edit Name & Email
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  if (window.confirm("Are you sure you want to log out of PG Ease?")) {
-                    performLogout();
-                  }
-                }}
-                className="h-8 text-xs border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 gap-1.5"
-              >
-                <LogOut className="h-3.5 w-3.5 text-red-600" /> Log Out
+                <Edit2 className="h-3.5 w-3.5" /> Edit profile
               </Button>
             </div>
           ) : (
@@ -496,31 +485,53 @@ export default function SettingsPage() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-            <div className="bg-[var(--gray-50)] p-3 rounded-md border border-[var(--gray-200)]">
-              <span className="text-[11px] font-medium text-[var(--gray-500)] block">Owner Name</span>
-              <p className="text-sm font-semibold text-[var(--gray-900)] mt-0.5 truncate">
-                {me?.name || "—"}
-              </p>
-            </div>
-            <div className="bg-[var(--gray-50)] p-3 rounded-md border border-[var(--gray-200)]">
-              <span className="text-[11px] font-medium text-[var(--gray-500)] block">Registered Email</span>
-              <p className="text-sm font-semibold text-[var(--gray-900)] mt-0.5 truncate">
-                {me?.email && !me.email.endsWith(".local") ? me.email : "Not added"}
-              </p>
-            </div>
-            <div className="bg-[var(--gray-50)] p-3 rounded-md border border-[var(--gray-200)]">
-              <span className="text-[11px] font-medium text-[var(--gray-500)] block">Phone Number</span>
-              <p className="text-sm font-semibold text-[var(--gray-900)] mt-0.5 tabular-nums truncate">
-                {me?.mobileContactNumber ? `${me?.countryCode ? me.countryCode + " " : ""}${me.mobileContactNumber}` : "—"}
-              </p>
-            </div>
-            <div className="bg-[var(--gray-50)] p-3 rounded-md border border-[var(--gray-200)]">
-              <span className="text-[11px] font-medium text-[var(--gray-500)] block">Language Preference</span>
-              <p className="text-sm font-semibold text-[var(--gray-900)] mt-0.5">
-                {me?.language === "hi-IN" ? "Hindi (हिंदी)" : "English"}
-              </p>
-            </div>
+          <div className="rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-card)] divide-y divide-[var(--ms-divider)] overflow-hidden">
+            {[
+              { label: "Owner Name", value: me?.name || "—" },
+              {
+                label: "Registered Email",
+                value: me?.email && !me.email.endsWith(".local") ? me.email : "Not added",
+              },
+              {
+                label: "Phone Number",
+                value: me?.mobileContactNumber
+                  ? `${me?.countryCode ? me.countryCode + " " : ""}${me.mobileContactNumber}`
+                  : "—",
+                tabular: true,
+              },
+              {
+                label: "Language Preference",
+                value: me?.language === "hi-IN" ? "Hindi (हिंदी)" : "English",
+              },
+            ].map((row) => (
+              <div key={row.label} className="px-4 py-3 flex items-center justify-between gap-3">
+                <span className="text-[13px] text-[var(--ms-ink-3)] shrink-0">{row.label}</span>
+                <span
+                  className={`text-[13.5px] font-semibold text-[var(--ms-ink)] truncate text-right ${
+                    row.tabular ? "tabular-nums" : ""
+                  }`}
+                >
+                  {row.value}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {isAppShell() && (
+          <div className="rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-card)] px-4 py-3 flex items-center justify-between gap-3">
+            <span className="text-[12.5px] text-[var(--ms-ink-3)]">
+              Activity logs are available on app.pgease.com
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs shrink-0 rounded-xl"
+              onClick={() => openExternalUrl("https://app.pgease.com/activity-logs")}
+            >
+              Open on web
+            </Button>
           </div>
         )}
 
