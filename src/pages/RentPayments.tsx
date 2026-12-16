@@ -1579,35 +1579,47 @@ export const RentPayments = () => {
                       return (
                         <div
                           key={row.id}
-                          className="rounded-xl border border-[var(--gray-200)] bg-white p-4 shadow-xs hover:border-[var(--brand-300)] transition-colors flex flex-col justify-between gap-3"
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => navigate(`/tenants/${row.tenantId}?tab=rentbook`)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              navigate(`/tenants/${row.tenantId}?tab=rentbook`);
+                            }
+                          }}
+                          className="rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-card)] p-4 shadow-xs hover:border-[var(--ms-brand-600-a40)] active:scale-[0.99] transition-all flex flex-col justify-between gap-3 cursor-pointer"
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex items-center gap-3 min-w-0">
-                              <div className="h-10 w-10 rounded-full bg-[var(--brand-50)] text-[var(--brand-700)] border border-[var(--brand-100)] flex items-center justify-center font-semibold text-xs shrink-0">
+                              <div className="h-10 w-10 rounded-full bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)] border border-[var(--ms-brand-100)] flex items-center justify-center font-semibold text-xs shrink-0">
                                 {initials}
                               </div>
                               <div className="min-w-0">
-                                <p className="text-sm font-semibold text-[var(--gray-900)] truncate">{row.tenantName}</p>
-                                <p className="text-xs text-[var(--gray-500)] truncate">
+                                <p className="text-[14.5px] font-semibold text-[var(--ms-ink)] truncate">{row.tenantName}</p>
+                                <p className="text-[12.5px] text-[var(--ms-ink-3)] truncate">
                                   {row.roomNumber !== "—" ? `Room ${row.roomNumber}${bedNum ? ` · Bed ${bedNum}` : ""}` : "Unassigned"}
-                                  {row.dueDate ? ` · Due ${row.dueDate}` : ""}
+                                  {row.dueDate ? ` · Due ${formatDate(row.dueDate)}` : ""}
                                 </p>
                               </div>
                             </div>
                             <div className="text-right shrink-0 flex flex-col items-end gap-1">
-                              <span className={cn("text-sm font-bold tabular-nums", row.amountDue > 0 ? "text-[#B42318]" : "text-emerald-700")}>
+                              <span className={cn("text-[15px] font-semibold tabular-nums", row.amountDue > 0 ? "text-[var(--ms-error)]" : "text-[var(--ms-success)]")}>
                                 {formatINR(row.amountDue > 0 ? row.amountDue : row.monthlyRent)}
                               </span>
                               <Chip label={statusLabel} tone={tone} />
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 pt-2 border-t border-[var(--gray-100)]">
+                          <div
+                            className="flex items-center gap-2 pt-2.5 border-t border-[var(--ms-divider)]"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             {row.status === "verification_pending" ? (
                               <Button
                                 type="button"
                                 size="sm"
-                                className="flex-1 h-8 text-xs bg-amber-600 hover:bg-amber-700 text-white"
+                                className="flex-1 h-9 text-xs bg-amber-600 hover:bg-amber-700 text-white rounded-xl"
                                 onClick={() => {
                                   const v = verifications.find((item) => item.tenantId === row.tenantId || item.tenantName.toLowerCase() === row.tenantName.toLowerCase());
                                   if (v) {
@@ -1622,32 +1634,25 @@ export const RentPayments = () => {
                               <>
                                 <Button
                                   type="button"
-                                  variant="outline"
                                   size="sm"
-                                  className="flex-1 h-8 text-xs gap-1"
-                                  onClick={() => handleSendWhatsAppReminder(row)}
+                                  className="flex-1 h-9 text-xs gap-1.5 rounded-xl bg-[var(--ms-brand-600)] hover:bg-[var(--ms-brand-700)] text-white"
+                                  onClick={() => handleOpenRecordPayment(row)}
                                 >
-                                  <Send className="h-3 w-3" /> Remind
+                                  <Check className="h-3.5 w-3.5" /> Mark Paid
                                 </Button>
                                 <Button
                                   type="button"
-                                  size="sm"
-                                  className="flex-1 h-8 text-xs gap-1"
-                                  onClick={() => handleOpenRecordPayment(row)}
+                                  variant="outline"
+                                  size="icon"
+                                  aria-label={`Send WhatsApp reminder to ${row.tenantName}`}
+                                  title="Send WhatsApp reminder"
+                                  className="h-9 w-9 rounded-xl shrink-0"
+                                  onClick={() => handleSendWhatsAppReminder(row)}
                                 >
-                                  <Check className="h-3 w-3" /> Mark Paid
+                                  <Send className="h-3.5 w-3.5" />
                                 </Button>
                               </>
                             ) : null}
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 text-xs gap-1 text-[var(--gray-700)]"
-                              onClick={() => openPassbook(row)}
-                            >
-                              <Eye className="h-3.5 w-3.5" /> View
-                            </Button>
                           </div>
                         </div>
                       );
