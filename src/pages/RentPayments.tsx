@@ -2,7 +2,21 @@ import { useMemo, useState, useEffect } from "react";
 import { buildCsvString, saveAndShareFile } from "@/lib/fileExport";
 import { useLocation, useNavigate } from "react-router-dom";
 import { MobileRentHeaderSection, type RentMobileSubTab } from "@/mobile/pages/MobileRentV2";
-import { IconTile } from "@/mobile/components/ui/Primitives";
+import {
+  Avatar,
+  BottomSheet,
+  DataRowCard,
+  DatePill,
+  FilterButton,
+  IconTile,
+  OutlineButton,
+  PrimaryButton,
+  SkeletonCardList,
+  StatTile,
+  StatTileGrid,
+  StatusChip,
+} from "@/mobile/components/ui/Primitives";
+import { MascotEmptyState } from "@/mobile/components/ui/MascotStates";
 import {
   IndianRupee,
   Loader2,
@@ -172,6 +186,7 @@ export const RentPayments = () => {
   const [draftMonth, setDraftMonth] = useState<number>(() => new Date().getMonth() + 1);
   const [draftYear, setDraftYear] = useState<number>(() => new Date().getFullYear());
   const [draftSort, setDraftSort] = useState<"due_desc" | "name_asc" | "room_asc">("due_desc");
+  const [historyFilterOpen, setHistoryFilterOpen] = useState(false);
   const [density, setDensity] = useState<"default" | "compact">("default");
 
   // Record Payment Dialog
@@ -1667,6 +1682,231 @@ export const RentPayments = () => {
         {/* TAB 2: Payment History Ledger (GET /api/property-owners/properties/{propertyId}/rent-collections/history) */}
         {activeTab === "history" && (
           <div className="space-y-4">
+            {/* R7-08: Mobile Card Rows + Filter Sheet */}
+            <div className="md:hidden space-y-3">
+              <StatTileGrid cols={2}>
+                <StatTile
+                  compact
+                  tone="success"
+                  icon={<IndianRupee className="h-4 w-4" />}
+                  value={formatINR(historyQuery.data?.summary?.totalAmountCollected || 0)}
+                  label="Collected this period"
+                />
+                <StatTile
+                  compact
+                  tone="teal"
+                  icon={<Receipt className="h-4 w-4" />}
+                  value={String(historyQuery.data?.pagination?.total ?? 0)}
+                  label="Transactions"
+                />
+              </StatTileGrid>
+
+              <div className="flex items-center gap-2">
+                <div className="flex-1 min-w-0">
+                  <SearchInput
+                    value={historySearch}
+                    onChange={(e) => {
+                      setHistorySearch(e.target.value);
+                      setHistoryPage(1);
+                    }}
+                    placeholder="Search tenant, room, UTR"
+                    className="w-full"
+                  />
+                </div>
+                <FilterButton
+                  activeCount={
+                    (historyStatus !== "all" ? 1 : 0) +
+                    (historyMonth !== "all" ? 1 : 0) +
+                    (historyYear !== "all" ? 1 : 0) +
+                    (historySortOrder !== "desc" ? 1 : 0)
+                  }
+                  onClick={() => setHistoryFilterOpen(true)}
+                />
+                <button
+                  type="button"
+                  onClick={handleExportHistoryCSV}
+                  disabled={!historyRows.length}
+                  aria-label="Export payment history CSV"
+                  className="ms-tile h-11 w-11 flex items-center justify-center text-[var(--ms-ink-2)] disabled:opacity-40 shrink-0 cursor-pointer"
+                >
+                  <Download className="h-4 w-4" />
+                </button>
+              </div>
+
+              {historyQuery.isLoading ? (
+                <SkeletonCardList count={4} />
+              ) : historyRows.length === 0 ? (
+                <MobileCard>
+                  <MascotEmptyState
+                    variant="empty"
+                    title="No payment records"
+                    message={
+                      historySearch || historyStatus !== "all" || historyMonth !== "all" || historyYear !== "all"
+                        ? "No transactions match your filters."
+                        : "Rent payments logged for this PG will appear here."
+                    }
+                    actionLabel={
+                      historySearch || historyStatus !== "all" || historyMonth !== "all" || historyYear !== "all"
+                        ? "Clear filters"
+                        : undefined
+                    }
+                    onAction={
+                      historySearch || historyStatus !== "all" || historyMonth !== "all" || historyYear !== "all"
+                        ? handleResetHistoryFilters
+                        : undefined
+                    }
+                  />
+                </MobileCard>
+              ) : (
+                <div className="space-y-2.5">
+                  {historyRows.map((row: RentCollectionHistoryItem) => {
+                    const disp = collectionDisplayStatus(row);
+                    const statusTone =
+                      disp === "paid"
+                        ? "success"
+                        : disp === "partial"
+                          ? "pending"
+                          : disp === "rejected"
+                            ? "error"
+                            : "info";
+                    const periodStr =
+                      row.periodMonth && row.periodYear
+                        ? `${MONTH_NAMES[row.periodMonth - 1]?.slice(0, 3) || row.periodMonth} ${row.periodYear}`
+                        : "";
+                    return (
+                      <DataRowCard
+                        key={row.id}
+                        left={<Avatar name={row.tenantName || "Tenant"} size={40} />}
+                        title={row.tenantName || "Tenant"}
+                        subtitle={`${row.roomNumber ? `Room ${row.roomNumber}` : "Unassigned"}${periodStr ? ` · ${periodStr}` : ""}${row.paymentMethod ? ` · ${row.paymentMethod}` : ""}`}
+                        date={row.paidAt ? <DatePill date={row.paidAt} /> : undefined}
+                        rightValue={formatINR(row.amountPaid)}
+                        status={<StatusChip label={exportStatusLabel(disp)} tone={statusTone} />}
+                        onClick={() => handleOpenReceipt(row)}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+
+              <BottomSheet
+                open={historyFilterOpen}
+                onClose={() => setHistoryFilterOpen(false)}
+                title="Filter payment history"
+                footer={
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <OutlineButton
+                      type="button"
+                      onClick={() => {
+                        handleResetHistoryFilters();
+                        setHistoryFilterOpen(false);
+                      }}
+                    >
+                      Reset
+                    </OutlineButton>
+                    <PrimaryButton type="button" onClick={() => setHistoryFilterOpen(false)}>
+                      Apply
+                    </PrimaryButton>
+                  </div>
+                }
+              >
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[12px] font-semibold text-[var(--ms-ink-3)]">Status</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(["all", "paid", "partial", "pending"] as const).map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => {
+                            setHistoryStatus(st);
+                            setHistoryPage(1);
+                          }}
+                          className={cn(
+                            "h-10 rounded-xl border text-[13px] font-medium capitalize cursor-pointer",
+                            historyStatus === st
+                              ? "bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)] border-[var(--ms-brand-600-a40)]"
+                              : "bg-[var(--ms-card)] text-[var(--ms-ink-2)] border-[var(--ms-border)]",
+                          )}
+                        >
+                          {st === "all" ? "All statuses" : st}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="space-y-1.5">
+                      <label className="text-[12px] font-semibold text-[var(--ms-ink-3)]">Month</label>
+                      <select
+                        value={historyMonth}
+                        onChange={(e) => {
+                          setHistoryMonth(e.target.value);
+                          setHistoryPage(1);
+                        }}
+                        className="w-full h-10 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-card)] px-3 text-[13px]"
+                      >
+                        <option value="all">All Months</option>
+                        {MONTH_NAMES.map((mName, idx) => (
+                          <option key={idx + 1} value={String(idx + 1)}>
+                            {mName}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[12px] font-semibold text-[var(--ms-ink-3)]">Year</label>
+                      <select
+                        value={historyYear}
+                        onChange={(e) => {
+                          setHistoryYear(e.target.value);
+                          setHistoryPage(1);
+                        }}
+                        className="w-full h-10 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-card)] px-3 text-[13px]"
+                      >
+                        <option value="all">All Years</option>
+                        {[2024, 2025, 2026, 2027].map((y) => (
+                          <option key={y} value={String(y)}>
+                            {y}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[12px] font-semibold text-[var(--ms-ink-3)]">Sort order</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setHistorySortOrder("desc")}
+                        className={cn(
+                          "h-10 rounded-xl border text-[13px] font-medium cursor-pointer",
+                          historySortOrder === "desc"
+                            ? "bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)] border-[var(--ms-brand-600-a40)]"
+                            : "bg-[var(--ms-card)] text-[var(--ms-ink-2)] border-[var(--ms-border)]",
+                        )}
+                      >
+                        Newest first
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setHistorySortOrder("asc")}
+                        className={cn(
+                          "h-10 rounded-xl border text-[13px] font-medium cursor-pointer",
+                          historySortOrder === "asc"
+                            ? "bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)] border-[var(--ms-brand-600-a40)]"
+                            : "bg-[var(--ms-card)] text-[var(--ms-ink-2)] border-[var(--ms-border)]",
+                        )}
+                      >
+                        Oldest first
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </BottomSheet>
+            </div>
+
+            {/* Desktop Historical Summary Metrics + Table */}
+            <div className="hidden md:block space-y-4">
             {/* Historical Summary Metrics */}
             <div className="grid grid-cols-2 gap-3 md:grid-cols-2 lg:grid-cols-4">
               <MetricDisplay
@@ -2103,6 +2343,7 @@ export const RentPayments = () => {
                 />
               }
             />
+            </div>
 
             {/* History Pagination Bar */}
             {historyQuery.data?.pagination && historyQuery.data.pagination.total > 0 && (
