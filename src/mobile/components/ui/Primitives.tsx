@@ -1,8 +1,8 @@
 import React, { useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, SlidersHorizontal, X } from "lucide-react";
+import { Calendar, Check, ChevronRight, SlidersHorizontal, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatINR } from "@/mobile/utils/formatters";
+import { formatDate, formatDateRange, formatINR } from "@/mobile/utils/formatters";
 import type { IconTone } from "@/mobile/tokens";
 import {
   Dialog,
@@ -69,8 +69,8 @@ export function MobileCard({
       type={onClick ? "button" : undefined}
       onClick={onClick}
       className={cn(
-        "ms-card w-full text-left p-4 transition-transform",
-        onClick && "active:scale-[0.99] cursor-pointer",
+        "ms-card !rounded-[16px] w-full text-left p-4 transition-all duration-150",
+        onClick && "active:scale-[0.98] active:bg-[var(--ms-page)] cursor-pointer",
         className,
       )}
     >
@@ -168,36 +168,56 @@ export function ListRow({
 
 export function FilterChips<T extends string>({
   items,
+  options,
   value,
   onChange,
+  onOpenFilterSheet,
+  activeFilterCount = 0,
   className,
 }: {
-  items: Array<{ id: NoInfer<T>; label: string; count?: number }>;
+  items?: Array<{ id: NoInfer<T>; label: string; count?: number }>;
+  options?: Array<{ id: NoInfer<T>; label: string; count?: number }>;
   value: T;
   onChange: (id: T) => void;
+  onOpenFilterSheet?: () => void;
+  activeFilterCount?: number;
   className?: string;
 }) {
+  const list = items ?? options ?? [];
+  if (list.length > 5 && onOpenFilterSheet) {
+    return (
+      <div className={cn("flex items-center justify-between gap-2", className)}>
+        <FilterButton activeCount={activeFilterCount} onClick={onOpenFilterSheet} />
+      </div>
+    );
+  }
   return (
-    <div className={cn("flex items-center gap-2 overflow-x-auto ms-no-scrollbar py-0.5", className)}>
-      {items.map((item) => {
-        const active = item.id === value;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => onChange(item.id)}
-            className={cn(
-              "shrink-0 px-3.5 py-1.5 rounded-full text-[12px] font-medium min-h-[36px] border transition-colors cursor-pointer",
-              active
-                ? "bg-[var(--ms-brand-600)] text-white border-[var(--ms-brand-600)]"
-                : "bg-[var(--ms-card)] text-[var(--ms-ink-2)] border-[var(--ms-border)]",
-            )}
-          >
-            {item.label}
-            {item.count !== undefined ? ` (${item.count})` : ""}
-          </button>
-        );
-      })}
+    <div className={cn("relative -mx-4", className)}>
+      <div className="flex items-center gap-2 overflow-x-auto ms-no-scrollbar px-4 pr-6 py-0.5">
+        {list.map((item) => {
+          const active = item.id === value;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onChange(item.id)}
+              className={cn(
+                "shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12.5px] font-medium border whitespace-nowrap transition-all cursor-pointer active:scale-95",
+                active
+                  ? "bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)] border-[var(--ms-brand-600-a40)]"
+                  : "bg-[var(--ms-card)] text-[var(--ms-ink-2)] border-[var(--ms-border)]",
+              )}
+            >
+              {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+              <span>{item.label}</span>
+              {item.count !== undefined && (
+                <span className="text-[11px] opacity-75 tabular-nums">({item.count})</span>
+              )}
+            </button>
+          );
+        })}
+        <span className="w-3 shrink-0" aria-hidden="true" />
+      </div>
     </div>
   );
 }
@@ -496,25 +516,29 @@ export function ExtendedFAB({
   icon,
   label,
   onClick,
+  collapsed = false,
   className,
 }: {
   icon: React.ReactNode;
   label: string;
   onClick: () => void;
+  collapsed?: boolean;
   className?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      aria-label={label}
       style={{ boxShadow: "var(--ms-shadow-float)" }}
       className={cn(
-        "fixed right-4 z-30 inline-flex items-center gap-2 px-4 h-12 rounded-2xl bg-[var(--ms-brand-600)] text-white text-[14px] font-semibold active:scale-95 transition-transform cursor-pointer",
+        "fixed z-30 ms-fab-bottom ms-fab-hide-kb inline-flex items-center justify-center bg-[var(--ms-brand-600)] text-white text-[14px] font-semibold active:scale-95 transition-all duration-200 cursor-pointer",
+        collapsed ? "h-12 w-12 rounded-full px-0" : "h-12 gap-2 px-4 rounded-2xl",
         className,
       )}
     >
-      {icon}
-      <span>{label}</span>
+      <span className="shrink-0 flex items-center justify-center">{icon}</span>
+      {!collapsed && <span className="whitespace-nowrap">{label}</span>}
     </button>
   );
 }
@@ -1052,6 +1076,162 @@ export function SegmentedChips<T extends string = string>({
           active={item.id === value}
           onClick={() => onChange(item.id as T)}
         />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * R7-00: DatePill — renders dates consistently as a pill with calendar icon.
+ */
+export function DatePill({
+  date,
+  endDate,
+  labelPrefix,
+  overdue = false,
+  className,
+}: {
+  date: unknown;
+  endDate?: unknown;
+  labelPrefix?: string;
+  overdue?: boolean;
+  className?: string;
+}) {
+  const formatted = endDate !== undefined ? formatDateRange(date, endDate) : formatDate(date);
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11.5px] font-medium tabular-nums border whitespace-nowrap",
+        overdue
+          ? "bg-[var(--ms-error-bg)] text-[var(--ms-error)] border-[var(--ms-error-border)]"
+          : "bg-[var(--ms-page)] text-[var(--ms-ink-2)] border-[var(--ms-border)]",
+        className,
+      )}
+    >
+      <Calendar className="h-3 w-3 shrink-0 opacity-80" />
+      <span>{labelPrefix ? `${labelPrefix} ${formatted}` : formatted}</span>
+    </span>
+  );
+}
+
+/**
+ * R7-00: DataRowCard — standard mobile capsule card replacing wide tables.
+ */
+export function DataRowCard({
+  left,
+  title,
+  subtitle,
+  rightValue,
+  status,
+  date,
+  overdue = false,
+  onClick,
+  showChevron = Boolean(onClick),
+  footer,
+  className,
+}: {
+  left: React.ReactNode;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  rightValue?: React.ReactNode;
+  status?: React.ReactNode;
+  date?: React.ReactNode;
+  overdue?: boolean;
+  onClick?: () => void;
+  showChevron?: boolean;
+  footer?: React.ReactNode;
+  className?: string;
+}) {
+  const Wrapper = onClick ? "button" : "div";
+  return (
+    <div
+      className={cn(
+        "ms-card !rounded-[16px] overflow-hidden transition-all duration-150",
+        onClick && "active:scale-[0.98]",
+        className,
+      )}
+    >
+      <Wrapper
+        type={onClick ? "button" : undefined}
+        onClick={onClick}
+        className={cn(
+          "w-full flex items-center gap-3 p-4 max-[360px]:p-3.5 text-left",
+          onClick && "cursor-pointer active:bg-[var(--ms-page)]",
+        )}
+      >
+        <div className="shrink-0">{left}</div>
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="text-[15px] font-semibold text-[var(--ms-ink)] truncate leading-snug">{title}</div>
+          {subtitle && (
+            <div className="text-[13px] text-[var(--ms-ink-3)] truncate leading-snug">{subtitle}</div>
+          )}
+          {date && <div className="pt-1">{typeof date === "string" ? <DatePill date={date} overdue={overdue} /> : date}</div>}
+        </div>
+        {(rightValue !== undefined || status || showChevron) && (
+          <div className="shrink-0 flex items-center gap-2">
+            <div className="text-right space-y-1">
+              {rightValue !== undefined && (
+                <div className="text-[15px] font-semibold text-[var(--ms-ink)] tabular-nums leading-tight">
+                  {rightValue}
+                </div>
+              )}
+              {status && <div className="flex justify-end">{status}</div>}
+            </div>
+            {showChevron && <ChevronRight className="h-4 w-4 text-[var(--ms-ink-3)] shrink-0" />}
+          </div>
+        )}
+      </Wrapper>
+      {footer && <div className="px-4 pb-3.5 pt-0 border-t border-[var(--ms-divider)]/60">{footer}</div>}
+    </div>
+  );
+}
+
+/**
+ * R7-00: StickyActionBar — glass bar pinned above mobile bottom nav.
+ */
+export function StickyActionBar({
+  helperText,
+  children,
+  className,
+}: {
+  helperText?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      style={{ bottom: "calc(var(--ms-bottomnav-h) + var(--ms-safe-bottom) + 4px)" }}
+      className={cn(
+        "fixed inset-x-4 z-30 ms-glass rounded-[20px] px-4 py-3 shadow-lg space-y-2",
+        className,
+      )}
+    >
+      {helperText && (
+        <p className="text-[11.5px] text-[var(--ms-ink-3)] text-center leading-snug">{helperText}</p>
+      )}
+      {children}
+    </div>
+  );
+}
+
+/**
+ * R7-00: SkeletonCardList — shimmer placeholder matching DataRowCard.
+ */
+export function SkeletonCardList({ count = 4 }: { count?: number }) {
+  return (
+    <div className="space-y-3" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: count }).map((_, idx) => (
+        <div key={idx} className="ms-card !rounded-[16px] p-4 flex items-center gap-3">
+          <SkeletonBlock className="h-11 w-11 rounded-full shrink-0" />
+          <div className="flex-1 space-y-2 min-w-0">
+            <SkeletonBlock className="h-4 w-2/3" />
+            <SkeletonBlock className="h-3 w-1/2" />
+          </div>
+          <div className="space-y-2 shrink-0 flex flex-col items-end">
+            <SkeletonBlock className="h-4 w-16" />
+            <SkeletonBlock className="h-5 w-14 rounded-full" />
+          </div>
+        </div>
       ))}
     </div>
   );

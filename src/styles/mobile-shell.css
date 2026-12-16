@@ -63,6 +63,9 @@
 
   --ms-shadow-card: 0 4px 14px rgba(0, 0, 0, 0.06);
   --ms-shadow-float: 0 8px 24px rgba(0, 0, 0, 0.14);
+
+  --ms-bottomnav-h: 76px;
+  --ms-safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .dark,
@@ -220,4 +223,37 @@
 .ms-no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* R7-00: Glass chrome, safe-area FAB & sticky bar positioning */
+.ms-glass {
+  background-color: rgba(255, 255, 255, 0.85);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--ms-border);
+}
+.dark .ms-glass,
+[data-theme="dark"] .ms-glass {
+  background-color: rgba(31, 41, 55, 0.85);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .ms-glass {
+    background-color: var(--ms-card);
+  }
+}
+
+.ms-fab-bottom {
+  bottom: calc(var(--ms-bottomnav-h) + var(--ms-safe-bottom) + 16px);
+  right: 16px;
+}
+
+.ms-scroll-fab-pad {
+  padding-bottom: calc(var(--ms-bottomnav-h) + var(--ms-safe-bottom) + 88px);
+}
+
+body.keyboard-open .ms-fab-hide-kb,
+body.sheet-open .ms-fab-hide-kb {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.9);
 }
