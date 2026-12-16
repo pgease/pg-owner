@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { invalidateMoney } from "@/lib/queryInvalidation";
 import { authStorage } from "@/api/http";
 import { useApp } from "@/context/AppContext";
 import {
@@ -852,11 +853,44 @@ export function usePostManualRentMutation(propertyId?: string | null) {
       if (!propertyId) throw new Error("Select a PG first");
       return postManualRentCollection(propertyId, payload);
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["rent-collection-dashboard"] });
-      qc.invalidateQueries({ queryKey: ["rent-collection-history"] });
-      qc.invalidateQueries({ queryKey: ["tenant-activity-logs"] });
-      qc.invalidateQueries({ queryKey: ["activityLogs"] });
+    onMutate: async (payload) => {
+      await qc.cancelQueries({ queryKey: ["rent-collection-dashboard"] });
+      const previousDashboards = qc.getQueriesData<any>({ queryKey: ["rent-collection-dashboard"] });
+      const paidAmount = Number((payload as any)?.amountPaid ?? (payload as any)?.amount ?? 0);
+      const rtId = (payload as any)?.roomTenantId;
+      const tId = (payload as any)?.tenantId;
+
+      if (paidAmount > 0 && (rtId || tId)) {
+        qc.setQueriesData<any>({ queryKey: ["rent-collection-dashboard"] }, (old: any) => {
+          if (!old || !Array.isArray(old.unpaidTenants)) return old;
+          const nextUnpaid = old.unpaidTenants.filter((row: any) => {
+            const matches = (rtId && row.roomTenantId === rtId) || (tId && row.tenantId === tId);
+            if (!matches) return true;
+            const currentOut = Number(row.amountOutstanding ?? row.amountDue ?? 0);
+            return currentOut - paidAmount > 0.5;
+          });
+          return {
+            ...old,
+            unpaidTenants: nextUnpaid,
+            totalCollected: Number(old.totalCollected ?? 0) + paidAmount,
+            totalOutstanding: Math.max(0, Number(old.totalOutstanding ?? 0) - paidAmount),
+          };
+        });
+      }
+      return { previousDashboards };
+    },
+    onError: (_err, _payload, context) => {
+      if (context?.previousDashboards) {
+        for (const [key, data] of context.previousDashboards) {
+          qc.setQueryData(key, data);
+        }
+      }
+    },
+    onSuccess: (_data, payload) => {
+      invalidateMoney(qc, propertyId, {
+        tenantId: (payload as any)?.tenantId,
+        roomTenantId: (payload as any)?.roomTenantId,
+      });
     },
   });
 }
@@ -1251,8 +1285,7 @@ export function useAddElectricityDuesMutation(propertyId: string | null | undefi
     mutationFn: (body: Parameters<typeof addElectricityDues>[2]) =>
       addElectricityDues(propertyId!, roomTenantId!, body),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['electricityDues', propertyId, roomTenantId] });
-      queryClient.invalidateQueries({ queryKey: ['rentCollectionDashboard'] });
+      invalidateMoney(queryClient, propertyId, { roomTenantId });
     },
   });
 }
@@ -1263,8 +1296,7 @@ export function useUpdateElectricityDuesMutation(propertyId: string | null | und
     mutationFn: ({ duesId, body }: { duesId: string; body: Parameters<typeof updateElectricityDues>[3] }) =>
       updateElectricityDues(propertyId!, roomTenantId!, duesId, body),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['electricityDues', propertyId, roomTenantId] });
-      queryClient.invalidateQueries({ queryKey: ['rentCollectionDashboard'] });
+      invalidateMoney(queryClient, propertyId, { roomTenantId });
     },
   });
 }
@@ -1274,8 +1306,7 @@ export function useDeleteElectricityDuesMutation(propertyId: string | null | und
   return useMutation({
     mutationFn: (duesId: string) => deleteElectricityDues(propertyId!, roomTenantId!, duesId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['electricityDues', propertyId, roomTenantId] });
-      queryClient.invalidateQueries({ queryKey: ['rentCollectionDashboard'] });
+      invalidateMoney(queryClient, propertyId, { roomTenantId });
     },
   });
 }

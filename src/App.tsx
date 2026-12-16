@@ -80,13 +80,35 @@ const queryClient = new QueryClient({
     queries: {
       staleTime: 30_000,
       retry: 1,
-      refetchOnWindowFocus: false,
+      refetchOnWindowFocus: !isAppShell(),
     },
     mutations: {
       retry: 0,
     },
   },
 });
+
+const AppResumeRefresher = () => {
+  useEffect(() => {
+    if (!isAppShell()) return;
+    const capApp = (window as any)?.Capacitor?.Plugins?.App;
+    if (!capApp?.addListener) return;
+    let listener: { remove: () => void } | undefined;
+    Promise.resolve(
+      capApp.addListener("appStateChange", ({ isActive }: { isActive: boolean }) => {
+        if (isActive) {
+          void queryClient.invalidateQueries({ refetchType: "active" });
+        }
+      }),
+    ).then((handle) => {
+      listener = handle;
+    }).catch(() => {});
+    return () => {
+      listener?.remove?.();
+    };
+  }, []);
+  return null;
+};
 
 const AndroidBackManager = () => {
   const location = useLocation();
@@ -213,6 +235,7 @@ const App = () => {
   return (
   <GlobalErrorBoundary>
     <QueryClientProvider client={queryClient}>
+      <AppResumeRefresher />
       <TooltipProvider>
         <Toaster />
         <Sonner />
