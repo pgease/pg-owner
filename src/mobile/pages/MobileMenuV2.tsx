@@ -49,8 +49,8 @@ import {
   ListRow,
   MobileCard,
   SectionHeader,
-  StatusChip,
 } from "@/mobile/components/ui/Primitives";
+import { CreditsCard } from "@/mobile/components/ui/CreditsCard";
 import pgeaseIconColor from "@/assets/pgease-icon-color.png";
 import { applyTheme } from "@/utils/theme";
 
@@ -190,42 +190,33 @@ export default function MobileMenuV2() {
       <div className="px-4 pt-4 space-y-5">
         {/* Profile + Premium Plan Combined Hero Card */}
         <MobileCard className="p-0 overflow-hidden">
-          <button
-            type="button"
-            onClick={() => navigate("/settings")}
-            className="w-full p-4 flex items-center gap-3 text-left cursor-pointer"
-          >
-            <Avatar name={ownerName} src={(owner as any)?.profilePhotoUrl} size={52} />
-            <div className="min-w-0 flex-1">
-              <div className="text-[16px] font-semibold text-[var(--ms-ink)] truncate">{ownerName}</div>
-              <div className="flex items-center gap-1.5 text-[12px] text-[var(--ms-ink-3)] mt-0.5">
-                <Phone className="h-3.5 w-3.5" />
-                <span>{ownerPhone || "Owner Account"}</span>
+          <div className="p-4 space-y-3.5">
+            <div className="flex items-center gap-3.5">
+              <Avatar name={ownerName} src={(owner as any)?.profilePhotoUrl} size={56} />
+              <div className="min-w-0 flex-1">
+                <div className="text-[17px] font-semibold text-[var(--ms-ink)] truncate">{ownerName}</div>
+                <div className="flex items-center gap-1.5 text-[13px] text-[var(--ms-ink-2)] mt-0.5 tabular-nums">
+                  <Phone className="h-3.5 w-3.5 text-[var(--ms-brand-text)] shrink-0" />
+                  <span>{ownerPhone || "Owner Account"}</span>
+                </div>
+                {(owner as any)?.email && (
+                  <p className="text-[12px] text-[var(--ms-ink-3)] truncate mt-0.5">{(owner as any).email}</p>
+                )}
               </div>
-              <div className="mt-2 flex flex-col items-stretch gap-1.5">
-                <StatusChip
-                  className="h-8 w-full min-w-0 justify-start"
-                  tone={summary.kycCredits !== undefined && summary.kycCredits <= tokens.lowCreditsThreshold ? "error" : "teal"}
-                  icon={<Coins className="h-3 w-3" />}
-                  label={formatKycChip(
-                    summary.kycCredits,
-                    summary.kycCredits !== undefined && summary.kycCredits <= tokens.lowCreditsThreshold,
-                  )}
-                  onClick={() => navigate("/tenants/kyc?type=kyc")}
-                />
-                <StatusChip
-                  className="h-8 w-full min-w-0 justify-start"
-                  tone={summary.kycAgreementCredits !== undefined && summary.kycAgreementCredits <= tokens.lowCreditsThreshold ? "error" : "info"}
-                  icon={<ShieldCheck className="h-3 w-3" />}
-                  label={formatRentAgreementChip(
-                    summary.kycAgreementCredits,
-                    summary.kycAgreementCredits !== undefined && summary.kycAgreementCredits <= tokens.lowCreditsThreshold,
-                  )}
-                  onClick={() => navigate("/tenants/kyc?type=agreement")}
-                />
-              </div>
+              <button
+                type="button"
+                onClick={() => navigate("/settings")}
+                className="px-3 py-1.5 rounded-xl bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)] text-[12px] font-semibold shrink-0 active:scale-95 transition-transform cursor-pointer"
+              >
+                Edit profile
+              </button>
             </div>
-          </button>
+
+            <CreditsCard
+              kycCredits={summary.kycCredits}
+              kycAgreementCredits={summary.kycAgreementCredits}
+            />
+          </div>
 
           <div className="ms-premium-gradient text-white px-4 py-3 flex items-center justify-between gap-3">
             {entitlements.isLoading ? (
