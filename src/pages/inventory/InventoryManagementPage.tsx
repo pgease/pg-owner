@@ -3,15 +3,16 @@ import { useNavigate } from 'react-router-dom';
 import {
   Package,
   Layers,
-  Table as TableIcon,
-  Sparkles,
+  BedDouble,
+  CheckCircle2,
   Loader2,
   RefreshCw,
   MoreVertical,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/common/PageHeader';
-import { SegmentedChips } from '@/components/shared/UiKit';
+import { DataRowCard, FilterChips, IconTile, StatusChip } from '@/mobile/components/ui/Primitives';
+import { useAllRoomsAndCounts } from '@/hooks/usePropertyOwnerQueries';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,7 +43,13 @@ export const InventoryManagementPage = () => {
 
   const currentPropertyId = validPgId(selectedPgId) || validPgId(properties?.[0]?.id);
 
-  const [activeTab, setActiveTab] = useState<'templates' | 'catalog'>('templates');
+  const [activeTab, setActiveTab] = useState<'rooms' | 'templates' | 'catalog'>('rooms');
+  const roomsQuery = useAllRoomsAndCounts(currentPropertyId || undefined);
+  const roomsList: any[] = Array.isArray((roomsQuery.data as any)?.rooms)
+    ? (roomsQuery.data as any).rooms
+    : Array.isArray(roomsQuery.data)
+      ? (roomsQuery.data as any[])
+      : [];
   const [loading, setLoading] = useState(false);
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [templates, setTemplates] = useState<InventoryTemplate[]>([]);
@@ -114,21 +121,6 @@ export const InventoryManagementPage = () => {
         action={
           <div className="flex items-center gap-2">
             <Button
-              variant="outline"
-              size="sm"
-              onClick={handleSyncMaster}
-              disabled={syncing || loading || !currentPropertyId}
-              className="h-9 text-xs border-teal-300 text-teal-800 bg-teal-50/60 hover:bg-teal-100 gap-1.5 font-semibold"
-            >
-              {syncing ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Sparkles className="h-3.5 w-3.5 text-teal-600" />
-              )}
-              Sync Master
-            </Button>
-
-            <Button
               size="sm"
               onClick={() => {
                 setSelectedTemplateForAssign(templates[0] || null);
@@ -138,7 +130,7 @@ export const InventoryManagementPage = () => {
               className="h-9 text-xs bg-teal-600 hover:bg-teal-700 text-white font-semibold gap-1.5"
             >
               <Layers className="h-3.5 w-3.5" />
-              Bulk Assign
+              Apply template to rooms
             </Button>
 
             <DropdownMenu>
@@ -148,6 +140,10 @@ export const InventoryManagementPage = () => {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={handleSyncMaster} disabled={syncing || loading || !currentPropertyId}>
+                  {syncing ? <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" /> : <Package className="h-3.5 w-3.5 mr-2" />}
+                  Update from master catalog
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={loadData} disabled={loading}>
                   <RefreshCw className={`h-3.5 w-3.5 mr-2 ${loading ? 'animate-spin' : ''}`} />
                   Refresh inventory
@@ -175,18 +171,61 @@ export const InventoryManagementPage = () => {
             </div>
           )}
 
-          <div className="overflow-x-auto pb-1">
-            <SegmentedChips
-              value={activeTab}
-              onChange={(v) => setActiveTab(v as 'templates' | 'catalog')}
-              options={[
-                { id: 'templates', label: 'Inventory Templates', count: templates.length },
-                { id: 'catalog', label: 'Item Catalog & Values', count: catalog.length },
-              ]}
-            />
-          </div>
+          <FilterChips
+            value={activeTab}
+            onChange={(v) => setActiveTab(v as 'rooms' | 'templates' | 'catalog')}
+            items={[
+              { id: 'rooms', label: 'Rooms', count: roomsList.length },
+              { id: 'templates', label: 'Templates', count: templates.length },
+              { id: 'catalog', label: 'Item catalog', count: catalog.length },
+            ]}
+          />
 
-          {activeTab === 'templates' ? (
+          {activeTab === 'rooms' ? (
+            <div className="space-y-3">
+              {roomsList.length === 0 ? (
+                <div className="rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-card)] p-6 text-center space-y-2">
+                  <p className="text-[14px] font-semibold text-[var(--ms-ink)]">Set up room inventory in 2 steps</p>
+                  <p className="text-[12.5px] text-[var(--ms-ink-3)]">
+                    1. Create an inventory template · 2. Apply it to your rooms for rental agreements.
+                  </p>
+                  <Button
+                    size="sm"
+                    className="mt-2 bg-teal-600 hover:bg-teal-700 text-white"
+                    onClick={() => setActiveTab('templates')}
+                  >
+                    Go to Templates
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {roomsList.map((room: any) => {
+                    const tpl = templates.find((t: any) => t.id === room.inventoryTemplateId);
+                    const beds = Number(room.totalBeds ?? room.capacity ?? 0);
+                    return (
+                      <DataRowCard
+                        key={room.id}
+                        left={<IconTile icon={<BedDouble className="h-4 w-4" />} tone="teal" size="md" />}
+                        title={`Room ${room.roomNumber || '—'}`}
+                        subtitle={`${beds} bed${beds === 1 ? '' : 's'}${tpl ? ` · Template: ${tpl.name}` : ' · No template assigned'}`}
+                        status={
+                          <StatusChip
+                            label="Used in agreements"
+                            tone="success"
+                            icon={<CheckCircle2 className="h-3 w-3" />}
+                          />
+                        }
+                        onClick={() => {
+                          setSelectedTemplateForAssign(tpl || templates[0] || null);
+                          setBulkAssignOpen(true);
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : activeTab === 'templates' ? (
             <InventoryTemplatesManager
               pgId={currentPropertyId || ''}
               catalog={catalog}
