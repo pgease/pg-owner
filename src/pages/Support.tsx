@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Phone, Mail, MessageCircle, Sparkles, Clock, BookOpen, ExternalLink, Send, UserCheck } from "lucide-react";
+import { Phone, Mail, Clock, BookOpen, ExternalLink, Send, IndianRupee, Users, FileText, Smartphone, Crown, HelpCircle } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import { isAppShell } from "@/lib/appShell";
 import { AccountManagerSheet } from "@/components/common/AccountManagerSheet";
 import { useSupportLinks } from "@/hooks/useSupportLinks";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,7 +27,15 @@ import {
   supportWhatsAppUrl,
 } from "@/config/links";
 
-const CATEGORIES = ["Rent & payments", "Tenants & KYC", "Rooms & property setup", "Plans & billing", "Staff & permissions", "Something else"];
+const TOPICS = [
+  { id: "Rent & payments", icon: IndianRupee },
+  { id: "Tenants & KYC", icon: Users },
+  { id: "Agreements", icon: FileText },
+  { id: "App issue", icon: Smartphone },
+  { id: "Billing / plan", icon: Crown },
+  { id: "Other", icon: HelpCircle },
+];
+const CATEGORIES = TOPICS.map((t) => t.id);
 
 /** Navigation-only FAQs — every answer points at a real screen in this app. */
 const FAQS: { q: string; a: string; to?: string; toLabel?: string }[] = [
@@ -72,10 +82,13 @@ const Support = () => {
   const selectedPg = properties.find((p) => p.id === selectedPgId);
   const { manager, hasManager } = useSupportLinks();
   const [managerSheetOpen, setManagerSheetOpen] = useState(false);
-  const ownerName = authStorage.getPropertyOwner()?.name ?? "";
+  const ownerObj = authStorage.getPropertyOwner();
+  const ownerName = ownerObj?.name ?? "";
+  const ownerId = ownerObj?.id ?? "";
 
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [message, setMessage] = useState("");
+  const [sentConfirmation, setSentConfirmation] = useState(false);
 
   const buildMessage = () =>
     [
@@ -86,13 +99,16 @@ const Support = () => {
       ownerName ? `From: ${ownerName}` : null,
       ``,
       message.trim(),
+      ``,
+      `—`,
+      `Platform: ${isAppShell() ? "Owner Android App" : "Owner Web"} · Owner ID: ${ownerId ? ownerId.slice(0, 8) : "N/A"}`,
     ]
       .filter((l) => l !== null)
       .join("\n");
 
   const requireMessage = () => {
-    if (message.trim().length < 5) {
-      toast({ title: "Tell us a bit more", description: "Please describe the issue so we can help quickly.", variant: "destructive" });
+    if (message.trim().length < 10) {
+      toast({ title: "Tell us a bit more", description: "Please write at least 10 characters so we can help quickly.", variant: "destructive" });
       return false;
     }
     return true;
@@ -100,11 +116,13 @@ const Support = () => {
 
   const sendViaWhatsApp = () => {
     if (!requireMessage()) return;
+    setSentConfirmation(true);
     window.open(supportWhatsAppUrl(buildMessage()), "_blank", "noopener,noreferrer");
   };
 
   const sendViaEmail = () => {
     if (!requireMessage()) return;
+    setSentConfirmation(true);
     window.location.href = supportMailtoUrl(`[${category}] Support request${selectedPg ? ` – ${selectedPg.name}` : ""}`, buildMessage());
   };
 
@@ -119,12 +137,14 @@ const Support = () => {
       {/* Contact channels */}
       <section aria-label="Contact support" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <ChannelCard
-          icon={<MessageCircle className="h-5 w-5" />}
+          icon={<WhatsAppIcon className="h-5 w-5 text-[#25D366]" />}
           title="WhatsApp"
-          description="Fastest way to reach us during support hours."
+          description="Usually replies in 10 min during support hours."
           action={
-            <Button asChild className="w-full">
-              <a href={supportWhatsAppUrl()} target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
+            <Button asChild className="w-full bg-[#25D366] hover:bg-[#1EB956] text-white gap-2">
+              <a href={supportWhatsAppUrl()} target="_blank" rel="noopener noreferrer">
+                <WhatsAppIcon className="h-4 w-4 shrink-0" /> Chat on WhatsApp
+              </a>
             </Button>
           }
           meta={SUPPORT_PHONE_DISPLAY}
@@ -134,20 +154,31 @@ const Support = () => {
           title="Call us"
           description="Speak to the support team directly."
           action={
-            <Button asChild variant="outline" className="w-full">
-              <a href={SUPPORT_PHONE_TEL}>Call {SUPPORT_PHONE_DISPLAY}</a>
+            <Button asChild variant="outline" className="w-full gap-2">
+              <a href={SUPPORT_PHONE_TEL}>
+                <Phone className="h-4 w-4 shrink-0 text-[var(--ms-brand-text)]" /> Call {SUPPORT_PHONE_DISPLAY}
+              </a>
             </Button>
           }
           meta={SUPPORT_HOURS}
         />
         {hasManager && manager && (
           <ChannelCard
-            icon={<UserCheck className="h-5 w-5" />}
-            title="Account Manager"
-            description={manager.designation || "Direct onboarding & PG setup guidance."}
+            icon={
+              <div className="relative h-9 w-9">
+                <img
+                  src={(manager as any).photoUrl || "/images/account-manager-avatar.svg"}
+                  alt={manager.name}
+                  className="h-9 w-9 rounded-full object-cover border border-[var(--ms-border)]"
+                />
+                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
+              </div>
+            }
+            title={manager.name}
+            description={manager.designation || "Dedicated Account Manager"}
             action={
               <Button type="button" variant="outline" className="w-full" onClick={() => setManagerSheetOpen(true)}>
-                Meet {manager.name}
+                Contact {manager.name.split(" ")[0]}
               </Button>
             }
             meta={manager.workingHours || manager.phone}
@@ -176,18 +207,28 @@ const Support = () => {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="support-category">What is this about?</Label>
-              <Select value={category} onValueChange={setCategory}>
-                <SelectTrigger id="support-category">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CATEGORIES.map((c) => (
-                    <SelectItem key={c} value={c}>{c}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="space-y-2">
+              <Label>What is this about?</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {TOPICS.map(({ id, icon: TopicIcon }) => {
+                  const active = category === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setCategory(id)}
+                      className={`h-10 px-3 rounded-xl border text-xs font-medium flex items-center gap-2 text-left transition-colors cursor-pointer ${
+                        active
+                          ? "bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)] border-[var(--ms-brand-600-a40)]"
+                          : "bg-background text-foreground border-border"
+                      }`}
+                    >
+                      <TopicIcon className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{id}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             {selectedPg ? (
               <div className="space-y-1.5">
@@ -196,21 +237,42 @@ const Support = () => {
               </div>
             ) : null}
             <div className="space-y-1.5">
-              <Label htmlFor="support-message">Describe the issue</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="support-message">Describe the issue</Label>
+                <span className="text-[11px] text-muted-foreground tabular-nums">{message.length}/2000</span>
+              </div>
               <Textarea
                 id="support-message"
-                rows={5}
+                rows={4}
+                maxLength={2000}
                 value={message}
-                onChange={(e) => setMessage(e.target.value)}
+                onChange={(e) => {
+                  setMessage(e.target.value);
+                  if (sentConfirmation) setSentConfirmation(false);
+                }}
                 placeholder="Example: I recorded a rent payment for Room 102 but it still shows as unpaid."
               />
             </div>
+            {sentConfirmation && (
+              <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                Message ready in WhatsApp / Email ✓
+              </p>
+            )}
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button onClick={sendViaWhatsApp} className="gap-1.5 sm:flex-1">
-                <MessageCircle className="h-4 w-4" /> Send on WhatsApp
+              <Button
+                onClick={sendViaWhatsApp}
+                disabled={message.trim().length < 10}
+                className="gap-1.5 sm:flex-1 bg-[#25D366] hover:bg-[#1EB956] text-white"
+              >
+                <WhatsAppIcon className="h-4 w-4 shrink-0" /> Send on WhatsApp
               </Button>
-              <Button onClick={sendViaEmail} variant="outline" className="gap-1.5 sm:flex-1">
-                <Send className="h-4 w-4" /> Send by email
+              <Button
+                onClick={sendViaEmail}
+                disabled={message.trim().length < 10}
+                variant="outline"
+                className="gap-1.5 sm:flex-1"
+              >
+                <Send className="h-4 w-4 shrink-0" /> Send by email
               </Button>
             </div>
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
