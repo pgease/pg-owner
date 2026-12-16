@@ -54,8 +54,8 @@ import { MetricDisplay } from "@/components/common/MetricDisplay";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { ActionMenu } from "@/components/common/ActionMenu";
 import { EmptyState } from "@/components/common/EmptyState";
-import { StatTile, StatTileGrid, SegmentedChips } from "@/components/shared/UiKit";
-import { ListRow, BottomSheet } from "@/mobile/components/ui/Primitives";
+import { StatTile, StatTileGrid } from "@/components/shared/UiKit";
+import { Avatar, BottomSheet, DataRowCard, DatePill, FilterChips, ListRow, StatusChip } from "@/mobile/components/ui/Primitives";
 import { MoreVertical } from "lucide-react";
 import {
   useApproveKycMutation,
@@ -513,11 +513,11 @@ export default function Kyc() {
           title="KYC & Digital Agreements"
           description="Verify tenant identity with DigiLocker Aadhaar verification and manage digital rental agreements."
           action={
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center">
               <Button
                 variant="outline"
                 size="sm"
-                className="border-[var(--gray-300)]"
+                className="border-[var(--ms-brand-600)] text-[var(--ms-brand-text)] bg-[var(--ms-brand-50)]/50 font-semibold h-10 rounded-xl"
                 onClick={() => setTopupOpen(true)}
               >
                 Top up credits
@@ -525,7 +525,7 @@ export default function Kyc() {
               {activeTab === "kyc" ? (
                 <Button
                   size="sm"
-                  className="bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white gap-2 font-medium"
+                  className="bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white gap-1.5 font-semibold h-10 rounded-xl"
                   onClick={() => {
                     if (entitlements.isExpired) {
                       setTrialExpiredFeature("Tenant KYC");
@@ -535,12 +535,12 @@ export default function Kyc() {
                     setRequestKycOpen(true);
                   }}
                 >
-                  <Plus className="h-4 w-4" /> Request tenant KYC
+                  <Plus className="h-4 w-4 shrink-0" /> Request KYC
                 </Button>
               ) : activeTab === "agreements" ? (
                 <Button
                   size="sm"
-                  className="bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white gap-2 font-medium"
+                  className="bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white gap-1.5 font-semibold h-10 rounded-xl"
                   onClick={() => {
                     if (entitlements.isExpired) {
                       setTrialExpiredFeature("Rental Agreements");
@@ -550,15 +550,15 @@ export default function Kyc() {
                     setCreateAgreementOpen(true);
                   }}
                 >
-                  <Plus className="h-4 w-4" /> Create agreement
+                  <Plus className="h-4 w-4 shrink-0" /> Create agreement
                 </Button>
               ) : (
                 <Button
                   size="sm"
-                  className="bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white gap-2 font-medium"
+                  className="bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white gap-1.5 font-semibold h-10 rounded-xl"
                   onClick={() => setTopupOpen(true)}
                 >
-                  <Sparkles className="h-4 w-4" /> Top up credits
+                  <Sparkles className="h-4 w-4 shrink-0" /> Top up
                 </Button>
               )}
             </div>
@@ -593,17 +593,15 @@ export default function Kyc() {
             </StatTileGrid>
 
         {/* Tabs Bar */}
-        <div className="overflow-x-auto pb-1">
-          <SegmentedChips
-            value={activeTab}
-            onChange={(val) => setActiveTab(val as any)}
-            options={[
-              { id: "kyc", label: "Aadhaar KYC", count: kycList.length },
-              { id: "agreements", label: "Rental Agreements", count: agreementsList.length },
-              { id: "credits", label: "Credits & Passbook", count: totalCreditsAvailable },
-            ]}
-          />
-        </div>
+        <FilterChips
+          value={activeTab}
+          onChange={(val) => setActiveTab(val as any)}
+          items={[
+            { id: "kyc", label: "KYC", count: kycList.length },
+            { id: "agreements", label: "Agreements", count: agreementsList.length },
+            { id: "credits", label: "Credits", count: totalCreditsAvailable },
+          ]}
+        />
 
         {/* TAB 1: KYC APPLICATIONS */}
         {activeTab === "kyc" && (
@@ -630,34 +628,29 @@ export default function Kyc() {
               />
             ) : (
               <>
-                <div className="md:hidden divide-y divide-[var(--gray-200)] rounded-xl border border-[var(--gray-200)] overflow-hidden">
+                <div className="md:hidden space-y-2.5">
                   {kycList.map((row: any, i: number) => {
                     const id = row.id || row.kycId;
                     const status = (row.status || "pending").toLowerCase();
                     const isVerified = status === "completed" || status === "approved" || row.processing_done;
                     const tenantName = row.tenantName || row.name || row.tenant?.name || row.roomTenant?.tenant?.name || row.roomTenant?.name || "Tenant";
-                    const phone = row.mobileNumber || row.phone || row.tenant?.phone || row.roomTenant?.tenant?.phone || row.roomTenant?.phone || "—";
+                    const rawPhone = String(row.mobileNumber || row.phone || row.tenant?.phone || row.roomTenant?.tenant?.phone || row.roomTenant?.phone || "").replace(/[^\d]/g, "");
+                    const maskedPhone = rawPhone.length >= 4 ? `••••••${rawPhone.slice(-4)}` : "—";
+                    const roomNo = row.roomNumber || row.room?.roomNumber || row.roomTenant?.room?.roomNumber;
                     return (
-                      <ListRow
+                      <DataRowCard
                         key={id || String(i)}
-                        tone={isVerified ? "green" : status === "rejected" ? "red" : "amber"}
-                        icon={isVerified ? <CheckCircle2 className="h-4 w-4" /> : <Clock className="h-4 w-4" />}
+                        left={<Avatar name={tenantName} size={40} />}
                         title={tenantName}
-                        subtitle={`${phone} · ${isVerified ? "Verified" : status === "rejected" ? "Rejected" : "Pending OTP"}`}
-                        onClick={() => setDetailId(id)}
-                        right={
-                          <button
-                            type="button"
-                            aria-label="KYC details"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setDetailId(id);
-                            }}
-                            className="h-8 w-8 rounded-full flex items-center justify-center text-[var(--gray-500)] cursor-pointer"
-                          >
-                            <MoreVertical className="h-4 w-4" />
-                          </button>
+                        subtitle={`${maskedPhone}${roomNo ? ` · Room ${roomNo}` : ""}`}
+                        date={row.createdAt ? <DatePill date={row.createdAt} /> : undefined}
+                        status={
+                          <StatusChip
+                            label={isVerified ? "Verified" : status === "rejected" ? "Rejected" : "Pending OTP"}
+                            tone={isVerified ? "success" : status === "rejected" ? "error" : "pending"}
+                          />
                         }
+                        onClick={() => setDetailId(id)}
                       />
                     );
                   })}
@@ -801,34 +794,29 @@ export default function Kyc() {
               />
             ) : (
               <>
-                <div className="md:hidden divide-y divide-[var(--gray-200)] rounded-xl border border-[var(--gray-200)] overflow-hidden">
+                <div className="md:hidden space-y-2.5">
                   {kycList.map((row: any, i: number) => {
                     const id = row.id || row.kycId;
                     const status = (row.status || "pending").toLowerCase();
                     const isVerified = status === "completed" || status === "approved" || row.processing_done;
                     const tenantName = row.tenantName || row.name || row.tenant?.name || row.roomTenant?.tenant?.name || row.roomTenant?.name || "Tenant";
-                    const phone = row.mobileNumber || row.phone || row.tenant?.phone || row.roomTenant?.tenant?.phone || row.roomTenant?.phone || "—";
+                    const rawPhone = String(row.mobileNumber || row.phone || row.tenant?.phone || row.roomTenant?.tenant?.phone || row.roomTenant?.phone || "").replace(/[^\d]/g, "");
+                    const maskedPhone = rawPhone.length >= 4 ? `••••••${rawPhone.slice(-4)}` : "—";
+                    const roomNo = row.roomNumber || row.room?.roomNumber || row.roomTenant?.room?.roomNumber;
                     return (
-                      <ListRow
+                      <DataRowCard
                         key={id || String(i)}
-                        tone={isVerified ? "green" : status === "rejected" ? "red" : "amber"}
-                        icon={isVerified ? <CheckCircle2 className="h-4 w-4" /> : <Clock className="h-4 w-4" />}
+                        left={<Avatar name={tenantName} size={40} />}
                         title={tenantName}
-                        subtitle={`${phone} · ${isVerified ? "Verified" : status === "rejected" ? "Rejected" : "Pending OTP"}`}
-                        onClick={() => setDetailId(id)}
-                        right={
-                          <button
-                            type="button"
-                            aria-label="KYC details"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setDetailId(id);
-                            }}
-                            className="h-8 w-8 rounded-full flex items-center justify-center text-[var(--gray-500)] cursor-pointer"
-                          >
-                            <MoreVertical className="h-4 w-4" />
-                          </button>
+                        subtitle={`${maskedPhone}${roomNo ? ` · Room ${roomNo}` : ""}`}
+                        date={row.createdAt ? <DatePill date={row.createdAt} /> : undefined}
+                        status={
+                          <StatusChip
+                            label={isVerified ? "Verified" : status === "rejected" ? "Rejected" : "Pending OTP"}
+                            tone={isVerified ? "success" : status === "rejected" ? "error" : "pending"}
+                          />
                         }
+                        onClick={() => setDetailId(id)}
                       />
                     );
                   })}
