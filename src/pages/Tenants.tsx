@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { buildCsvString, saveAndShareFile } from "@/lib/fileExport";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Plus,
@@ -481,14 +482,12 @@ const Tenants = () => {
       `"${tenantStayStatus(t)}"`,
       `"${formatDate((t as any).roomTenant?.startDate || t.createdAt)}"`,
     ]);
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `Tenants_${new Date().toISOString().split("T")[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const csv = buildCsvString(headers, rows.map((r) => r.map((c) => String(c).replace(/^"|"$/g, ""))));
+    void saveAndShareFile({
+      filename: `Tenants_${new Date().toISOString().split("T")[0]}.csv`,
+      mime: "text/csv;charset=utf-8;",
+      data: csv,
+    });
   };
 
   const handleRowClick = (tenant: PropertyTenant) => {

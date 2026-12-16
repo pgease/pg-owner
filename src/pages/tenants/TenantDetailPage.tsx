@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback } from "react";
+import { buildCsvString, saveAndShareFile } from "@/lib/fileExport";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -1613,25 +1614,15 @@ function TenantDetailContent() {
 
   const handleExportLedgerPDF = () => {
     const headers = ["Amount", "Category", "Due Date", "Status", "Added By"];
-    const csvRows = [
-      headers.join(","),
-      ...passbookRows.map((r) =>
-        [
-          `"${r.amount}"`,
-          `"${r.category}"`,
-          `"${r.dueDate}"`,
-          `"${r.status}"`,
-          `"${r.addedBy}"`,
-        ].join(",")
-      ),
-    ].join("\n");
-
-    const link = document.createElement("a");
-    link.href = encodeURI("data:text/csv;charset=utf-8," + csvRows);
-    link.download = `Tenant_Passbook_${form.name || tenant?.name || "Tenant"}_${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const csvRows = buildCsvString(
+      headers,
+      passbookRows.map((r) => [r.amount, r.category, r.dueDate, r.status, r.addedBy]),
+    );
+    void saveAndShareFile({
+      filename: `Tenant_Passbook_${(form.name || tenant?.name || "Tenant").replace(/\s+/g, "_")}_${new Date().toISOString().slice(0, 10)}.csv`,
+      mime: "text/csv;charset=utf-8;",
+      data: csvRows,
+    });
   };
 
   const handleCancelEditing = () => {

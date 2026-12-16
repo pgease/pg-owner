@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from "react";
+import { buildCsvString, saveAndShareFile } from "@/lib/fileExport";
 import { useLocation, useNavigate } from "react-router-dom";
 import { MobileRentHeaderSection, type RentMobileSubTab } from "@/mobile/pages/MobileRentV2";
 import { IconTile } from "@/mobile/components/ui/Primitives";
@@ -777,33 +778,28 @@ export const RentPayments = () => {
     await reviewPayment.reject(activeVerification);
   };
 
-  // Export to CSV
+  // Export to CSV (R7-16: plain numbers, DD-MMM-YYYY dates, native Documents/PG Ease save + share)
   const handleExportCSV = () => {
     if (filteredRows.length === 0) return;
     const headers = ["Tenant", "Phone", "Room", "Monthly Rent", "Paid", "Due", "Status", "Due Date"];
-    const csvContent =
-      "data:text/csv;charset=utf-8," +
-      [
-        headers.join(","),
-        ...filteredRows.map((r) =>
-          [
-            `"${r.tenantName}"`,
-            `"${r.phone}"`,
-            `"${r.roomNumber}"`,
-            `"${r.monthlyRent}"`,
-            `"${r.amountPaid}"`,
-            `"${r.amountDue}"`,
-            `"${r.status}"`,
-            `"${r.dueDate}"`,
-          ].join(",")
-        ),
-      ].join("\n");
-    const link = document.createElement("a");
-    link.href = encodeURI(csvContent);
-    link.download = `Rent_Register_${MONTH_NAMES[month - 1]}_${year}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const csv = buildCsvString(
+      headers,
+      filteredRows.map((r) => [
+        r.tenantName,
+        r.phone,
+        r.roomNumber,
+        Number(r.monthlyRent || 0),
+        Number(r.amountPaid || 0),
+        Number(r.amountDue || 0),
+        r.status,
+        r.dueDate ? formatDate(r.dueDate) : "",
+      ]),
+    );
+    void saveAndShareFile({
+      filename: `Rent_Register_${MONTH_NAMES[month - 1]}_${year}.csv`,
+      mime: "text/csv;charset=utf-8;",
+      data: csv,
+    });
   };
 
   // Open Passbook for row
@@ -825,7 +821,7 @@ export const RentPayments = () => {
     setHistoryPage(1);
   };
 
-  // Export History Ledger to CSV
+  // Export History Ledger to CSV (R7-16)
   const handleExportHistoryCSV = () => {
     const items = historyRows;
     if (items.length === 0) return;
@@ -843,33 +839,28 @@ export const RentPayments = () => {
       "Reference / UTR",
       "Status",
     ];
-    const csvContent =
-      "data:text/csv;charset=utf-8," +
-      [
-        headers.join(","),
-        ...items.map((r) =>
-          [
-            `"${r.id}"`,
-            `"${r.paidAt ? formatDate(r.paidAt) : ""}"`,
-            `"${r.tenantName || ""}"`,
-            `"${exportPhone(r.tenantPhone)}"`,
-            `"${r.roomNumber || ""}"`,
-            `"${MONTH_NAMES[r.periodMonth - 1] || r.periodMonth}"`,
-            `"${r.periodYear}"`,
-            `"${r.amountPaid}"`,
-            `"${r.rentAmount}"`,
-            `"${r.paymentMethod || ""}"`,
-            `"${r.reference || ""}"`,
-            `"${exportStatusLabel(collectionDisplayStatus(r))}"`,
-          ].join(",")
-        ),
-      ].join("\n");
-    const link = document.createElement("a");
-    link.href = encodeURI(csvContent);
-    link.download = `Payment_History_${selectedPg?.name?.replace(/\s+/g, "_") || "PG"}_${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const csv = buildCsvString(
+      headers,
+      items.map((r) => [
+        r.id,
+        r.paidAt ? formatDate(r.paidAt) : "",
+        r.tenantName || "",
+        exportPhone(r.tenantPhone),
+        r.roomNumber || "",
+        MONTH_NAMES[r.periodMonth - 1] || r.periodMonth,
+        r.periodYear,
+        Number(r.amountPaid || 0),
+        Number(r.rentAmount || 0),
+        r.paymentMethod || "",
+        r.reference || "",
+        exportStatusLabel(collectionDisplayStatus(r)),
+      ]),
+    );
+    void saveAndShareFile({
+      filename: `Payment_History_${selectedPg?.name?.replace(/\s+/g, "_") || "PG"}_${new Date().toISOString().slice(0, 10)}.csv`,
+      mime: "text/csv;charset=utf-8;",
+      data: csv,
+    });
   };
 
   // Open Receipt Modal

@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { saveAndShareFile } from "@/lib/fileExport";
 import type { PropertyTenant } from "@/api/propertyOwner";
 import {
   tenantBedNo,
@@ -474,7 +475,15 @@ export function exportReportToExcel(
   // 4. Trigger Download
   const timestamp = Date.now();
   const filename = `${options.reportType.toLowerCase()}_${options.pgName.replace(/\s+/g, "_")}_${timestamp}.xlsx`;
-  XLSX.writeFile(wb, filename);
+  const bytes = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+  const blob = new Blob([bytes], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  void saveAndShareFile({
+    filename,
+    mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    data: blob,
+  });
 }
 
 /**
@@ -503,17 +512,11 @@ export function exportReportToCsv(
     )
     .join("\n");
 
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.setAttribute("href", url);
   const timestamp = Date.now();
-  link.setAttribute(
-    "download",
-    `${options.reportType.toLowerCase()}_${options.pgName.replace(/\s+/g, "_")}_${timestamp}.csv`
-  );
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  const filename = `${options.reportType.toLowerCase()}_${options.pgName.replace(/\s+/g, "_")}_${timestamp}.csv`;
+  void saveAndShareFile({
+    filename,
+    mime: "text/csv;charset=utf-8;",
+    data: csvContent,
+  });
 }
