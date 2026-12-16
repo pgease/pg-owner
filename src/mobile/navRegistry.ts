@@ -1,4 +1,5 @@
 import { SUPPORT_PHONE_DISPLAY } from "@/config/links";
+import { isAppShell } from "@/lib/appShell";
 
 export type RegistryCategory =
   | "tab"
@@ -22,6 +23,7 @@ export interface NavRegistryItem {
   tab?: "dashboard" | "mypg" | "tenants" | "rent" | "menu";
   category: RegistryCategory;
   keywords: string[];
+  appHidden?: boolean;
   gating?: {
     planFeature?: string;
     permission?: string;
@@ -540,6 +542,7 @@ export const NAV_REGISTRY: NavRegistryItem[] = [
     category: "account",
     keywords: ["audit", "activity logs", "history", "logs"],
     gating: { planFeature: "audit_logs" },
+    appHidden: true,
   },
   {
     id: "account.referrals",
@@ -607,10 +610,12 @@ export const NAV_REGISTRY: NavRegistryItem[] = [
 export function searchNavRegistry(query: string): NavRegistryItem[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
+  const inApp = isAppShell();
   return NAV_REGISTRY.filter(
     (item) =>
-      item.label.toLowerCase().includes(q) ||
-      (item.subtitle && item.subtitle.toLowerCase().includes(q)) ||
-      item.keywords.some((kw) => kw.toLowerCase().includes(q)),
+      !(inApp && item.appHidden) &&
+      (item.label.toLowerCase().includes(q) ||
+        (item.subtitle && item.subtitle.toLowerCase().includes(q)) ||
+        item.keywords.some((kw) => kw.toLowerCase().includes(q))),
   );
 }

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { isAppShell } from "@/lib/appShell";
 import {
   Bell,
   BookOpen,
@@ -154,7 +155,9 @@ export default function MobileMenuV2() {
     { title: "Complaints", sub: "Manage tenant issues", tone: "red", icon: <MessageSquareWarning className="h-5 w-5" />, to: "/complaints", dangerIcon: true },
     { title: "Announcement", sub: "Broadcast updates to all tenants", tone: "violet", icon: <Megaphone className="h-5 w-5" />, to: "/my-pgs/notices" },
     { title: "KYC & Topup Credits", sub: "Buy credits for KYC verifications", tone: "amber", icon: <CreditCard className="h-5 w-5" />, to: "/tenants/kyc" },
-    { title: "Activity Audit Trail", sub: "View system action logs & history", tone: "indigo", icon: <History className="h-5 w-5" />, to: "/activity-logs" },
+    ...(isAppShell()
+      ? []
+      : [{ title: "Activity Audit Trail", sub: "View system action logs & history", tone: "indigo" as IconTone, icon: <History className="h-5 w-5" />, to: "/activity-logs" }]),
     { title: "Finance", sub: "Monthly income, expenses & net summary", tone: "emerald", icon: <IndianRupee className="h-5 w-5" />, to: "/finance" },
     { title: "Payment Approvals", sub: "Verify tenant Direct UPI & cash claims", tone: "teal", icon: <ShieldCheck className="h-5 w-5" />, to: "/payment-approvals" },
     { title: "Settlement Accounts & UPI", sub: "Bank & UPI for the selected PG", tone: "green", icon: <Landmark className="h-5 w-5" />, to: "/my-pgs/bank" },

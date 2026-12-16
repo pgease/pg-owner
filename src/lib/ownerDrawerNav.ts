@@ -15,6 +15,7 @@ import {
   UserCog,
   type LucideIcon,
 } from "lucide-react";
+import { isAppShell } from "@/lib/appShell";
 
 export interface OwnerDrawerItem {
   label: string;
@@ -79,6 +80,7 @@ export function filterOwnerDrawerGroups(
         if (item.ownerOnly && !isOwner) return false;
         if (item.permissionKey && !isOwner && !can(item.permissionKey)) return false;
         if (item.featureKey && !canUseFeature(item.featureKey)) return false;
+        if (isAppShell() && item.to === "/activity-logs") return false;
         return true;
       }),
     }))

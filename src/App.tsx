@@ -320,9 +320,9 @@ const App = () => {
                         <Route path="/post-pg" element={<PublicListingPage />} />
                         <Route path="/my-pgs/public-listing" element={<PublicListingPage />} />
                         <Route path="/public-listing" element={<PublicListingPage />} />
-                        <Route path="/activity-logs" element={<ActivityLogsPage />} />
-                        <Route path="/audit-logs" element={<ActivityLogsPage />} />
-                        <Route path="/settings/activity-logs" element={<ActivityLogsPage />} />
+                        <Route path="/activity-logs" element={isAppShell() ? <Navigate to="/menu" replace /> : <ActivityLogsPage />} />
+                        <Route path="/audit-logs" element={isAppShell() ? <Navigate to="/menu" replace /> : <ActivityLogsPage />} />
+                        <Route path="/settings/activity-logs" element={isAppShell() ? <Navigate to="/menu" replace /> : <ActivityLogsPage />} />
                         <Route path="/settings" element={<SettingsPage />} />
                         <Route path="/settings/payment-kyc" element={<RequireOwner><PaymentKycPage /></RequireOwner>} />
                         <Route path="/settings/gateway-kyc" element={<RequireOwner><PaymentKycPage /></RequireOwner>} />
