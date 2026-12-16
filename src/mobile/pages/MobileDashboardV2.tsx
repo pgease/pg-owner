@@ -42,7 +42,9 @@ import { useSupportLinks } from "@/hooks/useSupportLinks";
 import { openExternalUrl } from "@/config/links";
 import { AccountManagerSheet } from "@/components/common/AccountManagerSheet";
 import { SetupChecklistCard } from "@/components/dashboard/SetupChecklistCard";
-import { formatCount } from "@/mobile/utils/formatters";
+import { OwnerSupportCommunityCards } from "@/components/dashboard/OwnerSupportCommunityCards";
+import { CreditsCard } from "@/mobile/components/ui/CreditsCard";
+import { formatCount, formatINR } from "@/mobile/utils/formatters";
 import { formatKycChip, formatPlanBedChip, formatRentAgreementChip } from "@/mobile/utils/headerChips";
 import { NAV_REGISTRY, searchNavRegistry } from "@/mobile/navRegistry";
 import { tokens, type IconTone } from "@/mobile/tokens";
@@ -225,6 +227,7 @@ export function MobileDashboardV2() {
     bgClass: string;
     icon: React.ReactNode;
     to: string;
+    rightBadge?: string;
   }> = [];
 
   if (summary.kycPendingTenants > 0) {
@@ -238,6 +241,7 @@ export function MobileDashboardV2() {
       bgClass: "bg-[var(--ms-pending-bg)]/45",
       icon: <ShieldCheck className="h-5 w-5" />,
       to: "/tenants?kyc=pending",
+      rightBadge: "Send reminder",
     });
   }
   if (summary.totalOpenTickets > 0) {
@@ -251,9 +255,11 @@ export function MobileDashboardV2() {
       bgClass: "bg-[var(--ms-error-bg)]/45",
       icon: <AlertCircle className="h-5 w-5" />,
       to: "/complaints",
+      rightBadge: "Review",
     });
   }
   if (summary.unpaidTenantsCount > 0) {
+    const overdueTotal = Number(financeQuery.data?.pending ?? financeQuery.data?.pendingAmount ?? 0);
     alertCards.push({
       id: "dues",
       count: summary.unpaidTenantsCount,
@@ -264,6 +270,7 @@ export function MobileDashboardV2() {
       bgClass: "bg-[var(--ms-error-bg)]/45",
       icon: <IndianRupee className="h-5 w-5" />,
       to: "/rent-payments/dues",
+      rightBadge: overdueTotal > 0 ? formatINR(overdueTotal) : "Remind",
     });
   }
 
@@ -298,19 +305,11 @@ export function MobileDashboardV2() {
               />
             );
           })()}
-          <StatusChip
-            className="h-8 w-full min-w-0 justify-start"
-            tone={isLowKyc ? "error" : "teal"}
-            icon={<Coins className="h-3 w-3" />}
-            label={formatKycChip(kycCredits, isLowKyc)}
-            onClick={() => navigate("/tenants/kyc?type=kyc")}
-          />
-          <StatusChip
-            className="h-8 w-full min-w-0 justify-start"
-            tone={isLowAgr ? "error" : "info"}
-            icon={<ShieldCheck className="h-3 w-3" />}
-            label={formatRentAgreementChip(kycAgrCredits, isLowAgr)}
-            onClick={() => navigate("/tenants/kyc?type=agreement")}
+          <CreditsCard
+            compact
+            kycCredits={kycCredits}
+            kycAgreementCredits={kycAgrCredits}
+            className="mt-1"
           />
         </div>
       </div>
@@ -454,34 +453,63 @@ export function MobileDashboardV2() {
                 />
               </div>
 
-              <div className="flex h-9 items-stretch overflow-hidden rounded-xl border border-[var(--ms-border)] bg-[var(--ms-card)]">
-                <div className="flex min-w-0 flex-1 items-center justify-center gap-1 overflow-hidden px-2 text-[11px] font-medium whitespace-nowrap">
-                  <span className="tabular-nums text-[var(--ms-ink-3)]">
-                    {periodType === "yearly"
-                      ? `${(selectedYear % 4 === 0 && selectedYear % 100 !== 0) || selectedYear % 400 === 0 ? 366 : 365} days`
-                      : `${kpis.data?.period?.daysInMonth ?? new Date(selectedYear, selectedMonth, 0).getDate()} days`}
-                  </span>
-                  <span className="text-[var(--ms-ink-3)]" aria-hidden>·</span>
-                  <span className="tabular-nums text-[var(--ms-brand-text)]">
-                    {moveIns} in · {moveOuts} out
-                  </span>
-                </div>
+              {/* R7-14: Colourful quick-stat chips & collection progress bar */}
+              <div className="grid grid-cols-4 gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate("/tenants")}
+                  className="rounded-2xl bg-[var(--ms-tone-emerald-bg)] text-[var(--ms-tone-emerald-fg)] p-2.5 text-left active:scale-95 transition-transform cursor-pointer"
+                >
+                  <p className="text-[10.5px] font-medium opacity-85 truncate">Move-ins</p>
+                  <p className="text-[16px] font-semibold tabular-nums mt-0.5">{moveIns}</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/tenants")}
+                  className="rounded-2xl bg-[var(--ms-tone-amber-bg)] text-[var(--ms-tone-amber-fg)] p-2.5 text-left active:scale-95 transition-transform cursor-pointer"
+                >
+                  <p className="text-[10.5px] font-medium opacity-85 truncate">Move-outs</p>
+                  <p className="text-[16px] font-semibold tabular-nums mt-0.5">{moveOuts}</p>
+                </button>
                 <button
                   type="button"
                   onClick={() => navigate("/finance")}
-                  className="shrink-0 border-l border-[var(--ms-border)] px-2.5 text-[11px] font-semibold whitespace-nowrap text-[var(--ms-brand-text)] cursor-pointer"
+                  className="rounded-2xl bg-[var(--ms-tone-teal-bg)] text-[var(--ms-tone-teal-fg)] p-2.5 flex flex-col justify-between text-left active:scale-95 transition-transform cursor-pointer"
                 >
-                  Finance
+                  <p className="text-[10.5px] font-medium opacity-85 truncate">Finance</p>
+                  <p className="text-[12px] font-semibold mt-1">View →</p>
                 </button>
                 <button
                   type="button"
                   data-tour="owner-approvals"
                   onClick={() => navigate("/payment-approvals")}
-                  className="shrink-0 border-l border-[var(--ms-border)] px-2.5 text-[11px] font-semibold whitespace-nowrap text-[var(--ms-brand-text)] cursor-pointer"
+                  className="rounded-2xl bg-[var(--ms-tone-indigo-bg)] text-[var(--ms-tone-indigo-fg)] p-2.5 flex flex-col justify-between text-left active:scale-95 transition-transform cursor-pointer"
                 >
-                  Approvals
+                  <p className="text-[10.5px] font-medium opacity-85 truncate">Approvals</p>
+                  <p className="text-[12px] font-semibold mt-1">Review →</p>
                 </button>
               </div>
+
+              {(() => {
+                const col = Number(financeQuery.data?.collected ?? monthlyRevenue ?? 0);
+                const pen = Number(financeQuery.data?.pending ?? financeQuery.data?.pendingAmount ?? 0);
+                const exp = col + pen;
+                const pct = exp > 0 ? Math.min(100, Math.round((col / exp) * 100)) : 0;
+                return exp > 0 ? (
+                  <MobileCard className="p-3.5 space-y-2">
+                    <div className="flex items-center justify-between text-[12px]">
+                      <span className="font-medium text-[var(--ms-ink-2)]">Collected vs Expected</span>
+                      <span className="font-semibold text-[var(--ms-brand-text)] tabular-nums">{pct}% collected</span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-[var(--ms-brand-50)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[var(--ms-brand-600)] transition-all duration-300"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </MobileCard>
+                ) : null;
+              })()}
 
               {financeQuery.isLoading ? (
                 <div className="grid grid-cols-2 gap-3">
@@ -670,7 +698,14 @@ export function MobileDashboardV2() {
                         </div>
                         <div className="text-[12px] text-[var(--ms-ink-3)] truncate mt-1">{a.helper}</div>
                       </div>
-                      <ChevronRight className="h-4 w-4 text-[var(--ms-ink-3)] shrink-0" />
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {a.rightBadge && (
+                          <span className="px-2.5 py-1 rounded-full bg-[var(--ms-card)] border border-[var(--ms-border)] text-[11.5px] font-semibold text-[var(--ms-ink)] tabular-nums whitespace-nowrap">
+                            {a.rightBadge}
+                          </span>
+                        )}
+                        <ChevronRight className="h-4 w-4 text-[var(--ms-ink-3)] shrink-0" />
+                      </div>
                     </button>
                   ))}
                 </div>
@@ -701,72 +736,9 @@ export function MobileDashboardV2() {
               </button>
             )}
 
-            {/* Item S: 2x2 Support & Community Blocks */}
-            <section className="space-y-3 pt-1">
-              <SectionHeader title="Support & Community" />
-              <div className="grid grid-cols-2 gap-2.5">
-                <MobileCard
-                  onClick={() => openExternalUrl(whatsappCommunityUrl)}
-                  className="p-3.5 space-y-2.5"
-                >
-                  <IconTile icon={<MessageCircle className="h-5 w-5" />} tone="emerald" size="md" />
-                  <div>
-                    <p className="text-[13.5px] font-semibold text-[var(--ms-ink)] leading-snug">
-                      WhatsApp Community
-                    </p>
-                    <p className="text-[11.5px] text-[var(--ms-ink-3)] truncate mt-0.5">
-                      Offers & owner updates
-                    </p>
-                  </div>
-                </MobileCard>
-
-                {hasManager && manager && (
-                  <MobileCard
-                    onClick={() => setManagerSheetOpen(true)}
-                    className="p-3.5 space-y-2.5"
-                  >
-                    <IconTile icon={<UserCheck className="h-5 w-5" />} tone="violet" size="md" />
-                    <div>
-                      <p className="text-[13.5px] font-semibold text-[var(--ms-ink)] leading-snug">
-                        Account Manager
-                      </p>
-                      <p className="text-[11.5px] text-[var(--ms-ink-3)] truncate mt-0.5">
-                        {manager.name}
-                      </p>
-                    </div>
-                  </MobileCard>
-                )}
-
-                <MobileCard
-                  onClick={() => openExternalUrl(helpCenterUrl)}
-                  className="p-3.5 space-y-2.5"
-                >
-                  <IconTile icon={<PlayCircle className="h-5 w-5" />} tone="sky" size="md" />
-                  <div>
-                    <p className="text-[13.5px] font-semibold text-[var(--ms-ink)] leading-snug">
-                      Video Guides
-                    </p>
-                    <p className="text-[11.5px] text-[var(--ms-ink-3)] truncate mt-0.5">
-                      help.pgease.com
-                    </p>
-                  </div>
-                </MobileCard>
-
-                <MobileCard
-                  onClick={() => navigate("/support")}
-                  className="p-3.5 space-y-2.5"
-                >
-                  <IconTile icon={<HelpCircle className="h-5 w-5" />} tone="amber" size="md" />
-                  <div>
-                    <p className="text-[13.5px] font-semibold text-[var(--ms-ink)] leading-snug">
-                      Help & Support
-                    </p>
-                    <p className="text-[11.5px] text-[var(--ms-ink-3)] truncate mt-0.5">
-                      Call or chat with team
-                    </p>
-                  </div>
-                </MobileCard>
-              </div>
+            {/* R7-22: Support & Community — shared OwnerSupportCommunityCards matching web */}
+            <section className="pt-1">
+              <OwnerSupportCommunityCards />
             </section>
           </>
         )}
