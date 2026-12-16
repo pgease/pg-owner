@@ -792,11 +792,21 @@ function TenantDetailContent() {
 
   useEffect(() => {
     if (agreementOpen && currentPropertyId) {
+      const roomNoStr = tenant ? String(tenantRoomNo(tenant) || '').trim() : '';
+      const matchedFromList = (targetRooms || []).find(
+        (r: any) =>
+          r.id === tenant?.roomId ||
+          r.id === (tenant as any)?.room?.id ||
+          r.id === (tenant as any)?.currentStay?.roomId ||
+          r.id === (tenant as any)?.roomTenant?.roomId ||
+          (roomNoStr && roomNoStr !== '—' && String(r.roomNumber || '').trim() === roomNoStr),
+      );
       const targetRoom =
         tenant?.roomId ||
         (tenant as any)?.room?.id ||
         (tenant as any)?.currentStay?.roomId ||
         (tenant as any)?.roomTenant?.roomId ||
+        matchedFromList?.id ||
         "";
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
         String(targetRoom),
@@ -811,7 +821,7 @@ function TenantDetailContent() {
         setAgreementInventory(null);
       }
     }
-  }, [agreementOpen, currentPropertyId, tenant]);
+  }, [agreementOpen, currentPropertyId, tenant, targetRooms]);
 
   const [agreementForm, setAgreementForm] = useState({
     monthlyRent: 0,
@@ -2012,7 +2022,8 @@ function TenantDetailContent() {
 
   const openElectricitySheet = () => {
     const latestPrev = Number((electricityDuesList?.[0] as any)?.finalReading ?? (tenant as any)?.roomTenant?.lastMeterReading ?? 0);
-    const defaultRate = Number((tenant as any)?.room?.electricityRatePerUnit ?? (tenant as any)?.property?.electricityRatePerUnit ?? 10);
+    const defaultRateRaw = (tenant as any)?.room?.electricityRatePerUnit ?? (tenant as any)?.property?.electricityRatePerUnit;
+    const defaultRate = defaultRateRaw !== undefined && defaultRateRaw !== null ? Number(defaultRateRaw) : NaN;
     const now = new Date();
     const m = now.getMonth() + 1;
     const y = now.getFullYear();
@@ -4761,11 +4772,16 @@ function TenantDetailContent() {
                 </div>
 
                 {(() => {
-                  const resolvedItems = Array.isArray(agreementInventory?.allResolved)
+                  const rawResolvedItems = Array.isArray(agreementInventory?.allResolved)
                     ? agreementInventory.allResolved
                     : Array.isArray((agreementInventory as any)?.data?.allResolved)
                     ? (agreementInventory as any).data.allResolved
                     : [];
+                  const bedNo = tenant ? tenantBedNo(tenant) : "";
+                  const targetBedLabel = bedNo && bedNo !== "—" ? `Bed ${bedNo}` : null;
+                  const resolvedItems = targetBedLabel
+                    ? rawResolvedItems.filter((item: any) => !item.bedLabel || item.bedLabel === targetBedLabel)
+                    : rawResolvedItems;
 
                   if (loadingAgreementInv) {
                     return (
