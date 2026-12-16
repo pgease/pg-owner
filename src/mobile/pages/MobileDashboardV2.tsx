@@ -503,35 +503,35 @@ export function MobileDashboardV2() {
                   <StatTile
                     tone="green"
                     icon={<IndianRupee className="h-5 w-5" />}
-                    value={<MoneyText amount={financeQuery.data?.collected ?? monthlyRevenue} compact />}
+                    value={<MoneyText amount={financeQuery.data?.collected ?? monthlyRevenue} />}
                     label="Collected"
                     onClick={() => navigate("/rent-payments")}
                   />
                   <StatTile
                     tone="amber"
                     icon={<Clock className="h-5 w-5" />}
-                    value={<MoneyText amount={financeQuery.data?.pending ?? financeQuery.data?.pendingAmount ?? 0} compact />}
+                    value={<MoneyText amount={financeQuery.data?.pending ?? financeQuery.data?.pendingAmount ?? 0} />}
                     label="Pending"
                     onClick={() => navigate("/rent-payments/dues")}
                   />
                   <StatTile
                     tone="teal"
                     icon={<ShieldCheck className="h-5 w-5" />}
-                    value={<MoneyText amount={financeQuery.data?.securityDepositHeld ?? 0} compact />}
+                    value={<MoneyText amount={financeQuery.data?.securityDepositHeld ?? 0} />}
                     label="Security deposit held"
                     onClick={() => navigate("/rent-payments")}
                   />
                   <StatTile
                     tone="red"
                     icon={<TrendingUp className="h-5 w-5" />}
-                    value={<MoneyText amount={financeQuery.data?.expenseTotal ?? 0} compact />}
+                    value={<MoneyText amount={financeQuery.data?.expenseTotal ?? 0} />}
                     label="Expenses"
                     onClick={() => navigate("/expenses")}
                   />
                   <StatTile
                     tone="indigo"
                     icon={<Coins className="h-5 w-5" />}
-                    value={<MoneyText amount={financeQuery.data?.net ?? 0} compact />}
+                    value={<MoneyText amount={financeQuery.data?.net ?? 0} />}
                     label="Net"
                     onClick={() => navigate("/reports")}
                   />

@@ -816,14 +816,20 @@ export function StatusChip({
 
 export function MoneyText({
   amount,
-  compact,
   className,
 }: {
   amount: unknown;
+  /** @deprecated Compact mode is disabled in PG Ease Owner UI */
   compact?: boolean;
   className?: string;
 }) {
-  return <span className={cn("tabular-nums", className)}>{formatINR(amount, { compact })}</span>;
+  const formatted = formatINR(amount);
+  const isLong = formatted.length >= 13;
+  return (
+    <span className={cn("tabular-nums whitespace-nowrap", isLong && "text-[0.82em]", className)}>
+      {formatted}
+    </span>
+  );
 }
 
 export type StatTileTone = "teal" | "success" | "warning" | "danger" | "neutral" | "info" | IconTone;

@@ -54,7 +54,7 @@ export default function GalleryPage() {
         </MobileCard>
 
         <div className="grid grid-cols-2 gap-3">
-          <StatTile icon={<IndianRupee className="h-5 w-5" />} value={<MoneyText amount={500169} compact />} label="Monthly Revenue" onClick={() => {}} />
+          <StatTile icon={<IndianRupee className="h-5 w-5" />} value={<MoneyText amount={500169} />} label="Monthly Revenue" onClick={() => {}} />
           <StatTile icon={<Users className="h-5 w-5" />} value={11} label="Occupied Beds" onClick={() => {}} />
         </div>
 
