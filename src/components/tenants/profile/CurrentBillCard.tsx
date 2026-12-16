@@ -1,5 +1,5 @@
 import { ArrowUpRight, Receipt } from "lucide-react";
-import { StatusChip } from "@/mobile/components/ui/Primitives";
+import { DatePill, StatusChip } from "@/mobile/components/ui/Primitives";
 import { formatINR } from "@/mobile/utils/formatters";
 import { formatDate } from "@/lib/formatters";
 
@@ -121,9 +121,13 @@ export function CurrentBillCard({
               {STRINGS.rentThisMonth} · {monthLabel}
             </h3>
             {displayDueDate && (
-              <p className="text-[12px] text-[var(--ms-ink-3)] mt-0.5">
-                {STRINGS.due}: {displayDueDate}
-              </p>
+              <div className="mt-1">
+                <DatePill
+                  date={firstDueDate || displayDueDate}
+                  labelPrefix={chip.label === "Overdue" ? "Overdue ·" : "Due"}
+                  overdue={chip.label === "Overdue"}
+                />
+              </div>
             )}
           </div>
         </div>

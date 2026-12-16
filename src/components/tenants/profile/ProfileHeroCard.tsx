@@ -152,23 +152,15 @@ export function ProfileHeroCard({
             )}
           </div>
 
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center rounded-full bg-white/18 border border-white/20 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center h-6 rounded-full bg-white/20 border border-white/25 px-2.5 text-[12px] font-medium text-white">
               {statusLabel}
             </span>
             {stayType && stayType !== "—" && (
-              <span className="inline-flex items-center rounded-full bg-white/12 border border-white/15 px-2.5 py-0.5 text-[11px] font-medium text-white/90">
+              <span className="inline-flex items-center h-6 rounded-full bg-white/12 border border-white/20 px-2.5 text-[12px] font-medium text-white/90">
                 {stayType}
               </span>
             )}
-            <button
-              type="button"
-              onClick={onOpenJourney}
-              className="inline-flex items-center gap-1 rounded-full bg-white text-[var(--brand-700)] px-2.5 py-0.5 text-[11px] font-semibold shadow-xs hover:opacity-95 transition"
-            >
-              {STRINGS.viewJourney}
-              <ArrowUpRight className="h-3 w-3" />
-            </button>
           </div>
         </div>
       </div>

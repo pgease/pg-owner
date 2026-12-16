@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  ChevronRight,
   Loader2,
   Pencil,
   Phone,
@@ -57,6 +58,8 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatOrdinalDay, formatHumanEnum, formatINR } from "@/lib/formatters";
+import { isAppShell } from "@/lib/appShell";
+import { DatePill } from "@/mobile/components/ui/Primitives";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
@@ -2350,6 +2353,7 @@ function TenantDetailContent() {
             </Button>
           </div>
         ) : (
+          <>
           <ProfileQuickActions
             phone={phone && phone !== "—" ? phone : null}
             stayStatus={stayStatus}
@@ -2366,6 +2370,22 @@ function TenantDetailContent() {
               can("manual_rent_add") ? () => setWaMessageSheetOpen(true) : undefined
             }
           />
+          <button
+            type="button"
+            onClick={() => navigate(`/tenants/${tenantId}/journey`)}
+            className="w-full rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-card)] px-4 py-3 flex items-center justify-between text-left active:scale-[0.98] transition-transform cursor-pointer"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="h-8 w-8 rounded-xl bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)] flex items-center justify-center shrink-0">
+                <Route className="h-4 w-4" />
+              </span>
+              <span className="text-[13.5px] font-semibold text-[var(--ms-ink)] truncate">
+                Journey · Stay & payment timeline
+              </span>
+            </div>
+            <ChevronRight className="h-4 w-4 text-[var(--ms-ink-3)] shrink-0" />
+          </button>
+          </>
         )}
 
         <OnboardingMissingBanner
@@ -4075,118 +4095,125 @@ function TenantDetailContent() {
           </div>
           </TabsContent>
 
-          {/* TAB 3: ACTIVITY & JOURNEY */}
+          {/* TAB 3: STAY / NOTICE & CHECKOUT (R7-05) */}
           <TabsContent value="activity" className="mt-4 space-y-3 pb-16 md:pb-0">
-            <Card className="border-border/60 shadow-sm">
-              <CardHeader className="pb-3 flex flex-row items-center justify-between gap-3">
-                <div>
-                  <CardTitle className="text-sm font-bold flex items-center gap-2">
-                    <Route className="h-4 w-4 text-[var(--brand-600)]" />
-                    Tenant Journey
-                  </CardTitle>
-                  <CardDescription className="text-xs mt-0.5">
-                    Chronological view of stay changes, rent bills, payments, and complaints.
-                  </CardDescription>
-                </div>
-                <Button
-                  size="sm"
-                  className="bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white gap-1.5 shrink-0"
-                  onClick={() => navigate(`/tenants/${tenantId}/journey`)}
-                >
-                  Open Journey
-                </Button>
-              </CardHeader>
-              <CardContent className="pt-0 flex items-center justify-between gap-3 border-t py-3">
-                <span className="text-xs text-muted-foreground">
-                  View audit trail entries in the side drawer
-                </span>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1.5 shrink-0"
-                  onClick={() => setActivityDrawerOpen(true)}
-                >
-                  <History className="h-3.5 w-3.5" />
-                  Audit Log
-                </Button>
-              </CardContent>
-            </Card>
+            {!isAppShell() && (
+              <Card className="border-border/60 shadow-sm hidden md:block">
+                <CardContent className="flex items-center justify-between gap-3 py-3">
+                  <span className="text-xs text-muted-foreground">
+                    View audit trail entries in the side drawer
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-1.5 shrink-0"
+                    onClick={() => setActivityDrawerOpen(true)}
+                  >
+                    <History className="h-3.5 w-3.5" />
+                    Audit Log
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
 
-            <Card className="border-border/60 shadow-sm">
+            <Card className="border-[var(--ms-border)] bg-[var(--ms-card)] rounded-2xl shadow-xs">
               <CardHeader className="p-4 pb-2">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300">
-                    <Calendar className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <CardTitle className="text-sm font-bold leading-snug">
-                      Notice Period & Checkout Management
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)]">
+                      <Calendar className="h-4 w-4" />
+                    </div>
+                    <CardTitle className="text-[15px] font-semibold text-[var(--ms-ink)]">
+                      Notice & move-out
                     </CardTitle>
-                    <CardDescription className="text-xs leading-snug mt-0.5">
-                      Record a move-out notice, settle checkout, and free the bed.
-                    </CardDescription>
                   </div>
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "text-[11px] font-semibold rounded-full px-2.5 py-0.5 shrink-0",
+                      stayStatus === "MOVED_OUT"
+                        ? "bg-slate-100 text-slate-700 border-slate-300"
+                        : hasActiveNotice
+                          ? "bg-[var(--ms-pending-bg)] text-[var(--ms-pending-fg)] border-[var(--ms-pending-border)]"
+                          : "bg-[var(--ms-page)] text-[var(--ms-ink-3)] border-[var(--ms-border)]",
+                    )}
+                  >
+                    {stayStatus === "MOVED_OUT"
+                      ? "Checked out"
+                      : hasActiveNotice
+                        ? "Notice active"
+                        : "No notice"}
+                  </Badge>
                 </div>
               </CardHeader>
-              <CardContent className="px-4 pb-4 pt-1 space-y-3">
+              <CardContent className="px-4 pb-4 pt-2 space-y-3">
                 {stayStatus === "MOVED_OUT" ? (
-                  <div className="rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-900/30">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-200">
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-slate-600" /> Tenancy Completed & Moved Out
+                  <div className="rounded-xl bg-[var(--ms-page)] p-3.5 space-y-2">
+                    <div className="flex items-center gap-2 text-[13.5px] font-semibold text-[var(--ms-ink)]">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ms-success)]" />
+                      <span>Checkout completed</span>
                     </div>
-                    <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-400">
-                      Tenant vacated on <strong>{tenantMoveOutDate(tenant) ? formatDateText(tenantMoveOutDate(tenant)) : "Recorded date"}</strong>. The bed is free and rent invoices have stopped.
+                    <p className="text-[12.5px] leading-snug text-[var(--ms-ink-3)]">
+                      Tenant vacated on{" "}
+                      <strong>{tenantMoveOutDate(tenant) ? formatDateText(tenantMoveOutDate(tenant)) : "recorded date"}</strong>.
+                      The bed is free and future rent invoices are stopped.
                     </p>
                   </div>
                 ) : hasActiveNotice ? (
                   <div className="space-y-3">
-                    <div className="rounded-xl bg-amber-50 px-3 py-2.5 dark:bg-amber-950/20">
-                      <div className="flex items-center gap-2 text-sm font-semibold text-amber-950 dark:text-amber-200">
-                        <Clock className="h-4 w-4 shrink-0" /> Move-Out Notice Active
+                    <div className="rounded-xl bg-[var(--ms-pending-bg)]/60 border border-[var(--ms-pending-border)] p-3.5 space-y-2.5">
+                      {(() => {
+                        const startMs = noticeStartDate ? new Date(noticeStartDate).getTime() : Date.now();
+                        const endMs = noticeVacateDate ? new Date(noticeVacateDate).getTime() : startMs + 30 * 86400_000;
+                        const totalDays = Math.max(1, Math.round((endMs - startMs) / 86400_000));
+                        const elapsedDays = Math.min(totalDays, Math.max(1, Math.round((Date.now() - startMs) / 86400_000)));
+                        const pct = Math.min(100, Math.round((elapsedDays / totalDays) * 100));
+                        return (
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-[12px] font-semibold text-[var(--ms-pending-fg)]">
+                              <span>Day {elapsedDays} of {totalDays}</span>
+                              <span>{pct}%</span>
+                            </div>
+                            <div className="h-1.5 w-full rounded-full bg-white/60 overflow-hidden">
+                              <div className="h-full rounded-full bg-[var(--ms-pending-icon)]" style={{ width: `${pct}%` }} />
+                            </div>
+                          </div>
+                        );
+                      })()}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {noticeStartDate && <DatePill date={noticeStartDate} labelPrefix="Notice" />}
+                        {noticeVacateDate && <DatePill date={noticeVacateDate} labelPrefix="Move-out" />}
                       </div>
-                      <p className="mt-1 text-xs leading-snug text-amber-800 dark:text-amber-300">
-                        Given{" "}
-                        <span className="font-semibold">
-                          {noticeStartDate ? formatDateText(noticeStartDate) : "recently"}
-                        </span>
-                        {" · "}Vacate{" "}
-                        <span className="font-semibold">
-                          {noticeVacateDate ? formatDateText(noticeVacateDate) : "scheduled date"}
-                        </span>
-                      </p>
                     </div>
-                    <div className="flex flex-col items-start gap-2 min-[480px]:flex-row min-[480px]:flex-wrap">
+                    <div className="grid grid-cols-2 gap-2.5">
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-9 border-amber-300 px-3 text-amber-900 hover:bg-amber-50 dark:text-amber-200 dark:hover:bg-amber-900/40"
+                        className="h-10 rounded-xl"
                         onClick={handleConfirmCancelNotice}
                         disabled={cancelNoticeMut.isPending}
                       >
-                        {cancelNoticeMut.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                        Cancel Notice
+                        {cancelNoticeMut.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
+                        Cancel notice
                       </Button>
                       <Button
                         size="sm"
-                        className="h-9 bg-rose-600 px-3 text-white hover:bg-rose-700"
+                        className="h-10 rounded-xl bg-[var(--ms-brand-600)] hover:bg-[var(--ms-brand-700)] text-white"
                         onClick={handleOpenMoveOutModal}
                       >
-                        <UserMinus className="h-3.5 w-3.5" /> Complete Move-Out
+                        Complete checkout
                       </Button>
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="rounded-xl bg-muted/50 px-3 py-2.5">
-                      <p className="text-sm font-semibold">No Active Notice</p>
-                      <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
-                        Tenant is in an active stay. Record a 30-day notice here when they plan to leave.
-                      </p>
-                    </div>
-                    <div className="flex flex-col items-start gap-2 min-[480px]:flex-row min-[480px]:flex-wrap">
+                    <p className="text-[12.5px] leading-snug text-[var(--ms-ink-3)]">
+                      Start a notice when the tenant tells you they are leaving (30 days per agreement).
+                    </p>
+                    <div className="grid grid-cols-2 gap-2.5">
                       <Button
                         size="sm"
-                        className="h-9 bg-amber-600 px-3 text-white hover:bg-amber-700"
+                        className="h-10 rounded-xl bg-[var(--ms-brand-600)] hover:bg-[var(--ms-brand-700)] text-white gap-1.5"
                         onClick={() => {
                           if (!subAccess.canTrackNotice) {
                             setGateFeature("Notice Period Tracking");
@@ -4196,15 +4223,15 @@ function TenantDetailContent() {
                           }
                         }}
                       >
-                        <Calendar className="h-3.5 w-3.5" /> Set Move-Out Notice
+                        <Calendar className="h-3.5 w-3.5" /> Start notice
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-9 border-rose-300 px-3 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                        className="h-10 rounded-xl border-rose-300 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 gap-1.5"
                         onClick={handleOpenMoveOutModal}
                       >
-                        <UserMinus className="h-3.5 w-3.5" /> Direct Move-Out
+                        <UserMinus className="h-3.5 w-3.5" /> Move out now
                       </Button>
                     </div>
                   </div>
