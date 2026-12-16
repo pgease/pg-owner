@@ -2949,6 +2949,8 @@ export async function addElectricityDues(
     ratePerUnit: number;
     billingMonth?: number;
     billingYear?: number;
+    periodStart?: string;
+    periodEnd?: string;
     initialReadingDate?: string;
     finalReadingDate?: string;
     dueDate?: string;
@@ -2962,8 +2964,13 @@ export async function addElectricityDues(
     previousReading: Number(body.previousReading),
     currentReading: Number(body.currentReading),
     ratePerUnit: Number(body.ratePerUnit),
-    initialReadingDate: body.initialReadingDate || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-    finalReadingDate: body.finalReadingDate || new Date().toISOString(),
+    billingMonth: body.billingMonth,
+    billingYear: body.billingYear,
+    periodStart: body.periodStart,
+    periodEnd: body.periodEnd,
+    initialReadingDate: body.periodStart || body.initialReadingDate || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
+    finalReadingDate: body.periodEnd || body.finalReadingDate || new Date().toISOString(),
+    dueDate: body.dueDate || undefined,
     description: body.notes || undefined,
     notes: body.notes || undefined,
   };

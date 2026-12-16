@@ -755,13 +755,26 @@ function TenantDetailContent() {
   });
 
   const [electricityOpen, setElectricityOpen] = useState(false);
-  const [electricityForm, setElectricityForm] = useState({
-    previousReading: 120,
-    currentReading: 180,
-    ratePerUnit: 10,
-    billingMonth: new Date().getMonth() + 1,
-    billingYear: new Date().getFullYear(),
-    notes: "Regular monthly meter reading",
+  const [electricityError, setElectricityError] = useState<string | null>(null);
+  const [electricityForm, setElectricityForm] = useState(() => {
+    const now = new Date();
+    const m = now.getMonth() + 1;
+    const y = now.getFullYear();
+    const start = `${y}-${String(m).padStart(2, "0")}-01`;
+    const lastDay = new Date(y, m, 0).getDate();
+    const end = `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+    return {
+      periodMode: "month" as "month" | "custom",
+      previousReading: 0,
+      currentReading: 0,
+      ratePerUnit: 10,
+      billingMonth: m,
+      billingYear: y,
+      periodStart: start,
+      periodEnd: end,
+      dueDate: "",
+      notes: "",
+    };
   });
 
   const [agreementOpen, setAgreementOpen] = useState(false);
@@ -1987,23 +2000,73 @@ function TenantDetailContent() {
     }
   };
 
+  const openElectricitySheet = () => {
+    const latestPrev = Number((electricityDuesList?.[0] as any)?.finalReading ?? (tenant as any)?.roomTenant?.lastMeterReading ?? 0);
+    const defaultRate = Number((tenant as any)?.room?.electricityRatePerUnit ?? (tenant as any)?.property?.electricityRatePerUnit ?? 10);
+    const now = new Date();
+    const m = now.getMonth() + 1;
+    const y = now.getFullYear();
+    const start = `${y}-${String(m).padStart(2, "0")}-01`;
+    const lastDay = new Date(y, m, 0).getDate();
+    const end = `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+    setElectricityError(null);
+    setElectricityForm({
+      periodMode: "month",
+      previousReading: Number.isFinite(latestPrev) ? latestPrev : 0,
+      currentReading: Number.isFinite(latestPrev) ? latestPrev : 0,
+      ratePerUnit: Number.isFinite(defaultRate) && defaultRate > 0 ? defaultRate : 10,
+      billingMonth: m,
+      billingYear: y,
+      periodStart: start,
+      periodEnd: end,
+      dueDate: "",
+      notes: "",
+    });
+    setElectricityOpen(true);
+  };
+
   const handleAddElectricity = async () => {
+    setElectricityError(null);
+    const prev = Number(electricityForm.previousReading);
+    const curr = Number(electricityForm.currentReading);
+    const rate = Number(electricityForm.ratePerUnit);
+    if (!Number.isFinite(prev) || prev < 0 || !Number.isFinite(curr) || curr < prev) {
+      setElectricityError("Current reading must be greater than or equal to previous reading.");
+      return;
+    }
+    if (electricityForm.periodEnd < electricityForm.periodStart) {
+      setElectricityError("Period end date must be on or after start date.");
+      return;
+    }
     try {
       await addElectricityMut.mutateAsync({
-        previousReading: Number(electricityForm.previousReading),
-        currentReading: Number(electricityForm.currentReading),
-        ratePerUnit: Number(electricityForm.ratePerUnit),
-        billingMonth: Number(electricityForm.billingMonth),
-        billingYear: Number(electricityForm.billingYear),
-        notes: electricityForm.notes,
+        previousReading: prev,
+        currentReading: curr,
+        ratePerUnit: rate,
+        billingMonth: electricityForm.periodMode === "month" ? Number(electricityForm.billingMonth) : undefined,
+        billingYear: electricityForm.periodMode === "month" ? Number(electricityForm.billingYear) : undefined,
+        periodStart: electricityForm.periodStart,
+        periodEnd: electricityForm.periodEnd,
+        dueDate: electricityForm.dueDate || undefined,
+        notes: electricityForm.notes.trim() || undefined,
       });
+      const total = Math.max(0, (curr - prev) * rate);
+      const monthName = new Intl.DateTimeFormat("en-IN", { month: "short", year: "numeric" }).format(
+        new Date(electricityForm.billingYear, electricityForm.billingMonth - 1, 15),
+      );
       toast({
-        title: "Electricity Reading Added! ⚡",
-        description: "Units calculated and dues generated for tenant.",
+        title: `Electricity due of ₹${total.toLocaleString("en-IN")} added for ${monthName}`,
+        description: `${Math.max(0, curr - prev)} units × ₹${rate}/unit`,
       });
       setElectricityOpen(false);
     } catch (e: any) {
-      toast({ title: "Failed to add reading", description: e?.message, variant: "destructive" });
+      const status = e?.status ?? e?.response?.status;
+      const msg =
+        status && status >= 400 && status < 500
+          ? (e?.message || "Invalid meter reading details.")
+          : "Couldn't save the reading. Please try again.";
+      setElectricityError(msg);
+      toast({ title: "Failed to add reading", description: msg, variant: "destructive" });
     }
   };
 
@@ -3945,7 +4008,7 @@ function TenantDetailContent() {
                     <Button
                       size="sm"
                       className="bg-teal-600 hover:bg-teal-700 text-white gap-1.5 h-8 mt-2"
-                      onClick={() => setElectricityOpen(true)}
+                      onClick={openElectricitySheet}
                     >
                       <Plus className="h-3.5 w-3.5" /> Add First Reading
                     </Button>
@@ -3958,22 +4021,27 @@ function TenantDetailContent() {
                       const units = Number(due.unitsConsumed ?? Math.max(0, curr - prev));
                       const rate = Number(due.amountPerUnit ?? due.ratePerUnit ?? 10);
                       const total = Number(due.totalAmount ?? (units * rate));
-                      const dateStr = due.finalReadingDate || due.readingDate || due.createdAt;
-                      const when = dateStr
-                        ? new Date(dateStr).toLocaleDateString("en-IN", {
-                            month: "short",
-                            year: "numeric",
-                            day: "numeric",
-                          })
-                        : `Month ${due.billingMonth || 1}/${due.billingYear || 2026}`;
+                      const startStr = due.periodStart || due.initialReadingDate;
+                      const endStr = due.periodEnd || due.finalReadingDate || due.readingDate || due.createdAt;
+                      const periodLabel = startStr && endStr
+                        ? `${new Date(startStr).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })} – ${new Date(endStr).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}`
+                        : endStr
+                          ? new Date(endStr).toLocaleDateString("en-IN", { month: "short", year: "numeric", day: "numeric" })
+                          : `Month ${due.billingMonth || 1}/${due.billingYear || 2026}`;
                       return (
                         <li key={due.id} className="flex items-start gap-3 px-3 py-3 sm:px-4">
+                          <span className="h-9 w-9 rounded-xl bg-amber-100 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+                            <Zap className="h-4 w-4" />
+                          </span>
                           <div className="min-w-0 flex-1">
-                            <p className="break-words text-sm font-semibold text-slate-900">{when}</p>
-                            <p className="mt-0.5 break-words text-xs leading-snug text-slate-600">
-                              {prev} → {curr} · {units.toFixed(1)} kWh · ₹{rate}/unit
+                            <p className="text-sm font-semibold text-foreground">Electricity meter</p>
+                            <p className="mt-0.5 break-words text-xs leading-snug text-muted-foreground tabular-nums">
+                              {prev} → {curr} · {units} units × ₹{rate}
                             </p>
-                            <div className="mt-1.5">
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
+                                <Calendar className="h-3 w-3" /> {periodLabel}
+                              </span>
                               {due.isPaid ? (
                                 <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-300">
                                   Paid ✓
@@ -4381,23 +4449,117 @@ function TenantDetailContent() {
           </SheetContent>
         </Sheet>
 
-        {/* DIALOG 2: ADD ELECTRICITY READING */}
+        {/* DIALOG 2: ADD ELECTRICITY READING (R7-01) */}
         <Dialog open={electricityOpen} onOpenChange={setElectricityOpen}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-md rounded-2xl">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Zap className="h-5 w-5 text-amber-500" /> Add Electricity Meter Reading
+                <span className="h-8 w-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                  <Zap className="h-4 w-4" />
+                </span>
+                <span>Add Electricity Meter Reading</span>
               </DialogTitle>
               <DialogDescription>
-                Units consumed = (Current Reading − Previous Reading).
+                Choose the billing period and enter meter readings.
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-3 py-2">
+            <div className="space-y-3.5 py-1">
+              {/* Billing period selector */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-semibold">Billing period</Label>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 px-2.5 py-0.5 text-[11px] font-medium tabular-nums">
+                    <Zap className="h-3 w-3" />
+                    {electricityForm.periodStart} – {electricityForm.periodEnd}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-muted p-1">
+                  {(["month", "custom"] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setElectricityForm((f) => ({ ...f, periodMode: mode }))}
+                      className={`h-8 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                        electricityForm.periodMode === mode
+                          ? "bg-background text-foreground shadow-xs"
+                          : "text-muted-foreground"
+                      }`}
+                    >
+                      {mode === "month" ? "Month" : "Custom dates"}
+                    </button>
+                  ))}
+                </div>
+                {electricityForm.periodMode === "month" ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <select
+                      aria-label="Billing month"
+                      value={electricityForm.billingMonth}
+                      onChange={(e) => {
+                        const m = Number(e.target.value);
+                        const y = electricityForm.billingYear;
+                        const lastDay = new Date(y, m, 0).getDate();
+                        setElectricityForm((f) => ({
+                          ...f,
+                          billingMonth: m,
+                          periodStart: `${y}-${String(m).padStart(2, "0")}-01`,
+                          periodEnd: `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`,
+                        }));
+                      }}
+                      className="h-10 rounded-xl border border-input bg-background px-3 text-sm"
+                    >
+                      {["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((lbl, i) => (
+                        <option key={lbl} value={i + 1}>{lbl}</option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label="Billing year"
+                      value={electricityForm.billingYear}
+                      onChange={(e) => {
+                        const y = Number(e.target.value);
+                        const m = electricityForm.billingMonth;
+                        const lastDay = new Date(y, m, 0).getDate();
+                        setElectricityForm((f) => ({
+                          ...f,
+                          billingYear: y,
+                          periodStart: `${y}-${String(m).padStart(2, "0")}-01`,
+                          periodEnd: `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`,
+                        }));
+                      }}
+                      className="h-10 rounded-xl border border-input bg-background px-3 text-sm"
+                    >
+                      {[new Date().getFullYear() - 1, new Date().getFullYear(), new Date().getFullYear() + 1].map((yr) => (
+                        <option key={yr} value={yr}>{yr}</option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label className="text-[11px]">From</Label>
+                      <Input
+                        type="date"
+                        value={electricityForm.periodStart}
+                        onChange={(e) => setElectricityForm((f) => ({ ...f, periodStart: e.target.value }))}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[11px]">To</Label>
+                      <Input
+                        type="date"
+                        value={electricityForm.periodEnd}
+                        onChange={(e) => setElectricityForm((f) => ({ ...f, periodEnd: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label>Previous Reading</Label>
                   <Input
                     type="number"
+                    min={0}
                     value={electricityForm.previousReading}
                     onChange={(e) => setElectricityForm({ ...electricityForm, previousReading: Number(e.target.value) })}
                   />
@@ -4406,6 +4568,7 @@ function TenantDetailContent() {
                   <Label>Current Reading</Label>
                   <Input
                     type="number"
+                    min={0}
                     value={electricityForm.currentReading}
                     onChange={(e) => setElectricityForm({ ...electricityForm, currentReading: Number(e.target.value) })}
                   />
@@ -4417,32 +4580,50 @@ function TenantDetailContent() {
                   <Label>Rate Per Unit (₹)</Label>
                   <Input
                     type="number"
+                    min={0}
                     value={electricityForm.ratePerUnit}
                     onChange={(e) => setElectricityForm({ ...electricityForm, ratePerUnit: Number(e.target.value) })}
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label>Total Calculated (₹)</Label>
-                  <div className="h-10 px-3 flex items-center bg-muted rounded-md text-sm font-bold text-teal-600">
-                    ₹{Math.max(0, (electricityForm.currentReading - electricityForm.previousReading) * electricityForm.ratePerUnit)}
-                  </div>
+                  <Label>Due Date (Optional)</Label>
+                  <Input
+                    type="date"
+                    value={electricityForm.dueDate}
+                    onChange={(e) => setElectricityForm({ ...electricityForm, dueDate: e.target.value })}
+                  />
                 </div>
               </div>
 
+              {/* Live calculation card */}
+              <div className="rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50/70 dark:bg-teal-950/30 px-3.5 py-2.5 flex items-center justify-between">
+                <span className="text-xs font-medium text-teal-900 dark:text-teal-200 tabular-nums">
+                  {Math.max(0, electricityForm.currentReading - electricityForm.previousReading)} units × ₹{electricityForm.ratePerUnit}
+                </span>
+                <span className="text-lg font-bold text-teal-700 dark:text-teal-300 tabular-nums">
+                  ₹{Math.max(0, (electricityForm.currentReading - electricityForm.previousReading) * electricityForm.ratePerUnit).toLocaleString("en-IN")}
+                </span>
+              </div>
+
               <div className="space-y-1">
-                <Label>Notes</Label>
+                <Label>Notes (Optional)</Label>
                 <Input
+                  placeholder="e.g. Sub-meter reading for December"
                   value={electricityForm.notes}
                   onChange={(e) => setElectricityForm({ ...electricityForm, notes: e.target.value })}
                 />
               </div>
+
+              {electricityError && (
+                <p className="text-xs font-medium text-destructive">{electricityError}</p>
+              )}
             </div>
-            <DialogFooter>
+            <DialogFooter className="gap-2">
               <Button variant="outline" onClick={() => setElectricityOpen(false)}>
                 Cancel
               </Button>
               <Button
-                className="bg-teal-600 hover:bg-teal-700 text-white"
+                className="bg-teal-600 hover:bg-teal-700 text-white min-w-[148px]"
                 disabled={addElectricityMut.isPending}
                 onClick={handleAddElectricity}
               >
