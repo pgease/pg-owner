@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useCallback } from "react";
+import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { buildCsvString, saveAndShareFile } from "@/lib/fileExport";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -713,13 +713,17 @@ function TenantDetailContent() {
   const effectiveTargetPropertyId = targetPropertyId || currentPropertyId || "";
   const targetRoomsQuery = useRoomsList(effectiveTargetPropertyId, undefined, undefined, { requireBlockAndFloor: false });
   const rawRoomsData = targetRoomsQuery.data;
-  const targetRooms: any[] = Array.isArray(rawRoomsData)
-    ? rawRoomsData
-    : Array.isArray((rawRoomsData as any)?.rooms)
-    ? (rawRoomsData as any).rooms
-    : Array.isArray((rawRoomsData as any)?.data)
-    ? (rawRoomsData as any).data
-    : [];
+  const targetRooms: any[] = useMemo(
+    () =>
+      Array.isArray(rawRoomsData)
+        ? rawRoomsData
+        : Array.isArray((rawRoomsData as any)?.rooms)
+          ? (rawRoomsData as any).rooms
+          : Array.isArray((rawRoomsData as any)?.data)
+            ? (rawRoomsData as any).data
+            : [],
+    [rawRoomsData],
+  );
 
   const handleConfirmMove = async () => {
     if (!tenant || !targetRoomId) {
@@ -789,38 +793,65 @@ function TenantDetailContent() {
   const [agreementOpen, setAgreementOpen] = useState(false);
   const [agreementInventory, setAgreementInventory] = useState<RoomInventoryResponse | null>(null);
   const [loadingAgreementInv, setLoadingAgreementInv] = useState(false);
+  const lastFetchedAgreementRoomRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (agreementOpen && currentPropertyId) {
-      const roomNoStr = tenant ? String(tenantRoomNo(tenant) || '').trim() : '';
-      const matchedFromList = (targetRooms || []).find(
-        (r: any) =>
-          r.id === tenant?.roomId ||
-          r.id === (tenant as any)?.room?.id ||
-          r.id === (tenant as any)?.currentStay?.roomId ||
-          r.id === (tenant as any)?.roomTenant?.roomId ||
-          (roomNoStr && roomNoStr !== '—' && String(r.roomNumber || '').trim() === roomNoStr),
-      );
-      const targetRoom =
-        tenant?.roomId ||
-        (tenant as any)?.room?.id ||
-        (tenant as any)?.currentStay?.roomId ||
-        (tenant as any)?.roomTenant?.roomId ||
-        matchedFromList?.id ||
-        "";
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-        String(targetRoom),
-      );
-      if (isUuid) {
-        setLoadingAgreementInv(true);
-        getRoomInventory(currentPropertyId, String(targetRoom))
-          .then((inv) => setAgreementInventory(inv))
-          .catch(() => {})
-          .finally(() => setLoadingAgreementInv(false));
-      } else {
-        setAgreementInventory(null);
+    if (!agreementOpen) {
+      lastFetchedAgreementRoomRef.current = null;
+      return;
+    }
+    if (!currentPropertyId) return;
+
+    const directRoomId =
+      tenant?.roomId ||
+      (tenant as any)?.room?.id ||
+      (tenant as any)?.currentStay?.roomId ||
+      (tenant as any)?.roomTenant?.roomId ||
+      "";
+
+    let matchedRoomId = "";
+    if (!directRoomId && tenant) {
+      const roomNoStr = String(tenantRoomNo(tenant) || "").trim();
+      if (roomNoStr && roomNoStr !== "—") {
+        const roomNoMatches = targetRooms.filter(
+          (r: any) => String(r.roomNumber || "").trim() === roomNoStr,
+        );
+        if (roomNoMatches.length === 1) {
+          matchedRoomId = roomNoMatches[0].id;
+        } else if (roomNoMatches.length > 1) {
+          const tenantBlock = String((tenant as any).blockName || (tenant as any).block?.name || "").trim().toLowerCase();
+          const tenantFloor = String((tenant as any).floorName || (tenant as any).floor?.name || "").trim().toLowerCase();
+          const narrowed = roomNoMatches.filter((r: any) => {
+            const b = String(r.blockName || r.block?.name || "").trim().toLowerCase();
+            const f = String(r.floorName || r.floor?.name || "").trim().toLowerCase();
+            if (tenantBlock && b && b !== tenantBlock) return false;
+            if (tenantFloor && f && f !== tenantFloor) return false;
+            return Boolean(tenantBlock || tenantFloor);
+          });
+          if (narrowed.length === 1) {
+            matchedRoomId = narrowed[0].id;
+          }
+        }
       }
     }
+
+    const targetRoom = directRoomId || matchedRoomId;
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      String(targetRoom),
+    );
+    if (!isUuid) {
+      setAgreementInventory(null);
+      return;
+    }
+    if (lastFetchedAgreementRoomRef.current === String(targetRoom)) {
+      return;
+    }
+    lastFetchedAgreementRoomRef.current = String(targetRoom);
+    setLoadingAgreementInv(true);
+    getRoomInventory(currentPropertyId, String(targetRoom))
+      .then((inv) => setAgreementInventory(inv))
+      .catch(() => {})
+      .finally(() => setLoadingAgreementInv(false));
   }, [agreementOpen, currentPropertyId, tenant, targetRooms]);
 
   const [agreementForm, setAgreementForm] = useState({
