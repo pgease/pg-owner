@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { BottomSheet } from "@/mobile/components/ui/Primitives";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { BottomSheet, PrimaryButton } from "@/mobile/components/ui/Primitives";
+import { cn } from "@/lib/utils";
 
 export const MONTH_PICKER_NAMES = [
   "January",
@@ -16,6 +18,14 @@ export const MONTH_PICKER_NAMES = [
   "December",
 ];
 
+function hapticTick() {
+  try {
+    (window as any)?.Capacitor?.Plugins?.Haptics?.impact?.({ style: "LIGHT" });
+  } catch {
+    // ignore outside native shell
+  }
+}
+
 interface MonthPickerSheetProps {
   open: boolean;
   onClose: () => void;
@@ -23,6 +33,7 @@ interface MonthPickerSheetProps {
   selectedYear: number;
   onSelect: (month: number, year: number) => void;
   minYear?: number;
+  allowFuture?: boolean;
 }
 
 export function MonthPickerSheet({
@@ -32,59 +43,128 @@ export function MonthPickerSheet({
   selectedYear,
   onSelect,
   minYear = 2020,
+  allowFuture = false,
 }: MonthPickerSheetProps) {
   const now = new Date();
-  const [pickerYear, setPickerYear] = useState(selectedYear);
+  const currentMonth = now.getMonth() + 1;
+  const currentYear = now.getFullYear();
+
+  const [draftYear, setDraftYear] = useState(selectedYear);
+  const [draftMonth, setDraftMonth] = useState(selectedMonth);
 
   useEffect(() => {
     if (open) {
-      setPickerYear(selectedYear);
+      setDraftYear(selectedYear);
+      setDraftMonth(selectedMonth);
     }
-  }, [open, selectedYear]);
+  }, [open, selectedMonth, selectedYear]);
+
+  const lastMonthDate = new Date(currentYear, currentMonth - 2, 1);
+  const lastMonth = lastMonthDate.getMonth() + 1;
+  const lastMonthYear = lastMonthDate.getFullYear();
+
+  const handleApply = () => {
+    hapticTick();
+    onSelect(draftMonth, draftYear);
+    onClose();
+  };
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Select Month & Year">
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      title="Select Month & Year"
+      footer={
+        <PrimaryButton type="button" className="w-full" onClick={handleApply}>
+          Apply · {MONTH_PICKER_NAMES[draftMonth - 1]?.slice(0, 3)} {draftYear}
+        </PrimaryButton>
+      }
+    >
       <div className="space-y-4">
-        <div className="flex items-center justify-between px-2">
+        {/* Quick presets */}
+        <div className="flex items-center gap-2 overflow-x-auto ms-no-scrollbar">
+          {[
+            { label: "This month", m: currentMonth, y: currentYear },
+            { label: "Last month", m: lastMonth, y: lastMonthYear },
+          ].map((preset) => {
+            const active = draftMonth === preset.m && draftYear === preset.y;
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => {
+                  hapticTick();
+                  setDraftMonth(preset.m);
+                  setDraftYear(preset.y);
+                }}
+                className={cn(
+                  "h-8 px-3 rounded-full text-[12px] font-medium border whitespace-nowrap shrink-0 cursor-pointer transition-colors",
+                  active
+                    ? "bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)] border-[var(--ms-brand-600-a40)]"
+                    : "bg-[var(--ms-card)] text-[var(--ms-ink-2)] border-[var(--ms-border)]",
+                )}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Year switcher */}
+        <div className="flex items-center justify-between px-1">
           <button
             type="button"
-            onClick={() => setPickerYear((y) => Math.max(minYear, y - 1))}
-            className="h-9 px-3 rounded-xl border border-[var(--ms-border)] text-[13px] font-medium text-[var(--ms-ink)] cursor-pointer"
+            disabled={draftYear <= minYear}
+            onClick={() => {
+              hapticTick();
+              setDraftYear((y) => Math.max(minYear, y - 1));
+            }}
+            aria-label="Previous year"
+            className="h-10 w-10 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-card)] flex items-center justify-center text-[var(--ms-ink)] cursor-pointer disabled:opacity-40"
           >
-            ‹ {pickerYear - 1}
+            <ChevronLeft className="h-4 w-4" />
           </button>
-          <div className="text-[16px] font-semibold text-[var(--ms-ink)] tabular-nums">{pickerYear}</div>
+          <div className="text-[17px] font-semibold text-[var(--ms-ink)] tabular-nums">{draftYear}</div>
           <button
             type="button"
-            disabled={pickerYear >= now.getFullYear()}
-            onClick={() => setPickerYear((y) => Math.min(now.getFullYear(), y + 1))}
-            className="h-9 px-3 rounded-xl border border-[var(--ms-border)] text-[13px] font-medium text-[var(--ms-ink)] cursor-pointer disabled:opacity-40"
+            disabled={!allowFuture && draftYear >= currentYear}
+            onClick={() => {
+              hapticTick();
+              setDraftYear((y) => (allowFuture ? y + 1 : Math.min(currentYear, y + 1)));
+            }}
+            aria-label="Next year"
+            className="h-10 w-10 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-card)] flex items-center justify-center text-[var(--ms-ink)] cursor-pointer disabled:opacity-40"
           >
-            {pickerYear + 1} ›
+            <ChevronRight className="h-4 w-4" />
           </button>
         </div>
 
+        {/* 3x4 Month Grid */}
         <div className="grid grid-cols-3 gap-2">
           {MONTH_PICKER_NAMES.map((m, idx) => {
             const monthNum = idx + 1;
             const isFuture =
-              pickerYear > now.getFullYear() ||
-              (pickerYear === now.getFullYear() && monthNum > now.getMonth() + 1);
-            const isSelected = pickerYear === selectedYear && monthNum === selectedMonth;
+              !allowFuture &&
+              (draftYear > currentYear || (draftYear === currentYear && monthNum > currentMonth));
+            const isSelected = draftYear === draftYear && monthNum === draftMonth;
+            const isCurrent = draftYear === currentYear && monthNum === currentMonth;
             return (
               <button
                 key={m}
                 type="button"
                 disabled={isFuture}
                 onClick={() => {
-                  onSelect(monthNum, pickerYear);
-                  onClose();
+                  hapticTick();
+                  setDraftMonth(monthNum);
                 }}
-                className={`h-11 rounded-xl text-[13px] font-medium border transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+                className={cn(
+                  "h-11 rounded-2xl text-[13.5px] font-medium border transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed",
                   isSelected
-                    ? "bg-[var(--ms-brand-600)] text-white border-[var(--ms-brand-600)]"
-                    : "bg-[var(--ms-card)] text-[var(--ms-ink)] border-[var(--ms-border)] hover:border-[var(--ms-brand-600)]"
-                }`}
+                    ? "bg-[var(--ms-brand-600)] text-white border-[var(--ms-brand-600)] shadow-xs"
+                    : isCurrent
+                      ? "bg-[var(--ms-brand-50)]/40 text-[var(--ms-brand-text)] border-[var(--ms-brand-600)]"
+                      : "bg-[var(--ms-card)] text-[var(--ms-ink)] border-[var(--ms-border)] hover:border-[var(--ms-brand-600-a40)]",
+                )}
               >
                 {m.slice(0, 3)}
               </button>
