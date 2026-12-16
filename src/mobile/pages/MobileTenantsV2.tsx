@@ -97,14 +97,27 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
   };
   const [search, setSearch] = useState("");
   const [kycFilter, setKycFilter] = useState<"all" | "pending" | "verified">("all");
-  const [compact, setCompact] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [draftKyc, setDraftKyc] = useState<"all" | "pending" | "verified">("all");
-  const [draftCompact, setDraftCompact] = useState(false);
+  const [fabCollapsed, setFabCollapsed] = useState(false);
   const [actionTenant, setActionTenant] = useState<any | null>(null);
   const [overflowOpen, setOverflowOpen] = useState(false);
 
-  const activeFilterCount = (kycFilter !== "all" ? 1 : 0) + (compact ? 1 : 0);
+  useEffect(() => {
+    const el = document.getElementById("main-content");
+    if (!el) return;
+    let lastY = el.scrollTop;
+    const onScroll = () => {
+      const y = el.scrollTop;
+      if (y > lastY + 8 && y > 40) setFabCollapsed(true);
+      else if (y < lastY - 8 || y <= 20) setFabCollapsed(false);
+      lastY = y;
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const activeFilterCount = kycFilter !== "all" ? 1 : 0;
   const hasActiveFilter = search.trim().length > 0 || kycFilter !== "all";
 
   const filtered = useMemo(() => {
@@ -132,35 +145,36 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
   const clearFilters = () => {
     setSearch("");
     setKycFilter("all");
-    setCompact(false);
   };
 
   const openFilterSheet = () => {
     setDraftKyc(kycFilter);
-    setDraftCompact(compact);
     setFilterOpen(true);
   };
 
-  const activePills = [
-    ...(kycFilter !== "all"
-      ? [
-          {
-            id: "kyc",
-            label: kycFilter === "pending" ? "KYC Pending" : "KYC Verified",
-            onRemove: () => setKycFilter("all"),
-          },
-        ]
-      : []),
-    ...(compact
-      ? [
-          {
-            id: "compact",
-            label: "Compact view",
-            onRemove: () => setCompact(false),
-          },
-        ]
-      : []),
-  ];
+  const draftCount = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return tenants.filter((t: any) => {
+      if (tab === "notice" && !isTenantOnNotice(t)) return false;
+      if (draftKyc === "pending" && isTenantKycVerified(t)) return false;
+      if (draftKyc === "verified" && !isTenantKycVerified(t)) return false;
+      if (!q) return true;
+      const name = String(t.name ?? "").toLowerCase();
+      const phone = String(t.phone ?? t.mobileContactNumber ?? "").toLowerCase();
+      const room = String(t.roomNumber ?? t.room?.roomNumber ?? "").toLowerCase();
+      return name.includes(q) || phone.includes(q) || room.includes(q);
+    }).length;
+  }, [tenants, tab, draftKyc, search]);
+
+  const activePills = kycFilter !== "all"
+    ? [
+        {
+          id: "kyc",
+          label: kycFilter === "pending" ? "KYC Pending" : "KYC Verified",
+          onRemove: () => setKycFilter("all"),
+        },
+      ]
+    : [];
 
   return (
     <PageScaffold
@@ -275,7 +289,7 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
             )}
           </MobileCard>
         ) : (
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 ms-scroll-fab-pad">
             {filtered.map((t: any) => {
               const verified = isTenantKycVerified(t);
               const onNotice = isTenantOnNotice(t);
@@ -291,7 +305,7 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
               return (
                 <MobileCard
                   key={t.id}
-                  className={compact ? "p-3" : "p-3.5"}
+                  className="p-3.5"
                 >
                   <div className="flex items-center gap-2">
                     <div
@@ -303,7 +317,7 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
                       }}
                       className="flex min-w-0 flex-1 items-center gap-3 cursor-pointer"
                     >
-                      <Avatar name={t.name || "Tenant"} src={t.photoUrl} size={compact ? 38 : 44} />
+                      <Avatar name={t.name || "Tenant"} src={t.photoUrl} size={44} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[14px] font-semibold text-[var(--ms-ink)] truncate">
@@ -328,22 +342,20 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
                       <MoreVertical className="h-4 w-4" />
                     </button>
                   </div>
-                  {!compact && (
-                    <div
-                      data-testid={`tenant-badges-${t.id}`}
-                      onClick={openTenant}
-                      className="mt-2 flex w-full min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain ms-no-scrollbar cursor-pointer [&>*]:h-5 [&>*]:shrink-0 [&>*]:gap-0.5 [&>*]:px-1.5 [&>*]:text-[11px] [&_span]:whitespace-nowrap [&_span]:break-normal"
-                    >
-                      <StatusChip label={rentBadge.label} tone={rentBadge.tone} />
-                      <StatusChip label={agreementBadge.label} tone={agreementBadge.tone} />
-                      <StatusChip
-                        label="KYC"
-                        tone={verified ? "success" : "pending"}
-                        icon={verified ? <CheckCircle2 className="h-3 w-3 shrink-0" /> : <Clock className="h-3 w-3 shrink-0" />}
-                      />
-                      {onNotice && <StatusChip label="On Notice" tone="pending" />}
-                    </div>
-                  )}
+                  <div
+                    data-testid={`tenant-badges-${t.id}`}
+                    onClick={openTenant}
+                    className="mt-2 flex w-full min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain ms-no-scrollbar cursor-pointer [&>*]:h-5 [&>*]:shrink-0 [&>*]:gap-0.5 [&>*]:px-1.5 [&>*]:text-[11px] [&_span]:whitespace-nowrap [&_span]:break-normal"
+                  >
+                    <StatusChip label={rentBadge.label} tone={rentBadge.tone} />
+                    <StatusChip label={agreementBadge.label} tone={agreementBadge.tone} />
+                    <StatusChip
+                      label="KYC"
+                      tone={verified ? "success" : "pending"}
+                      icon={verified ? <CheckCircle2 className="h-3 w-3 shrink-0" /> : <Clock className="h-3 w-3 shrink-0" />}
+                    />
+                    {onNotice && <StatusChip label="On Notice" tone="pending" />}
+                  </div>
                   <div className="mt-2 flex items-center justify-end gap-1.5">
                     <TenantContactLink
                       href={contact.tel}
@@ -368,52 +380,27 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
         </SwipeTabs>
       </div>
 
-      {/* R6: Filter & View BottomSheet */}
-      <BottomSheet open={filterOpen} onClose={() => setFilterOpen(false)} title="Filter & View">
+      {/* R7-11: Filter BottomSheet (no Row Density) */}
+      <BottomSheet open={filterOpen} onClose={() => setFilterOpen(false)} title="Filter Tenants">
         <div className="space-y-4">
           <div className="space-y-2">
             <div className="text-[12px] font-semibold text-[var(--ms-ink-2)]">KYC Status</div>
             <FilterChips
               items={[
-                { id: "all", label: "All KYC" },
-                { id: "pending", label: "KYC Pending", count: summary.kycPendingTenants },
-                { id: "verified", label: "Verified" },
+                { id: "all", label: "All", count: summary.totalTenants },
+                { id: "pending", label: "KYC pending", count: summary.kycPendingTenants },
+                { id: "verified", label: "Verified", count: Math.max(0, summary.totalTenants - summary.kycPendingTenants) },
               ]}
               value={draftKyc}
               onChange={(v) => setDraftKyc(v as typeof draftKyc)}
             />
           </div>
 
-          <div className="space-y-2">
-            <div className="text-[12px] font-semibold text-[var(--ms-ink-2)]">Row Density</div>
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                { id: false, label: "Normal" },
-                { id: true, label: "Compact" },
-              ].map((opt) => (
-                <button
-                  key={String(opt.id)}
-                  type="button"
-                  onClick={() => setDraftCompact(opt.id)}
-                  className={
-                    draftCompact === opt.id
-                      ? "h-11 rounded-xl bg-[var(--ms-brand-600)] text-white text-[13px] font-semibold cursor-pointer"
-                      : "h-11 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-page)] text-[var(--ms-ink-2)] text-[13px] font-medium cursor-pointer"
-                  }
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
           <div className="grid grid-cols-2 gap-2.5 pt-2">
             <OutlineButton
               onClick={() => {
                 setDraftKyc("all");
-                setDraftCompact(false);
                 setKycFilter("all");
-                setCompact(false);
                 setFilterOpen(false);
               }}
             >
@@ -422,11 +409,10 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
             <PrimaryButton
               onClick={() => {
                 setKycFilter(draftKyc);
-                setCompact(draftCompact);
                 setFilterOpen(false);
               }}
             >
-              Apply
+              Show {draftCount} {draftCount === 1 ? "tenant" : "tenants"}
             </PrimaryButton>
           </div>
         </div>
@@ -435,6 +421,7 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
       <ExtendedFAB
         icon={<Plus className="h-5 w-5" />}
         label="Add Tenant"
+        collapsed={fabCollapsed}
         onClick={handleAddTenant}
         className="z-[35]"
       />
@@ -453,15 +440,6 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
               }}
             />
           )}
-          <ListRow
-            tone="blue"
-            icon={<LayoutList className="h-5 w-5" />}
-            title={compact ? "Switch to Normal View" : "Switch to Compact View"}
-            onClick={() => {
-              setCompact((v) => !v);
-              setOverflowOpen(false);
-            }}
-          />
           <ListRow
             tone="amber"
             icon={<Clock className="h-5 w-5" />}
