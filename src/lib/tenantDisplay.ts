@@ -1,4 +1,5 @@
 import type { PropertyTenant } from "@/api/propertyOwner";
+import { formatDate } from "@/mobile/utils/formatters";
 
 export function tenantDisplayName(t?: PropertyTenant | null): string {
   if (!t) return "—";
@@ -400,7 +401,7 @@ export function tenantDob(t?: any): string {
   try {
     const dt = new Date(d);
     if (!isNaN(dt.getTime())) {
-      return dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+      return formatDate(dt);
     }
   } catch {
     // fallback
@@ -427,7 +428,7 @@ export function tenantStatusDisplay(t?: any): {
       try {
         const dt = new Date(moveOut);
         if (!isNaN(dt.getTime())) {
-          moveOutFormatted = dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+          moveOutFormatted = formatDate(dt);
         }
       } catch {
         moveOutFormatted = String(moveOut).split("T")[0];

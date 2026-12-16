@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/context/AppContext";
 import { authStorage } from "@/api/http";
+import { formatDate } from "@/mobile/utils/formatters";
 import {
   getOwnerInAppNotifications,
   markOwnerNotificationRead,
@@ -118,7 +119,7 @@ export function useOwnerNotifications() {
           id,
           type: "guest_request",
           title: `Guest: ${g.guestName || "Visitor"} (${g.tenant?.name || "Tenant"})`,
-          body: `Expected ${g.expectedArrival ? new Date(g.expectedArrival).toLocaleDateString("en-IN") : "soon"}`,
+          body: `Expected ${g.expectedArrival ? formatDate(g.expectedArrival) : "soon"}`,
           to: "/tenants/guests",
           createdAt: g.createdAt,
           read: readIds.has(id),
@@ -161,7 +162,7 @@ export function useOwnerNotifications() {
           type: "notice_period",
           title: `Notice: ${t.name} (Room ${t.room?.roomNumber || "-"})`,
           body: t.notice.vacateOn
-            ? `Vacates ${new Date(t.notice.vacateOn).toLocaleDateString("en-IN")}`
+            ? `Vacates ${formatDate(t.notice.vacateOn)}`
             : "Under notice period",
           to: "/tenants/notice-period",
           read: readIds.has(id),

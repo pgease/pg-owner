@@ -352,12 +352,47 @@ export default function PublicListingPage() {
   };
 
   // Sync helpers from My PG configurations
+  const canonicalAmenityKey = (name: string) => {
+    const n = name.trim().toLowerCase().replace(/\s+/g, " ");
+    if (n === "cctv" || n === "cctv surveillance" || n === "cctv surveillance 24x7" || n === "cctv cameras") return "cctv";
+    if (n === "power backup" || n === "24x7 power backup" || n === "24/7 power backup") return "power backup";
+    if (n === "wifi" || n === "wi-fi" || n === "high speed wifi" || n === "high-speed wifi") return "wifi";
+    return n;
+  };
+
+  const mergeAmenitiesDedupe = (existing: string[], incoming: string[]) => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const item of [...existing, ...incoming]) {
+      const trimmed = item.trim();
+      if (!trimmed) continue;
+      const key = canonicalAmenityKey(trimmed);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(trimmed);
+    }
+    return out;
+  };
+
+  const detectRuleConflicts = (rules: string[]) => {
+    const lower = rules.map((r) => r.trim().toLowerCase());
+    const warnings: string[] = [];
+    const visitorRules = rules.filter((r) => /visitor/i.test(r));
+    if (visitorRules.length > 1) {
+      warnings.push(`Multiple visitor rules found (${visitorRules.join(" vs ")}).`);
+    }
+    if (lower.some((r) => r.includes("no smoking")) && lower.some((r) => r.includes("smoking allowed"))) {
+      warnings.push("Conflicting smoking rules found.");
+    }
+    return warnings;
+  };
+
   const handleSyncAmenitiesFromPg = () => {
     if (propertyConfiguredAmenities.length > 0) {
-      setAmenities(Array.from(new Set([...amenities, ...propertyConfiguredAmenities])));
+      setAmenities(mergeAmenitiesDedupe(amenities, propertyConfiguredAmenities));
       toast({
         title: "Amenities Synced",
-        description: `Synced ${propertyConfiguredAmenities.length} amenities configured in your PG Owner settings.`,
+        description: `Synced amenities configured in your PG Owner settings (synonyms deduplicated).`,
       });
     } else {
       toast({
@@ -438,10 +473,10 @@ export default function PublicListingPage() {
 
       if (Array.isArray(d.nearbyLandmarks) && d.nearbyLandmarks.length > 0) {
         setNearbyLandmarks(d.nearbyLandmarks);
-      } else if (currentProperty?.nearbyPlaces && Array.isArray(currentProperty.nearbyPlaces)) {
+      } else if (Array.isArray(currentProperty?.nearbyPlaces) && currentProperty.nearbyPlaces.length > 0) {
         setNearbyLandmarks(currentProperty.nearbyPlaces);
       } else {
-        setNearbyLandmarks(SUGGESTED_NEARBY.slice(0, 4));
+        setNearbyLandmarks([]);
       }
 
       if (d.pricing) {
@@ -551,8 +586,13 @@ export default function PublicListingPage() {
           photos: photos.filter(Boolean),
           isPublishedListing: isPublished,
         });
-      } catch (syncErr) {
-        console.warn("Sync to base property record skipped:", syncErr);
+      } catch (syncErr: any) {
+        console.warn("Sync to base property record failed:", syncErr);
+        toast({
+          title: "Property sync failed",
+          description: syncErr?.message || "Public listing saved, but syncing base PG details failed.",
+          variant: "destructive",
+        });
       }
 
       return payload;
@@ -2123,6 +2163,13 @@ export default function PublicListingPage() {
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <Ban className="h-4 w-4 text-rose-600" /> House Rules & Restrictions
                 </h4>
+                {detectRuleConflicts(houseRules).length > 0 && (
+                  <div className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+                    {detectRuleConflicts(houseRules).map((w, wi) => (
+                      <p key={wi}>{w}</p>
+                    ))}
+                  </div>
+                )}
                 <div className="space-y-1.5">
                   {houseRules.map((rule, i) => (
                     <div

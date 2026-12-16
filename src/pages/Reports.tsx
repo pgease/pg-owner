@@ -11,9 +11,10 @@ import {
   FileText,
   ChevronDown,
   Building2,
+  Loader2,
 } from "lucide-react";
 import { MonthPickerSheet, MONTH_PICKER_NAMES } from "@/mobile/components/ui/MonthPickerSheet";
-import { StatTile, StatTileGrid } from "@/mobile/components/ui/Primitives";
+import { IconTile, StatTile, StatTileGrid, StatusChip } from "@/mobile/components/ui/Primitives";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -94,6 +95,7 @@ export default function Reports() {
   const [searchTerm, setSearchTerm] = useState("");
   const [previewReport, setPreviewReport] = useState<ReportConfig | null>(null);
   const [previewSearch, setPreviewSearch] = useState("");
+  const [exportingKey, setExportingKey] = useState<string | null>(null);
 
   const [recentDownloads, setRecentDownloads] = useState<RecentDownloadItem[]>([]);
 
@@ -312,32 +314,39 @@ export default function Reports() {
     );
   }, [reportConfigs, searchTerm]);
 
-  const handleDownloadExcel = (config: ReportConfig) => {
-    const filteredRows = exportRows.filter(config.filterFn);
-    const rowsToExport = filteredRows.length > 0 ? filteredRows : exportRows;
+  const handleDownloadExcel = async (config: ReportConfig) => {
+    setExportingKey(`${config.id}:xlsx`);
+    try {
+      const filteredRows = exportRows.filter(config.filterFn);
+      const rowsToExport = filteredRows.length > 0 ? filteredRows : exportRows;
 
-    exportReportToExcel(rowsToExport, {
-      pgName: pgDisplayName,
-      managedBy: selectedPg?.mobileContactNumber ? "Owner" : "Admin",
-      contactNo: selectedPg?.mobileContactNumber || "—",
-      reportType: config.type,
-    });
+      await Promise.resolve(
+        exportReportToExcel(rowsToExport, {
+          pgName: pgDisplayName,
+          managedBy: selectedPg?.mobileContactNumber ? "Owner" : "Admin",
+          contactNo: selectedPg?.mobileContactNumber || "—",
+          reportType: config.type,
+        }),
+      );
 
-    const newDownload: RecentDownloadItem = {
-      id: `rd-${Date.now()}`,
-      title: config.title,
-      type: config.type,
-      pgName: pgDisplayName,
-      recordCount: rowsToExport.length,
-      timestamp: "Just now",
-      format: "xlsx",
-    };
-    setRecentDownloads((prev) => [newDownload, ...prev.slice(0, 9)]);
+      const newDownload: RecentDownloadItem = {
+        id: `rd-${Date.now()}`,
+        title: config.title,
+        type: config.type,
+        pgName: pgDisplayName,
+        recordCount: rowsToExport.length,
+        timestamp: "Just now",
+        format: "xlsx",
+      };
+      setRecentDownloads((prev) => [newDownload, ...prev.slice(0, 9)]);
 
-    toast({
-      title: "Excel Report Downloaded",
-      description: `${config.title} generated with ${rowsToExport.length} records.`,
-    });
+      toast({
+        title: "Excel Report Exported",
+        description: `${config.title} generated with ${rowsToExport.length} records.`,
+      });
+    } finally {
+      setExportingKey(null);
+    }
   };
 
   const handleDownloadCsv = (config: ReportConfig) => {
@@ -450,7 +459,7 @@ export default function Reports() {
             </StatTileGrid>
 
             {/* Toolbar */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-md border border-[var(--gray-200)]">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[var(--ms-card)] p-3 rounded-2xl border border-[var(--ms-border)]">
               <div className="flex-1 max-w-sm">
                 <SearchInput
                   placeholder="Search reports by title or field..."
@@ -460,100 +469,110 @@ export default function Reports() {
               </div>
 
               <Button
-                className="bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white text-xs font-medium h-9 gap-2 shrink-0"
+                className="bg-teal-600 hover:bg-teal-700 text-white text-xs font-medium h-9 gap-2 shrink-0 rounded-xl"
+                disabled={exportingKey !== null}
                 onClick={() => handleDownloadExcel(reportConfigs[0])}
               >
-                <Download className="h-4 w-4" /> Export All Tenants (95 Cols)
+                {exportingKey === `${reportConfigs[0]?.id}:xlsx` ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="h-4 w-4" />
+                )}
+                Export All Tenants
               </Button>
             </div>
 
-            {/* 6 Report Cards Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {/* Report Catalogue Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
               {filteredReports.map((report) => {
                 const count = exportRows.filter(report.filterFn).length;
+                const isCsvBusy = exportingKey === `${report.id}:csv`;
+                const isXlsxBusy = exportingKey === `${report.id}:xlsx`;
+                const tileTone =
+                  report.badgeTone === "success"
+                    ? "emerald"
+                    : report.badgeTone === "warning"
+                      ? "amber"
+                      : report.badgeTone === "info"
+                        ? "sky"
+                        : "teal";
+                const reportIcon =
+                  report.type === "UNPAID_TENANTS" || report.type === "PAID_TENANTS" ? (
+                    <IndianRupee className="h-4 w-4" />
+                  ) : report.type === "KYC_DONE" || report.type === "KYC_PENDING" ? (
+                    <ShieldCheck className="h-4 w-4" />
+                  ) : (
+                    <Users className="h-4 w-4" />
+                  );
                 return (
                   <div
                     key={report.id}
-                    className="bg-white rounded-md border border-[var(--gray-200)] hover:border-[var(--gray-300)] transition-colors flex flex-col justify-between p-4 space-y-4"
+                    className="bg-[var(--ms-card)] rounded-2xl border border-[var(--ms-border)] flex flex-col justify-between p-4 space-y-3.5 shadow-[var(--ms-shadow-card)]"
                   >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <StatusBadge
-                          label={report.badgeText}
-                          tone={report.badgeTone}
-                          size="sm"
+                    <div className="space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <IconTile icon={reportIcon} tone={tileTone} size="md" />
+                          <div className="min-w-0">
+                            <h3 className="text-[14px] font-semibold text-[var(--ms-ink)] truncate">
+                              {report.title}
+                            </h3>
+                            <p className="text-[11.5px] text-[var(--ms-ink-3)] line-clamp-1">
+                              {report.description}
+                            </p>
+                          </div>
+                        </div>
+                        <StatusChip
+                          label={`${count} ${count === 1 ? "row" : "rows"}`}
+                          tone={report.badgeTone === "warning" ? "pending" : report.badgeTone}
                         />
-                        <span className="text-xs font-medium text-[var(--gray-600)] tabular-nums">
-                          {count} {count === 1 ? "record" : "records"}
-                        </span>
-                      </div>
-
-                      <div>
-                        <h3 className="text-sm font-semibold text-[var(--gray-900)]">
-                          {report.title}
-                        </h3>
-                        <p className="text-xs text-[var(--gray-600)] leading-relaxed mt-1">
-                          {report.description}
-                        </p>
-                      </div>
-
-                      <div className="pt-2 border-t border-[var(--gray-200)] space-y-1.5">
-                        <span className="text-[11px] font-medium text-[var(--gray-500)] uppercase tracking-wider">
-                          Key Columns Included
-                        </span>
-                        <ul className="space-y-1">
-                          {report.fields.slice(0, 4).map((f, i) => (
-                            <li
-                              key={i}
-                              className="text-xs text-[var(--gray-700)] flex items-center gap-1.5"
-                            >
-                              <span className="h-1 w-1 rounded-full bg-[var(--brand-600)] shrink-0" />
-                              <span className="truncate">{f}</span>
-                            </li>
-                          ))}
-                        </ul>
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-[var(--gray-200)] flex items-center gap-2">
+                    <div className="pt-2.5 border-t border-[var(--ms-border)] flex items-center gap-2">
                       <Button
                         variant="outline"
                         size="sm"
-                        className="flex-1 h-8 text-xs border-[var(--gray-300)]"
+                        className="h-8 px-2.5 text-xs rounded-xl"
                         onClick={() => setPreviewReport(report)}
+                        title="Preview"
                       >
-                        <Eye className="h-3.5 w-3.5 mr-1 text-[var(--gray-500)]" /> Preview
+                        <Eye className="h-3.5 w-3.5" />
                       </Button>
-
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            size="sm"
-                            className="flex-1 h-8 text-xs bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white font-medium gap-1"
-                          >
-                            <Download className="h-3.5 w-3.5" /> Download
-                            <ChevronDown className="h-3 w-3 opacity-80" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-48 text-xs">
-                          <DropdownMenuLabel>Export Format</DropdownMenuLabel>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            onClick={() => handleDownloadExcel(report)}
-                            className="gap-2 cursor-pointer font-medium"
-                          >
-                            <FileSpreadsheet className="h-4 w-4 text-[var(--success)]" />
-                            Excel Spreadsheet (.xlsx)
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => handleDownloadCsv(report)}
-                            className="gap-2 cursor-pointer font-medium"
-                          >
-                            <FileText className="h-4 w-4 text-[var(--brand-600)]" />
-                            CSV File (.csv)
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex-1 h-8 text-xs rounded-xl gap-1.5"
+                        disabled={exportingKey !== null}
+                        onClick={async () => {
+                          setExportingKey(`${report.id}:csv`);
+                          try {
+                            await Promise.resolve(handleDownloadCsv(report));
+                          } finally {
+                            setExportingKey(null);
+                          }
+                        }}
+                      >
+                        {isCsvBusy ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <FileText className="h-3.5 w-3.5 text-teal-600" />
+                        )}
+                        Export CSV
+                      </Button>
+                      <Button
+                        size="sm"
+                        className="flex-1 h-8 text-xs bg-teal-600 hover:bg-teal-700 text-white font-medium rounded-xl gap-1.5"
+                        disabled={exportingKey !== null}
+                        onClick={() => handleDownloadExcel(report)}
+                      >
+                        {isXlsxBusy ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <FileSpreadsheet className="h-3.5 w-3.5" />
+                        )}
+                        Excel
+                      </Button>
                     </div>
                   </div>
                 );

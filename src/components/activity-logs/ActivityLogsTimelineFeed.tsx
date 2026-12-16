@@ -9,6 +9,7 @@ import {
   FileCheck,
 } from "lucide-react";
 import type { ActivityLogItem } from "@/api/propertyOwner";
+import { formatDate } from "@/mobile/utils/formatters";
 
 export interface ActivityTimelineItem {
   id: string;
@@ -38,11 +39,7 @@ export function formatActivityLogToTimelineItem(
   defaultRoomName?: string
 ): ActivityTimelineItem {
   const created = new Date(log.createdAt);
-  const dateStr = created.toLocaleDateString("en-US", {
-    month: "short",
-    day: "2-digit",
-    year: "numeric",
-  });
+  const dateStr = formatDate(created);
   const timeStr = created.toLocaleTimeString("en-US", {
     hour: "2-digit",
     minute: "2-digit",

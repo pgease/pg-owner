@@ -21,6 +21,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { MetricDisplay } from "@/components/common/MetricDisplay";
+import { formatDate } from "@/mobile/utils/formatters";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -501,7 +502,7 @@ export const MonthlyKpiDashboard: React.FC<MonthlyKpiDashboardProps> = ({
             </div>
 
             <div className="text-center text-[11px] text-slate-500">
-              Powered by PG Ease Property Operations · Generated on {new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+              Powered by PG Ease Property Operations · Generated on {formatDate(new Date())}
             </div>
 
             <div className="flex gap-2 justify-end pt-2">

@@ -48,6 +48,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { getMe } from "@/api/propertyOwner";
 import { authStorage, performLogout } from "@/api/http";
+import { formatDate } from "@/mobile/utils/formatters";
 import { useApp } from "@/context/AppContext";
 import { PageHeader } from "@/components/common/PageHeader";
 import {
@@ -81,6 +82,7 @@ export default function SettingsPage() {
   const [managementDrawerOpen, setManagementDrawerOpen] = useState(false);
   const [billingOpen, setBillingOpen] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [dueDay, setDueDay] = useState(() => localStorage.getItem("pgease_rent_due_day") || "5");
   const [graceDays, setGraceDays] = useState(() => localStorage.getItem("pgease_rent_grace_days") || "3");
   const [lateFee, setLateFee] = useState(() => localStorage.getItem("pgease_rent_late_fee") || "0");
@@ -808,12 +810,7 @@ export default function SettingsPage() {
                     <StatusBadge label="Pending Review" tone="warning" size="sm" />
                   </div>
                   <p className="text-xs text-amber-700">
-                    Submitted on{" "}
-                    {new Date(deleteRequest.createdAt).toLocaleDateString("en-IN", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
+                    Submitted on {formatDate(deleteRequest.createdAt)}
                     {deleteRequest.reason ? ` • Reason: "${deleteRequest.reason}"` : ""}.
                   </p>
                   <p className="text-xs text-amber-600">
@@ -957,6 +954,28 @@ export default function SettingsPage() {
             Contact &amp; Grievance Officer
           </a>
         </div>
+      </div>
+
+      {/* Log Out */}
+      <div className="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-card p-5 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600">
+            <LogOut className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-foreground">Log Out</h3>
+            <p className="text-xs text-muted-foreground">Sign out of PG Ease Manager on this device.</p>
+          </div>
+        </div>
+        <Button
+          variant="destructive"
+          size="sm"
+          className="shrink-0 gap-1.5"
+          onClick={() => setLogoutConfirmOpen(true)}
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          Log Out
+        </Button>
       </div>
 
       {/* Delete a PG Building Dialog (2-Step with Goodbye & Irreversible Data Warning) */}
@@ -1296,6 +1315,32 @@ export default function SettingsPage() {
         onOpenChange={setManagementDrawerOpen}
         property={currentProperty}
       />
+
+      <Dialog open={logoutConfirmOpen} onOpenChange={setLogoutConfirmOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Log out of PG Ease?</DialogTitle>
+            <DialogDescription>
+              You will need to verify your mobile number with OTP to sign back in.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={() => setLogoutConfirmOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                setLogoutConfirmOpen(false);
+                performLogout();
+              }}
+            >
+              Log Out
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

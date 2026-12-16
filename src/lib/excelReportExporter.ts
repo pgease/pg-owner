@@ -9,6 +9,7 @@ import {
   tenantRoomNo,
 } from "@/lib/tenantDisplay";
 import { formatOrdinalDay } from "@/lib/formatters";
+import { formatDate } from "@/mobile/utils/formatters";
 
 export interface TenantExportRow {
   tenant: PropertyTenant;
@@ -174,9 +175,9 @@ export function mapTenantTo95Columns(
   const sharingCount = room.sharingCount || 2;
   const occupiedBeds = room.occupiedBeds || 1;
 
-  const joinDate = t.startDate ? new Date(t.startDate).toLocaleDateString("en-GB") : "-";
-  const vacateOn = t.vacateOn ? new Date(t.vacateOn).toLocaleDateString("en-GB") : "-";
-  const moveOutDate = t.endDate ? new Date(t.endDate).toLocaleDateString("en-GB") : "-";
+  const joinDate = t.startDate ? formatDate(t.startDate) : "-";
+  const vacateOn = t.vacateOn ? formatDate(t.vacateOn) : "-";
+  const moveOutDate = t.endDate ? formatDate(t.endDate) : "-";
 
   const lockin = t.lockinPeriodMonths ?? 0;
   const notice = t.noticePeriodDays ?? 30;
@@ -187,7 +188,7 @@ export function mapTenantTo95Columns(
   if (t.startDate && agreementMonths > 0) {
     const d = new Date(t.startDate);
     d.setMonth(d.getMonth() + Number(agreementMonths));
-    agreementEnding = d.toLocaleDateString("en-GB");
+    agreementEnding = formatDate(d);
   }
 
   const phone = tenantPhone(t);
@@ -220,7 +221,7 @@ export function mapTenantTo95Columns(
   const email = t.email || "-";
   const govtId = t.govtIdNumber || kyc.aadhaarNumber || "-";
   const bloodGroup = t.bloodGroup || "-";
-  const dob = t.dob ? new Date(t.dob).toLocaleDateString("en-GB") : "-";
+  const dob = t.dob ? formatDate(t.dob) : "-";
   const gender = t.gender || "-";
   const nationality = t.nationality || "Indian";
   const alternatePhone = t.alternatePhone || "-";
@@ -246,9 +247,9 @@ export function mapTenantTo95Columns(
   const guardianPhone = t.guardianPhone || "-";
   const guardianAddress = t.localGuardianAddress || "-";
 
-  const addedOn = t.createdAt ? new Date(t.createdAt).toLocaleDateString("en-GB") : "-";
+  const addedOn = t.createdAt ? formatDate(t.createdAt) : "-";
   const lastMeterReading = t.lastMeterReading || "-";
-  const lastMeterDate = t.lastReadingDate ? new Date(t.lastReadingDate).toLocaleDateString("en-GB") : "-";
+  const lastMeterDate = t.lastReadingDate ? formatDate(t.lastReadingDate) : "-";
   const rentAddDate = t.rentDueDate
     ? `${formatOrdinalDay(String(t.rentDueDate).replace(/\D/g, "") || t.rentDueDate)} of every month`
     : "1st of every month";

@@ -13,6 +13,7 @@ import { usePropertyTenants } from "@/hooks/usePropertyOwnerQueries";
 import { CanAccessPage } from "@/components/PermissionGuard";
 import { toast } from "@/components/ui/use-toast";
 import { formatIST } from "@/lib/formatters";
+import { formatDate } from "@/mobile/utils/formatters";
 import { PageHeader } from "@/components/common/PageHeader";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
@@ -33,7 +34,7 @@ const DATE_OPTIONS = Array.from({ length: 21 }, (_, index) => {
   const date = new Date();
   date.setHours(0, 0, 0, 0);
   date.setDate(date.getDate() + index);
-  const when = date.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+  const when = formatDate(date);
   const label = index === 0 ? `Today · ${when}` : index === 1 ? `Tomorrow · ${when}` : when;
   return { value: dateKey(date), label };
 });

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { isAppShell } from "@/lib/appShell";
+import { formatDate } from "@/mobile/utils/formatters";
 import {
   Bell,
   BookOpen,
@@ -108,7 +109,7 @@ export default function MobileMenuV2() {
   const isOverBedLimit = bedLimit > 0 && pgBeds > bedLimit;
   const expiryDate = entitlements.planExpiresAt || entitlements.trialExpiresAtDate;
   const expiryStr = expiryDate
-    ? expiryDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
+    ? formatDate(expiryDate)
     : null;
   const daysLeft = Math.max(0, Number(entitlements.daysLeft ?? entitlements.daysRemaining ?? 0));
 

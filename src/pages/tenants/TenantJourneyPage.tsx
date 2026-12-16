@@ -4,6 +4,7 @@ import { Check, Loader2 } from "lucide-react";
 import { CanAccessPage } from "@/components/PermissionGuard";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/context/AppContext";
+import { formatMonth } from "@/mobile/utils/formatters";
 import { useTenantTimeline } from "@/hooks/usePropertyOwnerQueries";
 import type { TenantTimelineFilter, TenantTimelineItem } from "@/api/propertyOwner";
 import {
@@ -64,7 +65,7 @@ export default function TenantJourneyPage() {
       const dt = new Date(item.occurredAt);
       const monthLabel = isNaN(dt.getTime())
         ? "Earlier"
-        : dt.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+        : formatMonth(dt.getMonth() + 1, dt.getFullYear());
       let idx = indexByKey.get(monthLabel);
       if (idx === undefined) {
         idx = groups.length;

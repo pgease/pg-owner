@@ -3,6 +3,7 @@ import {
   formatActivityLogToTimelineItem,
   type ActivityTimelineItem,
 } from "@/components/activity-logs/ActivityLogsTimelineFeed";
+import { formatDate } from "@/mobile/utils/formatters";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -160,7 +161,7 @@ function formatRelativeTime(dateString: string): string {
     if (roundedHours < 24) return roundedHours === 1 ? "1 hr ago" : `${roundedHours} hrs ago`;
     if (diffDays === 1) return "Yesterday";
     if (diffDays < 7) return `${diffDays} days ago`;
-    return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    return formatDate(d);
   } catch {
     return dateString;
   }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { formatDate } from "@/mobile/utils/formatters";
 import {
   Gift,
   Users,
@@ -115,11 +116,7 @@ export default function ReferralsPage() {
     try {
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return "Recent";
-      return d.toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
+      return formatDate(d.toISOString());
     } catch {
       return "Recent";
     }

@@ -265,7 +265,7 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
   const [meterNumber, setMeterNumber] = useState("");
   const [openingMeterReading, setOpeningMeterReading] = useState("0");
   const [meterReadingDate, setMeterReadingDate] = useState(new Date().toISOString().split("T")[0]);
-  const [electricityRatePerUnit, setElectricityRatePerUnit] = useState("10");
+  const [electricityRatePerUnit, setElectricityRatePerUnit] = useState("");
   const [electricityBillingMode, setElectricityBillingMode] = useState<"individual" | "shared">("individual");
 
   // Rent Engine Invoicing Rules

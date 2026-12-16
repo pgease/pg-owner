@@ -6,6 +6,7 @@ import {
   type PaymentVerificationItem,
 } from "@/api/propertyOwner";
 import { formatINR } from "@/lib/formatters";
+import { invalidateMoney } from "@/lib/queryInvalidation";
 import { toast } from "@/components/ui/use-toast";
 
 export function useReviewPayment(options?: {
@@ -19,14 +20,13 @@ export function useReviewPayment(options?: {
   const [rejectTarget, setRejectTarget] = useState<PaymentVerificationItem | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
 
-  const invalidateAll = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ["payment-verifications"] });
-    queryClient.invalidateQueries({ queryKey: ["rent-collection"] });
-    queryClient.invalidateQueries({ queryKey: ["tenants"] });
-    queryClient.invalidateQueries({ queryKey: ["monthly-kpis"] });
-    queryClient.invalidateQueries({ queryKey: ["finance-summary"] });
-    queryClient.invalidateQueries({ queryKey: ["property-summary"] });
-  }, [queryClient]);
+  const invalidateAll = useCallback(
+    (propertyId?: string | null, tenantId?: string | null) => {
+      invalidateMoney(queryClient, propertyId, { tenantId });
+      void queryClient.invalidateQueries({ queryKey: ["tenants"] });
+    },
+    [queryClient],
+  );
 
   const approve = useCallback(
     async (item: PaymentVerificationItem) => {
@@ -40,7 +40,7 @@ export function useReviewPayment(options?: {
           description: `UTR ${item.utrNumber || item.utr} verified for ${item.tenantName}. Credited ${formatINR(item.amountClaimed || item.amount)} and WhatsApp receipt alert sent.`,
         });
         setApproveConfirmTarget(null);
-        invalidateAll();
+        invalidateAll((item as any).propertyId, (item as any).tenantId);
         options?.onSuccess?.();
       } catch (e: any) {
         toast({
@@ -73,7 +73,7 @@ export function useReviewPayment(options?: {
         });
         setRejectTarget(null);
         setRejectionReason("");
-        invalidateAll();
+        invalidateAll((item as any).propertyId, (item as any).tenantId);
         options?.onSuccess?.();
       } catch (e: any) {
         toast({

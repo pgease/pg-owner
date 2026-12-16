@@ -58,6 +58,8 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatOrdinalDay, formatHumanEnum, formatINR } from "@/lib/formatters";
+import { formatDate, formatDateRange } from "@/mobile/utils/formatters";
+import { invalidateMoney } from "@/lib/queryInvalidation";
 import { isAppShell } from "@/lib/appShell";
 import { DatePill } from "@/mobile/components/ui/Primitives";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -603,6 +605,7 @@ function TenantDetailContent() {
         description: `${tenantDisplayName(tenant)} has been removed. The bed is now vacant and rent billing stopped.`,
       });
       setDeleteTenantDialogOpen(false);
+      invalidateMoney(queryClient, currentPropertyId, { tenantId });
       queryClient.invalidateQueries({ queryKey: queryKeys.tenantDetail(currentPropertyId, tenantId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.tenants(currentPropertyId) });
     } catch (e: any) {
@@ -657,6 +660,7 @@ function TenantDetailContent() {
         description: `${tenantDisplayName(tenant)} has moved out. Inventory check saved and bed is now freed.`,
       });
       setMoveOutModalOpen(false);
+      invalidateMoney(queryClient, currentPropertyId, { tenantId });
       queryClient.invalidateQueries({ queryKey: queryKeys.tenantDetail(currentPropertyId, tenantId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.tenants(currentPropertyId) });
     } catch (e: any) {
@@ -677,6 +681,7 @@ function TenantDetailContent() {
         title: "Notice Cancelled Successfully",
         description: `${tenantDisplayName(tenant)} has been restored to active stay.`,
       });
+      invalidateMoney(queryClient, currentPropertyId, { tenantId });
       queryClient.invalidateQueries({ queryKey: queryKeys.tenantDetail(currentPropertyId, tenantId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.tenants(currentPropertyId) });
     } catch (e: any) {
@@ -771,7 +776,7 @@ function TenantDetailContent() {
       periodMode: "month" as "month" | "custom",
       previousReading: 0,
       currentReading: 0,
-      ratePerUnit: 10,
+      ratePerUnit: "" as number | string,
       billingMonth: m,
       billingYear: y,
       periodStart: start,
@@ -1431,6 +1436,7 @@ function TenantDetailContent() {
         description: `₹${amt.toLocaleString("en-IN")} recorded for ${name}.`,
       });
       setRecordPaymentOpen(false);
+      invalidateMoney(queryClient, currentPropertyId, { tenantId });
       queryClient.invalidateQueries({ queryKey: queryKeys.tenantDetail(currentPropertyId, tenantId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.tenants(currentPropertyId) });
       queryClient.invalidateQueries({ queryKey: ["rent-collections", currentPropertyId] });
@@ -2008,7 +2014,7 @@ function TenantDetailContent() {
       periodMode: "month",
       previousReading: Number.isFinite(latestPrev) ? latestPrev : 0,
       currentReading: Number.isFinite(latestPrev) ? latestPrev : 0,
-      ratePerUnit: Number.isFinite(defaultRate) && defaultRate > 0 ? defaultRate : 10,
+      ratePerUnit: Number.isFinite(defaultRate) && defaultRate > 0 ? defaultRate : "",
       billingMonth: m,
       billingYear: y,
       periodStart: start,
@@ -2026,6 +2032,10 @@ function TenantDetailContent() {
     const rate = Number(electricityForm.ratePerUnit);
     if (!Number.isFinite(prev) || prev < 0 || !Number.isFinite(curr) || curr < prev) {
       setElectricityError("Current reading must be greater than or equal to previous reading.");
+      return;
+    }
+    if (!electricityForm.ratePerUnit || !Number.isFinite(rate) || rate <= 0) {
+      setElectricityError("Please enter a valid rate per unit (₹ > 0).");
       return;
     }
     if (electricityForm.periodEnd < electricityForm.periodStart) {
@@ -2093,6 +2103,7 @@ function TenantDetailContent() {
         description: `Move-out scheduled for ${vacate}.`,
       });
       setNoticeOpen(false);
+      invalidateMoney(queryClient, currentPropertyId, { tenantId });
       queryClient.invalidateQueries({ queryKey: queryKeys.tenantDetail(currentPropertyId, tenantId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.tenants(currentPropertyId) });
     } catch (e: any) {
@@ -2113,6 +2124,7 @@ function TenantDetailContent() {
     try {
       await clearNoticeMut.mutateAsync(roomTenantId);
       toast({ title: "Notice Period Cancelled", description: "Tenant status reset to active residency." });
+      invalidateMoney(queryClient, currentPropertyId, { tenantId });
       queryClient.invalidateQueries({ queryKey: queryKeys.tenantDetail(currentPropertyId, tenantId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.tenants(currentPropertyId) });
     } catch (e: any) {
@@ -4030,14 +4042,14 @@ function TenantDetailContent() {
                       const prev = Number(due.initialReading ?? due.previousReading ?? 0);
                       const curr = Number(due.finalReading ?? due.currentReading ?? 0);
                       const units = Number(due.unitsConsumed ?? Math.max(0, curr - prev));
-                      const rate = Number(due.amountPerUnit ?? due.ratePerUnit ?? 10);
+                      const rate = Number(due.amountPerUnit ?? due.ratePerUnit ?? 0);
                       const total = Number(due.totalAmount ?? (units * rate));
                       const startStr = due.periodStart || due.initialReadingDate;
                       const endStr = due.periodEnd || due.finalReadingDate || due.readingDate || due.createdAt;
                       const periodLabel = startStr && endStr
-                        ? `${new Date(startStr).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })} – ${new Date(endStr).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}`
+                        ? formatDateRange(startStr, endStr)
                         : endStr
-                          ? new Date(endStr).toLocaleDateString("en-IN", { month: "short", year: "numeric", day: "numeric" })
+                          ? formatDate(endStr)
                           : `Month ${due.billingMonth || 1}/${due.billingYear || 2026}`;
                       return (
                         <li key={due.id} className="flex items-start gap-3 px-3 py-3 sm:px-4">
@@ -4053,6 +4065,9 @@ function TenantDetailContent() {
                               <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
                                 <Calendar className="h-3 w-3" /> {periodLabel}
                               </span>
+                              {due.dueDate && (
+                                <DatePill labelPrefix="Due" date={due.dueDate} />
+                              )}
                               {due.isPaid ? (
                                 <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-300">
                                   Paid ✓
@@ -4599,8 +4614,9 @@ function TenantDetailContent() {
                   <Input
                     type="number"
                     min={0}
+                    placeholder="e.g. 10"
                     value={electricityForm.ratePerUnit}
-                    onChange={(e) => setElectricityForm({ ...electricityForm, ratePerUnit: Number(e.target.value) })}
+                    onChange={(e) => setElectricityForm({ ...electricityForm, ratePerUnit: e.target.value === "" ? "" : Number(e.target.value) })}
                   />
                 </div>
                 <div className="space-y-1">
@@ -4616,10 +4632,10 @@ function TenantDetailContent() {
               {/* Live calculation card */}
               <div className="rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50/70 dark:bg-teal-950/30 px-3.5 py-2.5 flex items-center justify-between">
                 <span className="text-xs font-medium text-teal-900 dark:text-teal-200 tabular-nums">
-                  {Math.max(0, electricityForm.currentReading - electricityForm.previousReading)} units × ₹{electricityForm.ratePerUnit}
+                  {Math.max(0, electricityForm.currentReading - electricityForm.previousReading)} units × ₹{Number(electricityForm.ratePerUnit || 0)}
                 </span>
                 <span className="text-lg font-bold text-teal-700 dark:text-teal-300 tabular-nums">
-                  ₹{Math.max(0, (electricityForm.currentReading - electricityForm.previousReading) * electricityForm.ratePerUnit).toLocaleString("en-IN")}
+                  ₹{Math.max(0, (electricityForm.currentReading - electricityForm.previousReading) * Number(electricityForm.ratePerUnit || 0)).toLocaleString("en-IN")}
                 </span>
               </div>
 
@@ -5098,7 +5114,7 @@ function TenantDetailContent() {
                     Delete Tenant
                   </DialogTitle>
                   <DialogDescription className="text-xs text-slate-500 mt-0.5">
-                    Direct move-out effective today ({new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })})
+                    Direct move-out effective today ({formatDate(new Date())})
                   </DialogDescription>
                 </div>
               </div>

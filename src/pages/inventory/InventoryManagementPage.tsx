@@ -8,10 +8,11 @@ import {
   Loader2,
   RefreshCw,
   MoreVertical,
+  Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/common/PageHeader';
-import { DataRowCard, FilterChips, IconTile, StatusChip } from '@/mobile/components/ui/Primitives';
+import { BottomSheet, DataRowCard, FilterChips, IconTile, StatusChip } from '@/mobile/components/ui/Primitives';
 import { useAllRoomsAndCounts } from '@/hooks/usePropertyOwnerQueries';
 import {
   DropdownMenu,
@@ -23,13 +24,18 @@ import { useApp } from '@/context/AppContext';
 import {
   type CatalogItem,
   type InventoryTemplate,
+  type RoomInventorySummaryItem,
   getInventoryCatalog,
   getInventoryTemplates,
+  getPropertyRoomsInventorySummary,
+  getRoomInventory,
+  deleteRoomInventoryOverride,
   syncMasterInventory,
 } from '@/api/inventoryApi';
 import { InventoryCatalogTable } from '@/components/inventory/InventoryCatalogTable';
 import { InventoryTemplatesManager } from '@/components/inventory/InventoryTemplatesManager';
 import { BulkAssignInventoryModal } from '@/components/inventory/BulkAssignInventoryModal';
+import { RoomInventoryDrawer } from '@/components/inventory/RoomInventoryDrawer';
 import { toast } from '@/components/ui/use-toast';
 
 export const InventoryManagementPage = () => {
@@ -53,6 +59,13 @@ export const InventoryManagementPage = () => {
   const [loading, setLoading] = useState(false);
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [templates, setTemplates] = useState<InventoryTemplate[]>([]);
+  const [roomSummaries, setRoomSummaries] = useState<Record<string, RoomInventorySummaryItem>>({});
+
+  // Room detail sheet & editor drawer state
+  const [detailRoom, setDetailRoom] = useState<any | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailData, setDetailData] = useState<any | null>(null);
+  const [drawerRoom, setDrawerRoom] = useState<any | null>(null);
 
   // Bulk Assign Modal state
   const [bulkAssignOpen, setBulkAssignOpen] = useState(false);
@@ -91,12 +104,18 @@ export const InventoryManagementPage = () => {
     }
     setLoading(true);
     try {
-      const [catData, tplData] = await Promise.all([
+      const [catData, tplData, sumData] = await Promise.all([
         getInventoryCatalog(currentPropertyId),
         getInventoryTemplates(currentPropertyId),
+        getPropertyRoomsInventorySummary(currentPropertyId),
       ]);
       setCatalog(catData || []);
       setTemplates(tplData || []);
+      const sumMap: Record<string, RoomInventorySummaryItem> = {};
+      for (const s of sumData || []) {
+        if (s?.roomId) sumMap[s.roomId] = s;
+      }
+      setRoomSummaries(sumMap);
     } catch (err: any) {
       console.warn('Inventory loading notice:', err);
     } finally {
@@ -107,6 +126,31 @@ export const InventoryManagementPage = () => {
   useEffect(() => {
     loadData();
   }, [currentPropertyId]);
+
+  const openRoomDetail = async (room: any) => {
+    setDetailRoom(room);
+    if (!currentPropertyId || !room?.id) return;
+    setDetailLoading(true);
+    try {
+      const data = await getRoomInventory(currentPropertyId, room.id);
+      setDetailData(data);
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  const handleDeleteOverride = async (overrideId: string) => {
+    if (!currentPropertyId || !detailRoom?.id) return;
+    try {
+      await deleteRoomInventoryOverride(currentPropertyId, detailRoom.id, overrideId);
+      toast({ title: 'Override removed' });
+      const data = await getRoomInventory(currentPropertyId, detailRoom.id);
+      setDetailData(data);
+      loadData();
+    } catch (err: any) {
+      toast({ title: 'Could not remove override', description: err?.message, variant: 'destructive' });
+    }
+  };
 
   const handleOpenBulkAssign = (template: InventoryTemplate) => {
     setSelectedTemplateForAssign(template);
@@ -199,26 +243,70 @@ export const InventoryManagementPage = () => {
                 </div>
               ) : (
                 <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 pb-1">
+                    <p className="text-[12px] text-[var(--ms-ink-3)]">
+                      Tap a room to inspect or customize its items.
+                    </p>
+                    {templates.length > 0 && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 text-[12px]"
+                        onClick={() => {
+                          setSelectedTemplateForAssign(templates[0] || null);
+                          setBulkAssignOpen(true);
+                        }}
+                      >
+                        <Layers className="h-3.5 w-3.5 mr-1.5" />
+                        Bulk assign
+                      </Button>
+                    )}
+                  </div>
                   {roomsList.map((room: any) => {
-                    const tpl = templates.find((t: any) => t.id === room.inventoryTemplateId);
+                    const summary = roomSummaries[room.id];
+                    const tplId = summary?.templateId || room.inventoryTemplateId;
+                    const tplName = summary?.templateName || templates.find((t: any) => t.id === tplId)?.name || null;
                     const beds = Number(room.totalBeds ?? room.capacity ?? 0);
+                    const sharingLabel =
+                      beds === 1 ? 'Single' : beds === 2 ? 'Double' : beds === 3 ? 'Triple' : beds > 0 ? `${beds}-sharing` : '';
+                    const floorLabel = room.floorName || (room.floorNumber !== undefined ? `Floor ${room.floorNumber}` : '');
+                    const previewItems = summary?.itemsPreview || [];
+                    const previewText = previewItems.length > 0
+                      ? previewItems
+                          .slice(0, 4)
+                          .map((i) => `${i.name}${i.qty > 1 ? ` ×${i.qty}` : ''}`)
+                          .join(', ') + (previewItems.length > 4 ? ` +${previewItems.length - 4} more` : '')
+                      : null;
+                    const hasUsedInAgreements = Boolean(tplId || (summary?.itemCount ?? 0) > 0);
+                    const metaLine = [
+                      sharingLabel || `${beds} bed${beds === 1 ? '' : 's'}`,
+                      floorLabel,
+                      tplName ? `Template: ${tplName}` : 'No template',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
+
                     return (
                       <DataRowCard
                         key={room.id}
                         left={<IconTile icon={<BedDouble className="h-4 w-4" />} tone="teal" size="md" />}
                         title={`Room ${room.roomNumber || '—'}`}
-                        subtitle={`${beds} bed${beds === 1 ? '' : 's'}${tpl ? ` · Template: ${tpl.name}` : ' · No template assigned'}`}
+                        subtitle={previewText ? `${metaLine}\n${previewText}` : metaLine}
                         status={
-                          <StatusChip
-                            label="Used in agreements"
-                            tone="success"
-                            icon={<CheckCircle2 className="h-3 w-3" />}
-                          />
+                          <div className="flex flex-wrap items-center justify-end gap-1">
+                            {summary?.hasOverrides && (
+                              <StatusChip label="Differs from template" tone="pending" />
+                            )}
+                            {hasUsedInAgreements && (
+                              <StatusChip
+                                label="Used in agreements"
+                                tone="success"
+                                icon={<CheckCircle2 className="h-3 w-3" />}
+                              />
+                            )}
+                          </div>
                         }
-                        onClick={() => {
-                          setSelectedTemplateForAssign(tpl || templates[0] || null);
-                          setBulkAssignOpen(true);
-                        }}
+                        onClick={() => openRoomDetail(room)}
                       />
                     );
                   })}
@@ -242,6 +330,128 @@ export const InventoryManagementPage = () => {
           )}
         </div>
       )}
+
+      {/* Room Detail Sheet */}
+      <BottomSheet
+        open={Boolean(detailRoom)}
+        onClose={() => {
+          setDetailRoom(null);
+          setDetailData(null);
+        }}
+        title={detailRoom ? `Room ${detailRoom.roomNumber || '—'} Inventory` : 'Room Inventory'}
+        footer={
+          detailRoom ? (
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => {
+                  const tpl = templates.find((t) => t.id === detailData?.templateId) || templates[0] || null;
+                  setDetailRoom(null);
+                  setSelectedTemplateForAssign(tpl);
+                  setBulkAssignOpen(true);
+                }}
+              >
+                Change template
+              </Button>
+              <Button
+                className="flex-1 bg-teal-600 hover:bg-teal-700 text-white"
+                onClick={() => {
+                  const r = detailRoom;
+                  setDetailRoom(null);
+                  setDrawerRoom(r);
+                }}
+              >
+                Edit room items
+              </Button>
+            </div>
+          ) : undefined
+        }
+      >
+        {detailLoading ? (
+          <div className="flex items-center justify-center py-8 text-sm text-[var(--ms-ink-3)] gap-2">
+            <Loader2 className="h-4 w-4 animate-spin text-teal-600" /> Loading room items...
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ms-ink-3)] mb-2">
+                Included Items ({detailData?.allResolved?.length || 0})
+              </p>
+              {!detailData?.allResolved?.length ? (
+                <p className="text-xs text-[var(--ms-ink-3)] rounded-xl border border-dashed border-[var(--ms-border)] p-3">
+                  No items assigned to this room yet. Assign a template or add custom room items.
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  {detailData.allResolved.map((item: any, idx: number) => (
+                    <div
+                      key={`${item.catalogItemId}-${item.bedId || 'room'}-${idx}`}
+                      className="flex items-center justify-between rounded-xl border border-[var(--ms-border)] bg-[var(--ms-card)] px-3 py-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-medium text-[var(--ms-ink)] truncate">
+                          {item.name} {item.bedLabel ? `(${item.bedLabel})` : ''}
+                        </p>
+                        <p className="text-[11px] text-[var(--ms-ink-3)] capitalize">
+                          {item.category || 'item'} · Condition: {item.condition || 'good'}
+                        </p>
+                      </div>
+                      <span className="font-semibold tabular-nums text-[var(--ms-ink)] shrink-0 ml-2">
+                        ×{item.qty}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {Array.isArray(detailData?.overrides) && detailData.overrides.length > 0 && (
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-600 mb-2">
+                  Room-Specific Overrides ({detailData.overrides.length})
+                </p>
+                <div className="space-y-1.5">
+                  {detailData.overrides.map((ov: any) => (
+                    <div
+                      key={ov.id}
+                      className="flex items-center justify-between rounded-xl border border-amber-200 dark:border-amber-800/50 bg-amber-50/50 dark:bg-amber-950/20 px-3 py-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-medium text-[var(--ms-ink)] capitalize">
+                          {ov.action.replace('_', ' ')}: {ov.name} (×{ov.qty})
+                        </p>
+                        {ov.note && (
+                          <p className="text-[11px] text-[var(--ms-ink-3)]">{ov.note}</p>
+                        )}
+                      </div>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7 text-rose-500 shrink-0"
+                        onClick={() => handleDeleteOverride(ov.id)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </BottomSheet>
+
+      {/* Room Inventory Editor Drawer */}
+      <RoomInventoryDrawer
+        open={Boolean(drawerRoom)}
+        onOpenChange={(open) => {
+          if (!open) setDrawerRoom(null);
+        }}
+        pgId={currentPropertyId || ''}
+        room={drawerRoom}
+        onUpdated={loadData}
+      />
 
       {/* Bulk Assign Modal */}
       <BulkAssignInventoryModal

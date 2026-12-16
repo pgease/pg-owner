@@ -22,6 +22,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { formatDate } from "@/mobile/utils/formatters";
 import { usePropertySummary } from "@/mobile/hooks/usePropertySummary";
 import { useNetworkStatus } from "@/mobile/hooks/useNetworkStatus";
 import { formatINR } from "@/mobile/utils/formatters";
@@ -142,7 +143,7 @@ export function MobileRentHeaderSection({
       if (dateKey === todayKey) label = "Today";
       else if (dateKey === yesterdayKey) label = "Yesterday";
       else if (valid) {
-        label = d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+        label = formatDate(d);
       }
       let grp = byKey.get(dateKey);
       if (!grp) {

@@ -853,7 +853,7 @@ export default function Plans() {
               <span className="text-[#065F46] font-medium">
                 Auto-Pay Active ({autopayState.mandate.authType.replace("_", " ").toUpperCase()})
                 {autopayState.mandate.nextDebitAt
-                  ? ` · Next renewal ${new Date(autopayState.mandate.nextDebitAt).toLocaleDateString("en-IN")}`
+                  ? ` · Next renewal ${formatDate(autopayState.mandate.nextDebitAt)}`
                   : ""}
               </span>
               <button

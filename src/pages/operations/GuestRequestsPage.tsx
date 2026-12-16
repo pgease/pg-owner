@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { formatMonth } from "@/mobile/utils/formatters";
 import {
   UserCheck,
   CheckCircle2,
@@ -307,7 +308,7 @@ export default function GuestRequestsPage() {
     const map: Record<string, any[]> = {};
     filteredRequests.forEach((req: any) => {
       const dateObj = req.arrivalDate || req.expectedArrival || req.createdAt ? new Date(req.arrivalDate || req.expectedArrival || req.createdAt) : new Date();
-      const monthYearKey = dateObj.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+      const monthYearKey = formatMonth(dateObj.getMonth() + 1, dateObj.getFullYear());
       if (!map[monthYearKey]) map[monthYearKey] = [];
       map[monthYearKey].push(req);
     });

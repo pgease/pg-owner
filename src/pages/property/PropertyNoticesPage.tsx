@@ -161,9 +161,23 @@ export default function PropertyNoticesPage() {
     }));
   }, [notices]);
 
+  const availablePriorities = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const n of notices) {
+      const raw = String(n?.priority || "normal").toLowerCase();
+      const p = raw === "low" ? "normal" : raw;
+      counts.set(p, (counts.get(p) ?? 0) + 1);
+    }
+    const order = ["urgent", "high", "normal"];
+    return order
+      .filter((id) => (counts.get(id) ?? 0) > 0)
+      .map((id) => ({ id, label: capitalizeLabel(id), count: counts.get(id) ?? 0 }));
+  }, [notices]);
+
   const filteredNotices = notices.filter((n: any) => {
     const c = String(n?.category || "general").toLowerCase();
-    const p = String(n?.priority || "normal").toLowerCase();
+    const rawP = String(n?.priority || "normal").toLowerCase();
+    const p = rawP === "low" ? "normal" : rawP;
     const isExp = Boolean(n?.expiresAt && new Date(n.expiresAt).getTime() <= Date.now());
     if (expiryTab === "active" && isExp) return false;
     if (expiryTab === "expired" && !isExp) return false;
@@ -274,7 +288,6 @@ export default function PropertyNoticesPage() {
                   const p = String(notice.priority || "normal").toLowerCase();
                   const isUrgent = p === "urgent";
                   const isHigh = p === "high";
-                  const isLow = p === "low";
                   const isExpanded = Boolean(expandedNoticeIds[noticeId]);
                   const isLong = String(notice.message || "").length > 160;
 
@@ -292,8 +305,6 @@ export default function PropertyNoticesPage() {
                           <StatusBadge label="Urgent" tone="error" size="sm" />
                         ) : isHigh ? (
                           <StatusBadge label="High" tone="warning" size="sm" />
-                        ) : isLow ? (
-                          <StatusBadge label="Low" tone="success" size="sm" />
                         ) : (
                           <StatusBadge label="Normal" tone="info" size="sm" />
                         )}
@@ -549,19 +560,16 @@ export default function PropertyNoticesPage() {
           }
         >
           <div className="space-y-4">
-            <div className="space-y-2">
-              <p className="text-[12px] font-semibold text-[var(--ms-ink-2)]">Priority</p>
-              <FilterChips
-                items={[
-                  { id: "all", label: "All" },
-                  { id: "urgent", label: "Urgent" },
-                  { id: "high", label: "High" },
-                  { id: "normal", label: "Normal" },
-                ]}
-                value={priorityFilter}
-                onChange={setPriorityFilter}
-              />
-            </div>
+            {availablePriorities.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[12px] font-semibold text-[var(--ms-ink-2)]">Priority</p>
+                <FilterChips
+                  items={[{ id: "all", label: "All" }, ...availablePriorities]}
+                  value={priorityFilter}
+                  onChange={setPriorityFilter}
+                />
+              </div>
+            )}
             {availableCategories.length > 0 && (
               <div className="space-y-2">
                 <p className="text-[12px] font-semibold text-[var(--ms-ink-2)]">Category</p>

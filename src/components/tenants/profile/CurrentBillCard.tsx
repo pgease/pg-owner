@@ -1,6 +1,6 @@
 import { ArrowUpRight, Receipt } from "lucide-react";
 import { DatePill, StatusChip } from "@/mobile/components/ui/Primitives";
-import { formatINR } from "@/mobile/utils/formatters";
+import { formatINR, formatMonth } from "@/mobile/utils/formatters";
 import { formatDate } from "@/lib/formatters";
 
 const STRINGS = {
@@ -39,7 +39,7 @@ export function CurrentBillCard({
   onOpenJourney,
 }: CurrentBillCardProps) {
   const now = new Date();
-  const monthLabel = now.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  const monthLabel = formatMonth(now.getMonth() + 1, now.getFullYear());
 
   // Derive lines from current dues API
   const lines: Array<{ label: string; amount: number }> = [];

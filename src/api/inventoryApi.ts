@@ -214,6 +214,45 @@ export async function bulkAssignInventoryTemplate(
   });
 }
 
+export interface RoomInventorySummaryItem {
+  roomId: string;
+  templateId: string | null;
+  templateName: string | null;
+  hasOverrides: boolean;
+  overrideCount: number;
+  itemCount: number;
+  itemsPreview: Array<{ name: string; category: string; qty: number }>;
+}
+
+export async function getPropertyRoomsInventorySummary(pgId: string): Promise<RoomInventorySummaryItem[]> {
+  if (!pgId) return [];
+  try {
+    const res = await httpRequest<any>(`/pg/${pgId}/inventory/rooms`, {
+      auth: true,
+      skipForceLogout: true,
+    });
+    const payload = res?.data ?? res;
+    return Array.isArray(payload) ? payload : [];
+  } catch (err) {
+    console.warn(`Failed to fetch rooms inventory summary for PG ${pgId}:`, err);
+    return [];
+  }
+}
+
+export async function deleteRoomInventoryOverride(
+  pgId: string,
+  roomId: string,
+  overrideId: string,
+): Promise<{ success: boolean }> {
+  return await httpRequest<{ success: boolean }>(
+    `/pg/${pgId}/rooms/${roomId}/inventory/overrides/${overrideId}`,
+    {
+      method: 'DELETE',
+      auth: true,
+    },
+  );
+}
+
 // 4. Room Inventory & Overrides
 export async function getRoomInventory(pgId: string, roomId: string): Promise<RoomInventoryResponse> {
   if (!pgId || !roomId) {
@@ -236,10 +275,12 @@ export async function getRoomInventory(pgId: string, roomId: string): Promise<Ro
       roomId: payload?.roomId || roomId,
       templateId: payload?.templateId || null,
       templateName: payload?.templateName || null,
+      hasOverrides: Boolean(payload?.hasOverrides),
+      overrides: Array.isArray(payload?.overrides) ? payload.overrides : [],
       roomItems: Array.isArray(payload?.roomItems) ? payload.roomItems : [],
       bedItems: payload?.bedItems || {},
       allResolved: Array.isArray(payload?.allResolved) ? payload.allResolved : [],
-    };
+    } as RoomInventoryResponse & { hasOverrides?: boolean; overrides?: any[] };
   } catch (err) {
     console.warn(`Failed to fetch room inventory for room ${roomId}:`, err);
     return {
