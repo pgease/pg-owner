@@ -792,13 +792,23 @@ function TenantDetailContent() {
 
   useEffect(() => {
     if (agreementOpen && currentPropertyId) {
-      const targetRoom = tenant?.roomId || String(tenant ? tenantRoomNo(tenant) : "");
-      if (targetRoom) {
+      const targetRoom =
+        tenant?.roomId ||
+        (tenant as any)?.room?.id ||
+        (tenant as any)?.currentStay?.roomId ||
+        (tenant as any)?.roomTenant?.roomId ||
+        "";
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        String(targetRoom),
+      );
+      if (isUuid) {
         setLoadingAgreementInv(true);
-        getRoomInventory(currentPropertyId, targetRoom)
+        getRoomInventory(currentPropertyId, String(targetRoom))
           .then((inv) => setAgreementInventory(inv))
           .catch(() => {})
           .finally(() => setLoadingAgreementInv(false));
+      } else {
+        setAgreementInventory(null);
       }
     }
   }, [agreementOpen, currentPropertyId, tenant]);
@@ -4771,7 +4781,7 @@ function TenantDetailContent() {
                       <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-start gap-2">
                         <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                         <span>
-                          Room inventory template is not yet configured for Room {name ? tenantRoomNo(tenant) : ""}. Default inventory items will be attached. You can configure room templates under Settings &rarr; Room & Bed Inventory.
+                          Room inventory template is not yet configured for Room {name ? tenantRoomNo(tenant) : ""}. No inventory recorded for this room. You can configure room templates under Settings &rarr; Room & Bed Inventory.
                         </span>
                       </div>
                     );

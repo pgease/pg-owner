@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { invalidateMoney } from "@/lib/queryInvalidation";
+import { invalidateMoney, invalidateOccupancy } from "@/lib/queryInvalidation";
 import { authStorage } from "@/api/http";
 import { useApp } from "@/context/AppContext";
 import {
@@ -1529,8 +1529,17 @@ export function useMoveTenantMutation(propertyId?: string | null) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: MoveTenantPayload) => moveTenant(propertyId!, payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["property", propertyId] });
+    onSuccess: (_data, payload) => {
+      invalidateMoney(queryClient, propertyId, {
+        tenantId: (payload as any).tenantId,
+        roomTenantId: (payload as any).roomTenantId,
+      });
+      invalidateOccupancy(queryClient, propertyId);
+      const targetProp = (payload as any).targetPropertyId;
+      if (targetProp && targetProp !== propertyId) {
+        invalidateMoney(queryClient, targetProp);
+        invalidateOccupancy(queryClient, targetProp);
+      }
     },
   });
 }

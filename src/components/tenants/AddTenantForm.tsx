@@ -2331,7 +2331,7 @@ export function AddTenantForm({ onSuccess, onCancel, showFooter = true }: AddTen
                     <div>
                       <p className="font-semibold">Electricity Calculation Rule:</p>
                       <p className="text-teal-800">
-                        Bill = (Current reading − Opening reading) × ₹{electricityRatePerUnit || "10"}/unit, added to monthly rent.
+                        Bill = (Current reading − Opening reading) {electricityRatePerUnit ? `× ₹${electricityRatePerUnit}/unit` : "× rate not set"}, added to monthly rent.
                         {electricityBillingMode === "shared" && " (Total consumption will be divided equally across roommates)."}
                       </p>
                     </div>
