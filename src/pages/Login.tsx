@@ -1059,6 +1059,15 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
                     <p>
                       By continuing, you agree to PG Ease&apos;s{" "}
                       <a
+                        href="https://pgease.com/terms/owners"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline hover:text-gray-700"
+                      >
+                        Terms of Service
+                      </a>
+                      ,{" "}
+                      <a
                         href="https://pgease.com/privacy-policy/owners"
                         target="_blank"
                         rel="noopener noreferrer"
@@ -1066,7 +1075,7 @@ export default function Login({ initialMode }: { initialMode?: string } = {}) {
                       >
                         Privacy Policy
                       </a>{" "}
-                      &amp;{" "}
+                      and{" "}
                       <a
                         href="https://pgease.com/refund-policy/owners"
                         target="_blank"

@@ -9,27 +9,7 @@ export interface OwnerContentPage {
 const API_ENABLED = import.meta.env.VITE_OWNER_CONTENT_API_ENABLED === "true";
 const OWNER_BASE = "/property-owners/content";
 
-const FALLBACK_CONTENT: Record<"privacy-policy" | "terms-and-conditions" | "contact-us", OwnerContentPage> = {
-  "privacy-policy": {
-    title: "Privacy Policy",
-    updatedAt: "Draft",
-    body:
-      "We are preparing the final Privacy Policy content. Once API is ready, this page will be loaded dynamically from backend content APIs.\n\n" +
-      "For now:\n" +
-      "- Your account data stays restricted to authenticated users.\n" +
-      "- Access tokens are required for protected APIs.\n" +
-      "- Contact support for data correction or account removal requests.",
-  },
-  "terms-and-conditions": {
-    title: "Terms & Conditions",
-    updatedAt: "Draft",
-    body:
-      "Terms & Conditions content will be served from API as soon as backend endpoints are available.\n\n" +
-      "For now:\n" +
-      "- Platform usage is restricted to authorized property owners/staff.\n" +
-      "- Credentials must be kept secure by account users.\n" +
-      "- Product features may evolve over time based on plan and release updates.",
-  },
+const FALLBACK_CONTENT: Record<"contact-us", OwnerContentPage> = {
   "contact-us": {
     title: "Contact Us",
     updatedAt: "Draft",
@@ -42,7 +22,7 @@ const FALLBACK_CONTENT: Record<"privacy-policy" | "terms-and-conditions" | "cont
   },
 };
 
-async function fetchContent(slug: "privacy-policy" | "terms-and-conditions" | "contact-us") {
+async function fetchContent(slug: "contact-us") {
   if (!API_ENABLED) {
     return FALLBACK_CONTENT[slug];
   }
@@ -51,14 +31,6 @@ async function fetchContent(slug: "privacy-policy" | "terms-and-conditions" | "c
     auth: true,
   });
   return data;
-}
-
-export function getPrivacyPolicy() {
-  return fetchContent("privacy-policy");
-}
-
-export function getTermsAndConditions() {
-  return fetchContent("terms-and-conditions");
 }
 
 export function getContactUs() {

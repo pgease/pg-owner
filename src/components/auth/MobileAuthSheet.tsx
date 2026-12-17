@@ -64,7 +64,8 @@ const COPY = {
     openTenantApp: "Open app",
     watchHowItWorks: "Watch how PG Ease works",
     safeBadge: "100% Safe & Instant Verification",
-    termsPrefix: "By continuing, you agree to our",
+    termsPrefix: "By continuing, you agree to PG Ease's",
+    termsLink: "Terms of Service",
     privacyLink: "Privacy Policy",
     and: "and",
     refundLink: "Refund Policy",
@@ -107,10 +108,11 @@ const COPY = {
     openTenantApp: "ऐप खोलें",
     watchHowItWorks: "जानें PG Ease कैसे काम करता है",
     safeBadge: "100% सुरक्षित और त्वरित सत्यापन",
-    termsPrefix: "आगे बढ़कर आप सहमत हैं",
+    termsPrefix: "आगे बढ़कर आप PG Ease की",
+    termsLink: "सेवा की शर्तें",
     privacyLink: "गोपनीयता नीति",
     and: "और",
-    refundLink: "रिफंड नीति",
+    refundLink: "रिफंड नीति से सहमत हैं",
     successTitle: "लॉगिन सफल",
     successBody: "आपके प्रॉपर्टी पोर्टफोलियो से जुड़ रहे हैं...",
   },
@@ -643,6 +645,15 @@ export function MobileAuthSheet({
 
           <p className="text-[11px] text-gray-400 dark:text-slate-500 leading-tight">
             {t.termsPrefix}{" "}
+            <a
+              href="https://pgease.com/terms/owners"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-gray-600 dark:text-slate-300 underline font-medium"
+            >
+              {t.termsLink}
+            </a>
+            ,{" "}
             <a
               href="https://pgease.com/privacy-policy/owners"
               target="_blank"

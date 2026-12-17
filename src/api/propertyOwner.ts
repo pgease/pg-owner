@@ -120,8 +120,10 @@ export async function verifyOtp(mobileNumber: string, otp: string, name?: string
   if (location?.trim()) {
     body.location = location.trim();
   }
+  const isNative = typeof window !== "undefined" && Boolean((window as any).Capacitor?.isNativePlatform?.());
   const data = await httpRequest<VerifyOtpResponse>(`${PROPERTY_OWNER_BASE}/otp/verify`, {
     method: "POST",
+    headers: { "x-client-surface": isNative ? "owner_app" : "owner_web" },
     body,
   });
 

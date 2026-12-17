@@ -330,8 +330,8 @@ export default function MobileMenuV2() {
             <ListRow
               tone="indigo"
               icon={<FileText className="h-5 w-5" />}
-              title="Terms of Service"
-              onClick={() => navigate("/terms-conditions")}
+              title="Terms of Service (Owners)"
+              onClick={() => window.open("https://pgease.com/terms/owners", "_blank", "noopener,noreferrer")}
             />
             {import.meta.env.DEV && (
               <ListRow

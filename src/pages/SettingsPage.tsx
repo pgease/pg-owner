@@ -941,11 +941,14 @@ export default function SettingsPage() {
           <p className="text-xs text-muted-foreground">Official PG Ease policies for PG Owners and Managers.</p>
         </div>
         <div className="flex flex-wrap gap-3 text-xs font-medium">
+          <a href="https://pgease.com/terms/owners" target="_blank" rel="noopener noreferrer" className="text-[#008080] hover:underline">
+            Terms of Service (Owners)
+          </a>
           <a href="https://pgease.com/privacy-policy/owners" target="_blank" rel="noopener noreferrer" className="text-[#008080] hover:underline">
             Privacy Policy (Owners)
           </a>
           <a href="https://pgease.com/refund-policy/owners" target="_blank" rel="noopener noreferrer" className="text-[#008080] hover:underline">
-            Refund &amp; Cancellation Policy
+            Refund &amp; Cancellation Policy (Owners)
           </a>
           <a href="https://pgease.com/delete-account" target="_blank" rel="noopener noreferrer" className="text-[#008080] hover:underline">
             Delete Account
