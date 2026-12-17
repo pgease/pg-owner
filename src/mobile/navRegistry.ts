@@ -187,7 +187,7 @@ export const NAV_REGISTRY: NavRegistryItem[] = [
   },
   {
     id: "prop.amenities",
-    label: "Facilities & Amenities",
+    label: "Facilities",
     subtitle: "WiFi, AC, Geyser, power backup & perks",
     icon: "Sparkles",
     route: "/my-pgs/amenities",
@@ -198,7 +198,7 @@ export const NAV_REGISTRY: NavRegistryItem[] = [
   },
   {
     id: "prop.restrictions",
-    label: "PG Restrictions & Rules",
+    label: "House Rules",
     subtitle: "Curfew timings, guests, smoking & house rules",
     icon: "ShieldAlert",
     route: "/my-pgs/restrictions",

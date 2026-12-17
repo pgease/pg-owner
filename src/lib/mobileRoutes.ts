@@ -43,7 +43,7 @@ const TITLE_RULES: { test: (path: string) => boolean; title: string }[] = [
   { test: (p) => p.startsWith("/rent-payments/dues"), title: "Dues" },
   { test: (p) => p.startsWith("/rent-payments"), title: "Rent" },
   { test: (p) => p.startsWith("/my-pgs/structure") || p.startsWith("/my-pgs/rooms"), title: "Rooms & Beds" },
-  { test: (p) => p.startsWith("/my-pgs/amenities"), title: "Amenities" },
+  { test: (p) => p.startsWith("/my-pgs/amenities"), title: "Facilities" },
   { test: (p) => p.startsWith("/my-pgs/restrictions"), title: "House Rules" },
   { test: (p) => p.startsWith("/my-pgs/wifi"), title: "WiFi" },
   { test: (p) => p.startsWith("/my-pgs/notices"), title: "Notices" },

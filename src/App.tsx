@@ -312,15 +312,15 @@ const App = () => {
                         <Route path="/bank" element={<RequireOwner><BankAccountPage /></RequireOwner>} />
                         <Route path="/rent-payments" element={<RentPayments />} />
                         <Route path="/finance" element={<Finance />} />
-                        <Route path="/payment-approvals" element={<PaymentApprovalsPage />} />
-                        <Route path="/rent-payments/approvals" element={<PaymentApprovalsPage />} />
+                        <Route path="/payment-approvals" element={<Navigate to="/rent-payments?tab=review" replace />} />
+                        <Route path="/rent-payments/approvals" element={<Navigate to="/rent-payments?tab=review" replace />} />
                         <Route path="/rent-payments/reminders" element={<SendRemindersPage />} />
                         <Route path="/rent-payments/history" element={<RentPayments />} />
                         <Route path="/rent-payments/dues" element={<RentPayments />} />
                         <Route path="/staff" element={<Staff />} />
                         <Route path="/complaints" element={<Complaints />} />
                         <Route path="/operations/tools" element={<SprintToolsPage />} />
-                        <Route path="/rent-payments/pending" element={<Navigate to="/payment-approvals" replace />} />
+                        <Route path="/rent-payments/pending" element={<Navigate to="/rent-payments?tab=review" replace />} />
                         <Route path="/group-chat" element={<GroupChatPage />} />
                         <Route path="/chat" element={<GroupChatPage />} />
                         <Route path="/property" element={<Navigate to="/my-pgs" replace />} />

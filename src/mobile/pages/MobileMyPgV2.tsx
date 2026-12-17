@@ -166,7 +166,7 @@ export function MobileMyPgV2() {
   const facilityItems: Array<{ title: string; sub: string; tone: IconTone; icon: React.ReactNode; to: string }> = [
     { title: "Dining Schedule", sub: "Define meal timings & weekly menu", tone: "orange", icon: <UtensilsCrossed className="h-5 w-5" />, to: "/food" },
     { title: "Facilities", sub: "Configure available PG facilities", tone: "violet", icon: <Sparkles className="h-5 w-5" />, to: "/my-pgs/amenities" },
-    { title: "PG Restrictions", sub: "Set PG rules and restrictions", tone: "red", icon: <Ban className="h-5 w-5" />, to: "/my-pgs/restrictions" },
+    { title: "House Rules", sub: "Set house rules and conduct", tone: "red", icon: <Ban className="h-5 w-5" />, to: "/my-pgs/restrictions" },
   ];
 
   const moreItems: Array<{ title: string; sub: string; tone: IconTone; icon: React.ReactNode; to: string }> = [

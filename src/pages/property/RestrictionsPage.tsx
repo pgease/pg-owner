@@ -113,7 +113,7 @@ export const RestrictionsPage = () => {
     try {
       await linkRestrictionMutation.mutateAsync({ restrictionIds: selectedIds });
       toast({
-        title: "Restrictions Saved",
+        title: "House Rules Saved",
         description: `Successfully updated restrictions for ${selectedPg?.name || "your PG"}.`,
       });
       await refetch();
@@ -216,12 +216,12 @@ export const RestrictionsPage = () => {
                 <ArrowLeft className="h-4 w-4" />
               </Button>
               <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2 text-foreground">
-                <Ban className="h-5 w-5 text-rose-600" />
-                Restrictions
+                <Ban className="h-5 w-5 text-[#008080]" />
+                House Rules
               </h1>
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground pl-10">
-              Manage rules and restrictions for residents at <strong>{selectedPg?.name || "your PG"}</strong>. Tap any item to activate or remove.
+              Manage house rules for residents at <strong>{selectedPg?.name || "your PG"}</strong>. Tap any item to activate or remove.
             </p>
           </div>
 
@@ -232,8 +232,8 @@ export const RestrictionsPage = () => {
                 className={cn(
                   "rounded-xl text-xs font-bold gap-1.5 shadow-xs transition-all",
                   hasUnsavedChanges
-                    ? "bg-rose-600 hover:bg-rose-700 text-white shadow-md ring-2 ring-rose-500/30"
-                    : "bg-rose-600/90 hover:bg-rose-700 text-white"
+                    ? "bg-[#008080] hover:bg-[#006B6B] text-white shadow-md ring-2 ring-[#008080]/30"
+                    : "bg-[#008080]/90 hover:bg-[#006B6B] text-white"
                 )}
                 onClick={handleSaveRestrictions}
                 disabled={isSaving}
@@ -250,7 +250,7 @@ export const RestrictionsPage = () => {
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search restrictions (e.g. Curfew, Smoking, Guests)..."
+              placeholder="Search house rules (e.g. Curfew, Smoking, Guests)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9 h-9 text-xs rounded-xl bg-muted/20 border-border/70"
@@ -261,7 +261,7 @@ export const RestrictionsPage = () => {
             <button
               type="button"
               onClick={handleSelectAll}
-              className="px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950 rounded-lg transition-colors"
+              className="px-2.5 py-1 text-xs font-semibold text-[#008080] hover:bg-teal-50 dark:hover:bg-teal-950 rounded-lg transition-colors"
             >
               Select All
             </button>
@@ -318,7 +318,7 @@ export const RestrictionsPage = () => {
                       title="Tap to remove"
                     >
                       <div className="flex items-start gap-2.5 min-w-0">
-                        <span className="p-1.5 rounded-lg shrink-0 mt-0.5 bg-rose-600 text-white group-hover:bg-slate-500 transition-colors">
+                        <span className="p-1.5 rounded-lg shrink-0 mt-0.5 bg-[#008080] text-white group-hover:bg-slate-500 transition-colors">
                           <IconComp className="h-4 w-4" />
                         </span>
                         <div className="min-w-0">
@@ -331,7 +331,7 @@ export const RestrictionsPage = () => {
                         </div>
                       </div>
 
-                      <span className="h-5 w-5 rounded-full flex items-center justify-center text-[10px] shrink-0 border border-rose-600 bg-rose-600 text-white group-hover:border-slate-400 group-hover:bg-slate-400 transition-colors mt-0.5">
+                      <span className="h-5 w-5 rounded-full flex items-center justify-center text-[10px] shrink-0 border border-[#008080] bg-[#008080] text-white group-hover:border-slate-400 group-hover:bg-slate-400 transition-colors mt-0.5">
                         <Check className="h-3 w-3 stroke-[3] group-hover:hidden" />
                         <X className="h-3 w-3 stroke-[3] hidden group-hover:block" />
                       </span>
@@ -384,7 +384,7 @@ export const RestrictionsPage = () => {
                       title="Tap to activate"
                     >
                       <div className="flex items-start gap-2.5 min-w-0">
-                        <span className="p-1.5 rounded-lg shrink-0 mt-0.5 bg-muted text-muted-foreground group-hover:bg-rose-600 group-hover:text-white transition-colors">
+                        <span className="p-1.5 rounded-lg shrink-0 mt-0.5 bg-muted text-muted-foreground group-hover:bg-[#008080] group-hover:text-white transition-colors">
                           <IconComp className="h-4 w-4" />
                         </span>
                         <div className="min-w-0">
@@ -394,7 +394,7 @@ export const RestrictionsPage = () => {
                         </div>
                       </div>
 
-                      <span className="h-5 w-5 rounded-full flex items-center justify-center text-[10px] shrink-0 border border-slate-300 group-hover:border-rose-600 group-hover:bg-rose-600 group-hover:text-white transition-all mt-0.5 text-muted-foreground">
+                      <span className="h-5 w-5 rounded-full flex items-center justify-center text-[10px] shrink-0 border border-slate-300 group-hover:border-[#008080] group-hover:bg-[#008080] group-hover:text-white transition-all mt-0.5 text-muted-foreground">
                         <Plus className="h-3 w-3" />
                       </span>
                     </button>
@@ -433,7 +433,7 @@ export const RestrictionsPage = () => {
               <Button
                 onClick={handleCreateCustom}
                 disabled={isAddingCustom || !customRestrictionName.trim()}
-                className="h-10 rounded-xl text-xs font-bold gap-1.5 bg-rose-600 hover:bg-rose-700 text-white shrink-0 shadow-xs"
+                className="h-10 rounded-xl text-xs font-bold gap-1.5 bg-[#008080] hover:bg-[#006B6B] text-white shrink-0 shadow-xs"
               >
                 {isAddingCustom ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
                 Add Restriction
@@ -446,13 +446,13 @@ export const RestrictionsPage = () => {
         {hasUnsavedChanges && (
           <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-foreground text-background dark:bg-card dark:text-foreground px-5 py-3 rounded-2xl shadow-xl border border-border flex items-center gap-4 animate-in fade-in slide-in-from-bottom-4">
             <span className="text-xs font-semibold">
-              You have unsaved changes to your restrictions.
+              You have unsaved changes to your house rules.
             </span>
             <Button
               size="sm"
               onClick={handleSaveRestrictions}
               disabled={isSaving}
-              className="h-8 rounded-xl text-xs font-bold gap-1.5 bg-rose-600 hover:bg-rose-700 text-white shrink-0"
+              className="h-8 rounded-xl text-xs font-bold gap-1.5 bg-[#008080] hover:bg-[#006B6B] text-white shrink-0"
             >
               {isSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
               Save Changes

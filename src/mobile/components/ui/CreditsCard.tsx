@@ -31,39 +31,47 @@ export function CreditsCard({
   const tiles = [
     {
       id: "kyc",
-      title: "KYC credits",
+      title: compact ? "KYC" : "KYC credits",
       count: kycCredits,
       low: isLowKyc,
-      icon: <Coins className="h-4 w-4" />,
+      icon: <Coins className="h-3.5 w-3.5" />,
       to: "/tenants/kyc?type=kyc",
     },
     {
       id: "agr",
-      title: "KYC + Agreement",
+      title: compact ? "KYC + Agr" : "KYC + Agreement",
       count: kycAgreementCredits,
       low: isLowAgr,
-      icon: <ShieldCheck className="h-4 w-4" />,
+      icon: <ShieldCheck className="h-3.5 w-3.5" />,
       to: "/tenants/kyc?type=agreement",
     },
   ];
 
   return (
-    <div className={cn("grid grid-cols-2 gap-2.5 w-full", className)}>
+    <div className={cn("grid grid-cols-2 gap-2 w-full", className)}>
       {tiles.map((t) => (
         <div
           key={t.id}
+          onClick={() => navigate(t.to)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              navigate(t.to);
+            }
+          }}
           className={cn(
-            "ms-tile flex flex-col justify-between gap-2 border",
-            compact ? "p-3" : "p-3.5",
+            "ms-tile flex items-center justify-between gap-1.5 border px-2.5 py-2 min-h-[46px] cursor-pointer active:scale-[0.99] transition-transform",
             t.low
-              ? "border-[var(--ms-pending-border)] bg-[var(--ms-pending-bg)]/35"
+              ? "border-[var(--ms-pending-border)] bg-[var(--ms-pending-bg)]/45"
               : "border-[var(--ms-border)] bg-[var(--ms-card)]",
           )}
         >
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <span
               className={cn(
-                "h-8 w-8 rounded-xl flex items-center justify-center shrink-0",
+                "h-7 w-7 rounded-lg flex items-center justify-center shrink-0",
                 t.low
                   ? "bg-[var(--ms-pending-bg)] text-[var(--ms-pending-fg)]"
                   : "bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)]",
@@ -71,18 +79,21 @@ export function CreditsCard({
             >
               {t.icon}
             </span>
-            {t.low && (
-              <span className="text-[10.5px] font-semibold text-[var(--ms-error)] whitespace-nowrap">
-                Running low
-              </span>
-            )}
-          </div>
-
-          <div className="min-w-0">
-            <p className="text-[11.5px] font-medium text-[var(--ms-ink-3)] truncate">{t.title}</p>
-            <p className="text-[16px] font-semibold text-[var(--ms-ink)] tabular-nums leading-tight mt-0.5">
-              {formatCreditsLeft(t.count)}
-            </p>
+            <div className="min-w-0 leading-tight">
+              <div className="flex items-center gap-1">
+                <span className="text-[11px] font-medium text-[var(--ms-ink-3)] truncate">
+                  {t.title}
+                </span>
+                {t.low && (
+                  <span className="shrink-0 rounded bg-amber-500/20 px-1 py-0.2 text-[9px] font-bold text-amber-800">
+                    Low
+                  </span>
+                )}
+              </div>
+              <p className="text-[12.5px] font-semibold text-[var(--ms-ink)] tabular-nums truncate">
+                {formatCreditsLeft(t.count)}
+              </p>
+            </div>
           </div>
 
           <button
@@ -91,7 +102,7 @@ export function CreditsCard({
               e.stopPropagation();
               navigate(t.to);
             }}
-            className="w-full h-8 rounded-xl border border-[var(--ms-brand-600)] bg-[var(--ms-brand-50)]/60 text-[var(--ms-brand-text)] text-[12px] font-semibold active:scale-95 transition-transform cursor-pointer"
+            className="shrink-0 h-7 px-2 rounded-lg border border-[var(--ms-brand-600)] bg-[var(--ms-brand-50)]/70 text-[var(--ms-brand-text)] text-[10.5px] font-semibold whitespace-nowrap active:scale-95 transition-transform cursor-pointer"
           >
             Top up
           </button>

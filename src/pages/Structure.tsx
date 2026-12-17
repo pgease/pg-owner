@@ -434,7 +434,7 @@ export default function Structure() {
 
   return (
     <CanAccessPage permission="multi_pg">
-      <div className="space-y-6 pb-12 max-w-7xl">
+      <div className="space-y-6 pb-24 md:pb-10 max-w-7xl">
         {/* Page Header */}
         <PageHeader
           title="Rooms & Beds"
@@ -536,7 +536,7 @@ export default function Structure() {
             </Button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pb-1">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
             {blocks.map((b) => {
               const isSelected = b.id === effectiveBlockId;
               return (
@@ -615,7 +615,7 @@ export default function Structure() {
               </Button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pb-1">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
               {floors.map((f) => {
                 const isSelected = f.id === effectiveFloorId;
                 return (

@@ -14,6 +14,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { MonthSelector } from "@/components/common/MonthSelector";
 import { getPaymentVerifications, type PaymentVerificationItem } from "@/api/propertyOwner";
 import { useReviewPayment } from "@/hooks/useReviewPayment";
 import { useNetworkStatus } from "@/mobile/hooks/useNetworkStatus";
@@ -91,15 +92,15 @@ function formatDateTime(raw?: string | null): string {
   });
 }
 
-export default function PaymentApprovalsPage() {
+export default function PaymentApprovalsPage({ embedded = false }: { embedded?: boolean }) {
   return (
     <CanAccessPage permission="account_view_dues">
-      <PaymentApprovalsContent />
+      <PaymentApprovalsContent embedded={embedded} />
     </CanAccessPage>
   );
 }
 
-function PaymentApprovalsContent() {
+function PaymentApprovalsContent({ embedded = false }: { embedded?: boolean }) {
   const { selectedPgId, properties } = useApp();
   const { isOffline, lastUpdated } = useNetworkStatus();
   const selectedPg = useMemo(
@@ -204,66 +205,52 @@ function PaymentApprovalsContent() {
       }}
     >
       <div className="px-4 pt-4 pb-8 max-w-4xl mx-auto space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
-          <div>
-            <h1 className="text-[16px] sm:text-[20px] font-bold text-[var(--ms-ink)] tracking-tight whitespace-nowrap">
-              {STRINGS.title}
-            </h1>
-            <p className="text-[12px] text-[var(--ms-ink-3)] truncate">
-              {selectedPg?.name || "All properties"}
-            </p>
-          </div>
-          <div className="ml-auto flex items-center justify-end gap-1.5 shrink-0">
-            {monthFilterActive && (
-              <button
-                type="button"
-                aria-label="Previous month"
-                onClick={() => {
-                  if (selectedMonth === 1) {
-                    setSelectedMonth(12);
-                    setSelectedYear((y) => y - 1);
+        {!embedded && (
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
+            <div>
+              <h1 className="text-[16px] sm:text-[20px] font-bold text-[var(--ms-ink)] tracking-tight whitespace-nowrap">
+                {STRINGS.title}
+              </h1>
+              <p className="text-[12px] text-[var(--ms-ink-3)] truncate">
+                {selectedPg?.name || "All properties"}
+              </p>
+            </div>
+            <div className="ml-auto flex items-center gap-2">
+              <MonthSelector
+                month={monthFilterActive ? selectedMonth : 0}
+                year={selectedYear}
+                allowAllMonths
+                onChange={(m, y) => {
+                  if (m === 0) {
+                    setMonthFilterActive(false);
                   } else {
-                    setSelectedMonth((m) => m - 1);
+                    setMonthFilterActive(true);
+                    setSelectedMonth(m);
+                    setSelectedYear(y);
                   }
                 }}
-                className="h-10 w-10 inline-flex items-center justify-center rounded-full border border-[var(--ms-border)] bg-[var(--ms-card)] text-[var(--ms-ink)] shrink-0 cursor-pointer hover:border-[var(--ms-brand-600)]"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setMonthFilterActive((v) => !v)}
-              aria-pressed={monthFilterActive}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-full border h-10 px-3.5 text-[13px] font-semibold shrink-0 whitespace-nowrap cursor-pointer shadow-2xs transition-colors",
-                monthFilterActive
-                  ? "border-[var(--ms-brand-600)] bg-[var(--ms-brand-50)] text-[var(--ms-brand-800)]"
-                  : "border-[var(--ms-border)] bg-[var(--ms-card)] text-[var(--ms-ink)] hover:border-[var(--ms-brand-600)]",
-              )}
-            >
-              <Calendar className="h-4 w-4 shrink-0 text-[var(--ms-brand-600)]" />
-              <span>{monthFilterActive ? `${MONTH_SHORT[selectedMonth - 1]} ${selectedYear}` : "All months"}</span>
-            </button>
-            {monthFilterActive && (
-              <button
-                type="button"
-                aria-label="Next month"
-                onClick={() => {
-                  if (selectedMonth === 12) {
-                    setSelectedMonth(1);
-                    setSelectedYear((y) => y + 1);
-                  } else {
-                    setSelectedMonth((m) => m + 1);
-                  }
-                }}
-                className="h-10 w-10 inline-flex items-center justify-center rounded-full border border-[var(--ms-border)] bg-[var(--ms-card)] text-[var(--ms-ink)] shrink-0 cursor-pointer hover:border-[var(--ms-brand-600)]"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            )}
+              />
+            </div>
           </div>
-        </div>
+        )}
+        {embedded && (
+          <div className="flex items-center justify-end">
+            <MonthSelector
+              month={monthFilterActive ? selectedMonth : 0}
+              year={selectedYear}
+              allowAllMonths
+              onChange={(m, y) => {
+                if (m === 0) {
+                  setMonthFilterActive(false);
+                } else {
+                  setMonthFilterActive(true);
+                  setSelectedMonth(m);
+                  setSelectedYear(y);
+                }
+              }}
+            />
+          </div>
+        )}
 
         <SegmentedTabs
           tabs={tabs}

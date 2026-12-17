@@ -97,6 +97,8 @@ export default function FoodDiningPage() {
 
   const [schedule, setSchedule] = useState<DiningDaySchedule[]>(EMPTY_SCHEDULE);
   const today = new Date().getDay();
+  const [selectedDay, setSelectedDay] = useState<number>(today);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   // Single Meal Slot Edit Modal
   const [slotEditModal, setSlotEditModal] = useState<{
@@ -336,12 +338,13 @@ export default function FoodDiningPage() {
                     {MEALS.map((meal) => {
                       const slot = schedule.find((s) => s.dayOfWeek === today)?.[meal.type];
                       const Icon = meal.icon;
+                      const menuText = slot?.menu?.trim();
                       return (
                         <button
                           key={meal.type}
                           type="button"
                           onClick={() => handleOpenSlotEdit(today, meal.type)}
-                          className="flex min-h-[7rem] flex-col rounded-md border border-[var(--gray-200)] bg-white p-3 text-left transition-colors hover:border-[var(--brand-600)]"
+                          className="flex min-h-[7rem] flex-col rounded-xl border border-[var(--gray-200)] bg-white p-3 text-left transition-colors hover:border-[var(--brand-600)]"
                         >
                           <span className="flex items-center justify-between gap-2">
                             <span className="flex items-center gap-2 text-xs font-medium text-[var(--gray-600)]">
@@ -352,7 +355,14 @@ export default function FoodDiningPage() {
                             </span>
                             <Edit2 className="h-3.5 w-3.5 text-[var(--gray-400)]" aria-hidden />
                           </span>
-                          <span className="mt-3 text-sm font-medium leading-snug text-[var(--gray-900)]">{slot?.menu?.trim() || "Not set"}</span>
+                          {menuText ? (
+                            <span className="mt-3 text-sm font-medium leading-snug text-[var(--gray-900)]">{menuText}</span>
+                          ) : (
+                            <span className="mt-3 flex items-center justify-between gap-2">
+                              <span className="text-sm text-[var(--gray-400)]">Not set</span>
+                              <span className="rounded-md bg-[var(--brand-50)] px-2 py-0.5 text-[11px] font-semibold text-[#008080]">+ Add dish</span>
+                            </span>
+                          )}
                           <span className="mt-auto pt-2 text-xs tabular-nums text-[var(--gray-500)]">{mealWindow(slot?.startTime, slot?.endTime)}</span>
                         </button>
                       );
@@ -360,41 +370,117 @@ export default function FoodDiningPage() {
                   </div>
                 </section>
 
+                {/* Mon–Sun day tabs + selected day menu */}
                 <section className="overflow-hidden rounded-[16px] md:rounded-md border border-[var(--gray-200)] bg-white">
-                  <div className="border-b border-[var(--gray-200)] px-4 py-3">
-                    <h2 className="text-sm font-semibold text-[var(--gray-900)]">This week</h2>
-                    <p className="text-xs text-[var(--gray-500)]">Tap a meal to change the menu or the time.</p>
+                  <div className="border-b border-[var(--gray-200)] px-4 py-3 space-y-3">
+                    <div>
+                      <h2 className="text-sm font-semibold text-[var(--gray-900)]">Weekly Schedule</h2>
+                      <p className="text-xs text-[var(--gray-500)]">Pick a day and tap any meal to edit its dish or timing.</p>
+                    </div>
+                    <div className="grid grid-cols-7 gap-1 rounded-xl border border-[var(--gray-200)] bg-[var(--gray-50)] p-1">
+                      {DAYS_MAP.map((day) => {
+                        const isToday = day.dayOfWeek === today;
+                        const active = selectedDay === day.dayOfWeek;
+                        return (
+                          <button
+                            key={day.dayOfWeek}
+                            type="button"
+                            onClick={() => setSelectedDay(day.dayOfWeek)}
+                            className={`relative flex flex-col items-center justify-center rounded-lg py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                              active ? "bg-[#008080] text-white shadow-xs" : "text-[var(--gray-700)] hover:bg-white"
+                            }`}
+                          >
+                            <span>{day.short}</span>
+                            {isToday && (
+                              <span
+                                className={`mt-0.5 h-1 w-1 rounded-full ${active ? "bg-white" : "bg-[#008080]"}`}
+                                aria-label="Today"
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <div className="divide-y divide-[var(--gray-200)]">
-                    {DAYS_MAP.map((day) => {
+                  <div className="p-4">
+                    {(() => {
+                      const day = DAYS_MAP.find((d) => d.dayOfWeek === selectedDay) || DAYS_MAP[0];
                       const daySchedule = schedule.find((s) => s.dayOfWeek === day.dayOfWeek);
                       const isToday = day.dayOfWeek === today;
                       return (
-                        <div key={day.dayOfWeek} className={`grid gap-3 px-4 py-3 md:grid-cols-[7rem_1fr_1fr_1fr] ${isToday ? "bg-[var(--brand-50)]" : ""}`}>
-                          <div className="flex items-center md:items-start md:pt-2">
-                            <p className="text-sm font-semibold text-[var(--gray-900)]">{day.short}</p>
-                            {isToday ? <span className="ml-2 rounded-sm bg-[var(--brand-600)] px-1.5 py-0.5 text-[10px] font-medium text-white">Today</span> : null}
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-semibold text-[var(--gray-900)]">{day.label}</p>
+                            {isToday ? <span className="rounded-sm bg-[var(--brand-600)] px-1.5 py-0.5 text-[10px] font-medium text-white">Today</span> : null}
                           </div>
-                          {MEALS.map((meal) => {
-                            const slot = daySchedule?.[meal.type];
-                            return (
-                              <button
-                                key={meal.type}
-                                type="button"
-                                onClick={() => handleOpenSlotEdit(day.dayOfWeek, meal.type)}
-                                className="rounded-md border border-[var(--gray-200)] bg-white px-3 py-2 text-left transition-colors hover:border-[var(--brand-600)]"
-                              >
-                                <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--gray-500)]">{meal.label}</span>
-                                <span className="mt-0.5 block text-sm leading-snug text-[var(--gray-900)]">{slot?.menu?.trim() || "Not set"}</span>
-                                <span className="mt-1 block text-[11px] tabular-nums text-[var(--gray-500)]">{mealWindow(slot?.startTime, slot?.endTime)}</span>
-                              </button>
-                            );
-                          })}
+                          <div className="grid gap-3 md:grid-cols-3">
+                            {MEALS.map((meal) => {
+                              const slot = daySchedule?.[meal.type];
+                              const Icon = meal.icon;
+                              const menuText = slot?.menu?.trim();
+                              return (
+                                <button
+                                  key={meal.type}
+                                  type="button"
+                                  onClick={() => handleOpenSlotEdit(day.dayOfWeek, meal.type)}
+                                  className="flex flex-col rounded-xl border border-[var(--gray-200)] bg-white p-3 text-left transition-colors hover:border-[var(--brand-600)]"
+                                >
+                                  <span className="flex items-center justify-between gap-2">
+                                    <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-[var(--gray-500)]">
+                                      <Icon className="h-3.5 w-3.5 text-[#008080]" aria-hidden />
+                                      {meal.label}
+                                    </span>
+                                    <Edit2 className="h-3.5 w-3.5 text-[var(--gray-400)]" aria-hidden />
+                                  </span>
+                                  {menuText ? (
+                                    <span className="mt-2 text-sm font-medium leading-snug text-[var(--gray-900)]">{menuText}</span>
+                                  ) : (
+                                    <span className="mt-2 flex items-center justify-between gap-2">
+                                      <span className="text-sm text-[var(--gray-400)]">Not set</span>
+                                      <span className="rounded-md bg-[var(--brand-50)] px-2 py-0.5 text-[11px] font-semibold text-[#008080]">+ Add dish</span>
+                                    </span>
+                                  )}
+                                  <span className="mt-2 text-[11px] tabular-nums text-[var(--gray-500)]">{mealWindow(slot?.startTime, slot?.endTime)}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
                       );
-                    })}
+                    })()}
                   </div>
                 </section>
+                {hasUnsavedChanges && (
+                  <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-foreground text-background dark:bg-card dark:text-foreground px-4 py-2.5 rounded-2xl shadow-xl border border-border flex items-center gap-3">
+                    <span className="text-xs font-semibold">Unsaved meal changes</span>
+                    <Button
+                      size="sm"
+                      className="h-8 rounded-xl bg-[#008080] hover:bg-[#006B6B] text-white text-xs font-bold gap-1.5"
+                      disabled={updateMutation.isPending || !selectedPgId}
+                      onClick={() => {
+                        const payload = schedule
+                          .map((day) => {
+                            const keep = (slot?: { menu?: string; startTime?: string; endTime?: string }) =>
+                              slot && (slot.menu?.trim() || slot.startTime || slot.endTime) ? slot : undefined;
+                            const next = {
+                              dayOfWeek: day.dayOfWeek,
+                              breakfast: keep(day.breakfast),
+                              lunch: keep(day.lunch),
+                              dinner: keep(day.dinner),
+                            };
+                            return next.breakfast || next.lunch || next.dinner ? next : null;
+                          })
+                          .filter(Boolean) as DiningDaySchedule[];
+                        updateMutation.mutate(payload, {
+                          onSuccess: () => setHasUnsavedChanges(false),
+                        });
+                      }}
+                    >
+                      <Save className="h-3.5 w-3.5" />
+                      {updateMutation.isPending ? "Saving..." : "Save"}
+                    </Button>
+                  </div>
+                )}
               </>
             )}
           </div>

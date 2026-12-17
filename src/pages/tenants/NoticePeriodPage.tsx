@@ -102,6 +102,9 @@ export default function NoticePeriodPage() {
   // Selected Tenant for Actions
   const [selectedTenant, setSelectedTenant] = useState<PropertyTenant | null>(null);
 
+  const [defaultNoticeDays, setDefaultNoticeDays] = useState(() => localStorage.getItem("pgease_notice_days") || "30");
+  const [editingDefaultNotice, setEditingDefaultNotice] = useState(false);
+
   // OW-14: Notice History State
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyTenant, setHistoryTenant] = useState<PropertyTenant | null>(null);
@@ -423,6 +426,50 @@ export default function NoticePeriodPage() {
           </div>
         ) : (
           <>
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2.5 text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <Clock className="h-4 w-4 text-[#008080] shrink-0" />
+                <span className="font-medium text-foreground">Default notice period:</span>
+                {editingDefaultNotice ? (
+                  <div className="flex items-center gap-1.5">
+                    <Input
+                      type="number"
+                      min={1}
+                      max={180}
+                      value={defaultNoticeDays}
+                      onChange={(e) => setDefaultNoticeDays(e.target.value)}
+                      className="h-7 w-20 text-xs"
+                    />
+                    <span className="text-muted-foreground">days</span>
+                    <Button
+                      size="sm"
+                      className="h-7 px-2.5 text-xs bg-[#008080] hover:bg-[#006B6B] text-white"
+                      onClick={() => {
+                        const clean = String(Math.max(1, Number(defaultNoticeDays) || 30));
+                        setDefaultNoticeDays(clean);
+                        localStorage.setItem("pgease_notice_days", clean);
+                        setEditingDefaultNotice(false);
+                        toast({ title: "Default notice period saved", description: `${clean} days` });
+                      }}
+                    >
+                      Save
+                    </Button>
+                  </div>
+                ) : (
+                  <span className="font-semibold text-[#008080]">{defaultNoticeDays} days</span>
+                )}
+              </div>
+              {!editingDefaultNotice && (
+                <button
+                  type="button"
+                  onClick={() => setEditingDefaultNotice(true)}
+                  className="text-xs font-semibold text-[#008080] hover:underline shrink-0 cursor-pointer"
+                >
+                  Edit
+                </button>
+              )}
+            </div>
+
             {/* KPI Cards */}
             <StatTileGrid cols={2} className="lg:grid-cols-4">
               <StatTile

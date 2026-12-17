@@ -82,6 +82,28 @@ export default function NotificationsPage() {
     });
   }, [enriched, filter]);
 
+  const grouped = useMemo(() => {
+    const now = new Date();
+    const todayKey = now.toDateString();
+    const yest = new Date(now);
+    yest.setDate(now.getDate() - 1);
+    const yesterdayKey = yest.toDateString();
+
+    const buckets: Array<{ label: string; items: typeof filtered }> = [
+      { label: "Today", items: [] },
+      { label: "Yesterday", items: [] },
+      { label: "Earlier", items: [] },
+    ];
+    for (const item of filtered) {
+      const d = item.createdAt ? new Date(item.createdAt) : null;
+      const key = d && !Number.isNaN(d.getTime()) ? d.toDateString() : "";
+      if (key === todayKey) buckets[0].items.push(item);
+      else if (key === yesterdayKey) buckets[1].items.push(item);
+      else buckets[2].items.push(item);
+    }
+    return buckets.filter((b) => b.items.length > 0);
+  }, [filtered]);
+
   const handleTap = (item: (typeof enriched)[number]) => {
     markRead(item.id);
     if (item.propertyId && item.propertyId !== selectedPgId) {
@@ -152,52 +174,56 @@ export default function NotificationsPage() {
           />
         </MobileCard>
       ) : (
-        <section className="space-y-2.5">
-          <SectionHeader title="Recent Alerts" />
-          <div className="space-y-2.5">
-            {filtered.map((item) => (
-              <MobileCard
-                key={item.id}
-                onClick={() => handleTap(item)}
-                className={cn(
-                  "p-3.5 flex items-start gap-3",
-                  !item.read && "border-l-4 border-l-[var(--ms-brand-600)] bg-[var(--ms-brand-50)]/30",
-                )}
-              >
-                <IconTile icon={item.meta.icon} tone={item.meta.tone} size="md" />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-[14px] font-semibold text-[var(--ms-ink)] leading-snug">{item.title}</p>
-                    {!item.read && <span className="h-2 w-2 rounded-full bg-[var(--ms-brand-600)] shrink-0 mt-1.5" />}
-                  </div>
-                  <p className="text-[12px] text-[var(--ms-ink-2)] mt-0.5 line-clamp-2">{item.body}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <StatusChip label={item.meta.category} tone="info" />
-                    {item.propertyName && item.propertyName !== "All PGs" && (
-                      <span className="text-[10.5px] font-medium text-[var(--ms-ink-3)]">{item.propertyName}</span>
+        <div className="space-y-4">
+          {grouped.map((group) => (
+            <section key={group.label} className="space-y-2">
+              <SectionHeader title={group.label} />
+              <div className="space-y-2.5">
+                {group.items.map((item) => (
+                  <MobileCard
+                    key={item.id}
+                    onClick={() => handleTap(item)}
+                    className={cn(
+                      "p-3.5 flex items-start gap-3 active:scale-[0.99] transition-transform",
+                      !item.read && "border-l-4 border-l-[var(--ms-brand-600)] bg-[var(--ms-brand-50)]/30",
                     )}
-                    {item.createdAt && (
-                      <span className="text-[10.5px] text-[var(--ms-ink-3)]">
-                        {new Date(item.createdAt).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        markRead(item.id);
-                        setDetailItem(item);
-                      }}
-                      className="text-[11px] font-semibold text-[var(--ms-brand-text)] cursor-pointer"
-                    >
-                      Details
-                    </button>
-                  </div>
-                </div>
-              </MobileCard>
-            ))}
-          </div>
-        </section>
+                  >
+                    <IconTile icon={item.meta.icon} tone={item.meta.tone} size="md" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-[14px] font-semibold text-[var(--ms-ink)] leading-snug">{item.title}</p>
+                        {!item.read && <span className="h-2 w-2 rounded-full bg-[var(--ms-brand-600)] shrink-0 mt-1.5" />}
+                      </div>
+                      <p className="text-[12px] text-[var(--ms-ink-2)] mt-0.5 line-clamp-2">{item.body}</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <StatusChip label={item.meta.category} tone="info" />
+                        {item.propertyName && item.propertyName !== "All PGs" && (
+                          <span className="text-[10.5px] font-medium text-[var(--ms-ink-3)]">{item.propertyName}</span>
+                        )}
+                        {item.createdAt && (
+                          <span className="text-[10.5px] text-[var(--ms-ink-3)]">
+                            {new Date(item.createdAt).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            markRead(item.id);
+                            setDetailItem(item);
+                          }}
+                          className="text-[11px] font-semibold text-[var(--ms-brand-text)] cursor-pointer"
+                        >
+                          Details
+                        </button>
+                      </div>
+                    </div>
+                  </MobileCard>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
       )}
       </PullToRefresh>
 

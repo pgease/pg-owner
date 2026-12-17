@@ -188,41 +188,45 @@ const Complaints = () => {
           />
         ) : (
           <>
-            {/* 2x2 stat tiles with full non-truncated labels */}
-            <StatTileGrid cols={2}>
-              <StatTile
-                tone="amber"
-                icon={<MessageSquareWarning className="h-5 w-5" />}
-                value={isLoading ? "—" : counts.open}
-                label="Open"
-                onClick={() => setActiveTab((tab) => (tab === "open" ? "all" : "open"))}
-                className={cn(activeTab === "open" && "ring-2 ring-[#008080] ring-offset-1")}
-              />
-              <StatTile
-                tone="blue"
-                icon={<Clock className="h-5 w-5" />}
-                value={isLoading ? "—" : counts.in_progress}
-                label="In progress"
-                onClick={() => setActiveTab((tab) => (tab === "in_progress" ? "all" : "in_progress"))}
-                className={cn(activeTab === "in_progress" && "ring-2 ring-[#008080] ring-offset-1")}
-              />
-              <StatTile
-                tone="green"
-                icon={<Check className="h-5 w-5" />}
-                value={isLoading ? "—" : counts.resolved}
-                label="Resolved"
-                onClick={() => setActiveTab((tab) => (tab === "resolved" ? "all" : "resolved"))}
-                className={cn(activeTab === "resolved" && "ring-2 ring-[#008080] ring-offset-1")}
-              />
-              <StatTile
-                tone="teal"
-                icon={<Building2 className="h-5 w-5" />}
-                value={isLoading ? "—" : rawComplaints.length}
-                label="All complaints"
-                onClick={() => setActiveTab("all")}
-                className={cn(activeTab === "all" && "ring-2 ring-[#008080] ring-offset-1")}
-              />
-            </StatTileGrid>
+            {/* 4-across segmented stat bar (filter + counts) */}
+            <div
+              role="tablist"
+              aria-label="Filter complaints by status"
+              className="grid grid-cols-4 gap-1 rounded-xl border border-[var(--gray-200)] bg-[var(--gray-50)] p-1"
+            >
+              {(
+                [
+                  { key: "open" as const, label: "Open", count: counts.open },
+                  { key: "in_progress" as const, label: "In progress", count: counts.in_progress },
+                  { key: "resolved" as const, label: "Resolved", count: counts.resolved },
+                  { key: "all" as const, label: "All", count: rawComplaints.length },
+                ]
+              ).map((seg) => {
+                const active = activeTab === seg.key;
+                return (
+                  <button
+                    key={seg.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveTab(seg.key)}
+                    className={cn(
+                      "flex flex-col items-center justify-center rounded-lg px-1.5 py-2 text-center transition-colors cursor-pointer",
+                      active
+                        ? "bg-[#008080] text-white shadow-xs"
+                        : "text-[var(--gray-700)] hover:bg-white",
+                    )}
+                  >
+                    <span className="text-sm font-bold tabular-nums leading-tight">
+                      {isLoading ? "—" : seg.count}
+                    </span>
+                    <span className="mt-0.5 text-[10.5px] font-medium leading-tight truncate max-w-full">
+                      {seg.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
 
             {/* Search + 1 Filters button opening shared FilterSheet */}
             <div className="flex items-center gap-2">
@@ -332,17 +336,19 @@ const Complaints = () => {
                       <li key={complaint.id}>
                         <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start">
                           <button type="button" onClick={() => openDrawer(complaint)} className="min-w-0 flex-1 text-left">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="text-sm font-semibold text-[var(--gray-900)]">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--gray-900)]">
                                 {complaint.subject?.trim() || complaint.description?.trim() || "Complaint"}
                               </p>
-                              <StatusBadge label={statusLabel(complaint.status)} tone={statusTone(complaint.status)} size="sm" />
-                              <StatusBadge label={priorityLabel(complaint.priority)} tone={priorityTone(complaint.priority)} size="sm" />
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <StatusBadge label={statusLabel(complaint.status)} tone={statusTone(complaint.status)} size="sm" />
+                                <StatusBadge label={priorityLabel(complaint.priority)} tone={priorityTone(complaint.priority)} size="sm" />
+                              </div>
                             </div>
                             {complaint.description && complaint.subject ? (
-                              <p className="mt-1 line-clamp-2 text-sm text-[var(--gray-700)]">{complaint.description}</p>
+                              <p className="mt-1 line-clamp-2 text-xs text-[var(--gray-600)]">{complaint.description}</p>
                             ) : null}
-                            <p className="mt-1 text-xs text-[var(--gray-500)]">
+                            <p className="mt-1.5 truncate text-[11px] text-[var(--gray-500)]">
                               {tenant?.name || "Tenant"} · {roomLine(tenant)} · {complaint.category?.trim() || "General"} · {complaint.createdAt ? formatDate(complaint.createdAt) : "—"}
                             </p>
                           </button>

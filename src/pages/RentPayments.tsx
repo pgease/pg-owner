@@ -95,6 +95,8 @@ import {
 import { useReviewPayment } from "@/hooks/useReviewPayment";
 import { amountFromRow, formatInr, parseRentTenantRow } from "@/lib/rentDashboard";
 import { SharePaymentLinkDialog } from "@/components/tenants/SharePaymentLinkDialog";
+import PaymentApprovalsPage from "@/pages/payments/PaymentApprovalsPage";
+import { MonthSelector } from "@/components/common/MonthSelector";
 import { formatDate, formatINR, formatShortDate } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { MobileCard, useIsMobile } from "@/components/mobile/MobileUi";
@@ -378,19 +380,32 @@ export const RentPayments = () => {
   const isDuesRoute = location.pathname.endsWith("/dues");
   const isHistoryRoute = location.pathname.endsWith("/history");
 
-  // Synchronize status filter and active tab when arriving via sub-routes or hash
+  // Synchronize status filter and active tab when arriving via sub-routes, query params, or hash
   useEffect(() => {
-    if (location.pathname.endsWith("/history")) {
+    const tabParam = new URLSearchParams(location.search).get("tab");
+    if (tabParam === "review") {
+      setActiveTab("register");
+      setMobileRentSubTab("review");
+      setStatusFilter("verification_pending");
+    } else if (tabParam === "dues" || location.pathname.endsWith("/dues")) {
+      setActiveTab("register");
+      setMobileRentSubTab("dues");
+      setStatusFilter("dues_all");
+    } else if (tabParam === "register") {
+      setActiveTab("register");
+      setMobileRentSubTab("register");
+      setStatusFilter("all");
+    } else if (tabParam === "recent" || location.pathname.endsWith("/history")) {
       setActiveTab("history");
+      setMobileRentSubTab("recent");
     } else {
       setActiveTab("register");
       if (location.hash === "#verification-queue" || location.hash.includes("verification")) {
         setStatusFilter("verification_pending");
-      } else if (location.pathname.endsWith("/dues")) {
-        setStatusFilter((prev) => (prev === "verification_pending" ? prev : "dues_all"));
+        setMobileRentSubTab("review");
       }
     }
-  }, [location.pathname, location.hash]);
+  }, [location.pathname, location.search, location.hash]);
 
   const handleTabChange = (tab: "register" | "history") => {
     setActiveTab(tab);
@@ -659,7 +674,17 @@ export const RentPayments = () => {
       }
     });
 
-    return combined;
+    // Dedupe combined register by roomTenantId so multi-source rows never double-count
+    const seenRoomTenantIds = new Set<string>();
+    const deduped = combined.filter((row) => {
+      const key = row.roomTenantId || row.tenantId || row.id;
+      if (!key) return true;
+      if (seenRoomTenantIds.has(key)) return false;
+      seenRoomTenantIds.add(key);
+      return true;
+    });
+
+    return deduped;
   }, [dashboard, tenantsQuery.data, month, year, verifications, pendingVerifications]);
 
   // Counts by status
@@ -725,13 +750,19 @@ export const RentPayments = () => {
     });
   }, [registerRows, statusFilter, searchQuery, isDuesRoute, sortBy]);
 
-  // Operational metrics
+  // Operational metrics — prefer backend totalCollectedThisPeriod and match Pending count/amount sets
   const totalCollected = useMemo(() => {
+    const backendTotal = (dashboard as any)?.totalCollectedThisPeriod;
+    if (backendTotal !== undefined && backendTotal !== null && Number.isFinite(Number(backendTotal))) {
+      return Number(backendTotal);
+    }
     return registerRows.reduce((sum, r) => sum + r.amountPaid, 0);
-  }, [registerRows]);
+  }, [dashboard, registerRows]);
 
   const totalPending = useMemo(() => {
-    return registerRows.filter((r) => r.amountDue > 0 || r.status === "pending" || r.status === "overdue" || r.status === "partial").reduce((sum, r) => sum + r.amountDue, 0);
+    return registerRows
+      .filter((r) => r.status === "pending" || r.status === "partial")
+      .reduce((sum, r) => sum + r.amountDue, 0);
   }, [registerRows]);
 
   const totalOverdue = useMemo(() => {
@@ -972,7 +1003,7 @@ export const RentPayments = () => {
         />
 
         {/* Single unified tab bar for the whole Rent section (Recent, Register, Dues, Review) */}
-        <div className="hidden md:block">
+        <div className="hidden md:flex items-center justify-between gap-3">
           <Tabs
             tabs={[
               { id: "recent" as const, label: "Recent" },
@@ -991,10 +1022,20 @@ export const RentPayments = () => {
             }
             onChange={(id) => handleMobileRentSubTab(id)}
           />
+          <MonthSelector
+            month={month}
+            year={year}
+            onChange={(m, y) => {
+              setMonth(m);
+              setYear(y);
+            }}
+          />
         </div>
 
-        {/* TAB 1: Monthly Register & Dues */}
-        {activeTab === "register" && (
+        {/* Canonical Rent → Review screen */}
+        {activeTab === "register" && statusFilter === "verification_pending" ? (
+          <PaymentApprovalsPage embedded />
+        ) : activeTab === "register" && (
           <div className="space-y-5">
             {/* Operational Metrics (ms-tile + IconTile vertical layout matching Recent tab) */}
             <div className="grid grid-cols-2 gap-3 md:grid-cols-2 lg:grid-cols-4">

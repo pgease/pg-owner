@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { cn } from "@/lib/utils";
 import { getPropertyInquiries, type PropertyInquiryItem } from "@/api/propertyOwner";
 import { getPropertyFinanceSummary } from "@/api/ownerOps";
 import {
@@ -284,25 +285,93 @@ export function MobileDashboardV2() {
       <div className="ms-header-gradient px-4 pt-1 pb-7">
         <div className="flex flex-col gap-1.5">
           {(() => {
-            const planBeds = Number(entitlements.maxBeds || entitlements.bedsUsage?.max || 0);
-            const bedsInUse = Number(entitlements.totalBedsCreated || summary.totalBeds || 0);
+            const planBeds = Math.max(0, Math.floor(Number(entitlements.maxBeds || entitlements.bedsUsage?.max || 0) || 0));
+            const bedsInUse = Math.max(0, Math.floor(Number(entitlements.totalBedsCreated || summary.totalBeds || 0) || 0));
             const overLimit = planBeds > 0 && bedsInUse > planBeds;
+            const overBy = overLimit ? bedsInUse - planBeds : 0;
             const days = Math.max(0, Number(entitlements.daysLeft ?? entitlements.daysRemaining ?? 0));
-            const label = formatPlanBedChip({
-              isLoading: entitlements.isLoading,
-              planState: entitlements.planState,
-              planBeds,
-              bedsInUse,
-              daysLeft: days,
-            });
+            const state = entitlements.planState ?? "";
+            const pct = planBeds > 0 ? Math.min(100, Math.round((bedsInUse / planBeds) * 100)) : 0;
+
+            const title = entitlements.isLoading
+              ? "Plan"
+              : state === "none"
+                ? "Plan required"
+                : state === "expired"
+                  ? "Plan expired · Renew"
+                  : state === "trial"
+                    ? `Trial · ${days}d left`
+                    : "Plan";
+            const ctaLabel = state === "expired" ? "Renew" : state === "none" ? "Choose" : "Add beds";
+
             return (
-              <StatusChip
-                className="h-8 w-full min-w-0 justify-start"
-                tone={overLimit || entitlements.planState === "expired" ? "pending" : entitlements.isPro || entitlements.isTrial ? "premium" : "neutral"}
-                icon={<Crown className="h-3 w-3" />}
-                label={label}
+              <div
+                role="button"
+                tabIndex={0}
                 onClick={() => navigate("/plans")}
-              />
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    navigate("/plans");
+                  }
+                }}
+                className={cn(
+                  "flex items-center gap-2.5 h-11 w-full rounded-xl px-3 border transition-colors cursor-pointer active:scale-[0.99]",
+                  overLimit || state === "expired"
+                    ? "bg-amber-50/95 border-amber-300/90 text-amber-950"
+                    : "bg-white/15 border-white/25 text-white",
+                )}
+              >
+                <Crown
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    overLimit || state === "expired" ? "text-amber-600" : "text-amber-300",
+                  )}
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2 text-[11.5px] leading-tight">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="font-semibold truncate">{title}</span>
+                      {planBeds > 0 && !entitlements.isLoading && (
+                        <span className="tabular-nums opacity-85 whitespace-nowrap">
+                          {bedsInUse} / {planBeds} beds
+                        </span>
+                      )}
+                    </div>
+                    {overLimit && (
+                      <span className="shrink-0 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 whitespace-nowrap">
+                        {overBy} over plan
+                      </span>
+                    )}
+                  </div>
+                  {planBeds > 0 && !entitlements.isLoading && (
+                    <div
+                      className={cn(
+                        "mt-1 h-1.5 w-full rounded-full overflow-hidden",
+                        overLimit || state === "expired" ? "bg-amber-200/80" : "bg-white/20",
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "h-full rounded-full transition-all",
+                          overLimit ? "bg-amber-500" : state === "expired" ? "bg-rose-500" : "bg-emerald-300",
+                        )}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  )}
+                </div>
+                <span
+                  className={cn(
+                    "shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap",
+                    overLimit || state === "expired"
+                      ? "bg-amber-600 text-white"
+                      : "bg-white text-[#006B6B]",
+                  )}
+                >
+                  {ctaLabel}
+                </span>
+              </div>
             );
           })()}
           <CreditsCard

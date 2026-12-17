@@ -3651,11 +3651,19 @@ export async function getPublicListing(propertyId: string) {
 export async function updatePublicListing(propertyId: string, payload: any) {
   const isPublished = payload.isPublishedListing ?? payload.isPublished ?? true;
   const details = payload.publicListingDetails ? payload.publicListingDetails : payload;
-  const { propertyName, contactNumber, website, address, isPublishedListing, isPublished: _isPub, ...cleanDetails } = details;
+  const { isPublishedListing: _pub1, isPublished: _pub2, ...cleanDetails } = details;
 
   const body = {
     isPublishedListing: Boolean(isPublished),
-    publicListingDetails: cleanDetails,
+    isPublished: Boolean(isPublished),
+    propertyName: details.propertyName,
+    contactNumber: details.contactNumber,
+    website: details.website,
+    address: details.address,
+    publicListingDetails: {
+      ...cleanDetails,
+      isPublished: Boolean(isPublished),
+    },
   };
 
   return httpRequest<{ success?: boolean; data?: unknown; message?: string }>(

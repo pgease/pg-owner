@@ -544,6 +544,12 @@ export default function PublicListingPage() {
     mutationFn: async () => {
       if (!selectedPgId) throw new Error("Please select a PG property first.");
 
+      const latStr = String(latitude ?? "").trim();
+      const lngStr = String(longitude ?? "").trim();
+      const parsedLat = latStr ? Number(latStr) : NaN;
+      const parsedLng = lngStr ? Number(lngStr) : NaN;
+      const hasCoords = Number.isFinite(parsedLat) && Number.isFinite(parsedLng) && (parsedLat !== 0 || parsedLng !== 0);
+
       const payload: PublicListingDetails = {
         isPublished,
         propertyName: propertyName.trim() || currentProperty?.name,
@@ -552,9 +558,9 @@ export default function PublicListingPage() {
         description: description.trim(),
         address: address.trim(),
         locationPin: locationPin.trim(),
-        latitude: Number(latitude) || 28.6139,
-        longitude: Number(longitude) || 77.209,
-        googleMapUrl: `https://maps.google.com/maps?q=${latitude},${longitude}`,
+        latitude: hasCoords ? parsedLat : undefined,
+        longitude: hasCoords ? parsedLng : undefined,
+        googleMapUrl: hasCoords ? `https://maps.google.com/maps?q=${parsedLat},${parsedLng}` : undefined,
         photos: photos.filter(Boolean),
         videoUrls: videoUrls.filter(Boolean),
         pricing,
@@ -566,17 +572,17 @@ export default function PublicListingPage() {
         securityDepositMonths: Number(depositMonths),
       };
 
-      // 1. Update public listing details (JSONB in backend)
+      // 1. Update public listing details + core property columns in one backend write
       await updatePublicListing(selectedPgId, payload);
 
-      // 2. Also synchronize primary property record in properties table
+      // 2. Also synchronize base property fields if needed
       try {
         await updateProperty(selectedPgId, {
           name: propertyName.trim() || undefined,
           address: address.trim() || undefined,
           locationPin: locationPin.trim() || undefined,
-          latitude: Number(latitude) || undefined,
-          longitude: Number(longitude) || undefined,
+          latitude: hasCoords ? parsedLat : undefined,
+          longitude: hasCoords ? parsedLng : undefined,
           singleSharingPrice: pricing.single.withFood || undefined,
           doubleSharingPrice: pricing.double.withFood || undefined,
           tripleSharingPrice: pricing.triple.withFood || undefined,

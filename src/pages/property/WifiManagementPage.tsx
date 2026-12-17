@@ -518,68 +518,23 @@ export default function WifiManagementPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 overflow-hidden rounded-xl border bg-white">
-          <div className="border-r px-4 py-3">
-            <p className="text-xs text-muted-foreground">Saved networks</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums">{stats.configuredCount}</p>
-          </div>
-          <div className="border-r px-4 py-3">
-            <p className="text-xs text-muted-foreground">Still to set</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums">{Math.max(0, stats.totalZones - stats.configuredCount)}</p>
-          </div>
-          <div className="px-4 py-3">
-            <p className="text-xs text-muted-foreground">Blocks / floors</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums">{stats.totalBlocks}<span className="text-base font-medium text-muted-foreground"> / {stats.totalFloors}</span></p>
-          </div>
-        </div>
-
-        {/* SEARCH & FILTERS */}
-        <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
-          <div className="relative w-full sm:w-80">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by SSID, Floor, Block, Router..."
-              className="pl-9 h-9 text-sm"
-            />
-          </div>
-
-          <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-            <Button
-              variant={filterType === "all" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setFilterType("all")}
-              className={`h-8 text-xs font-semibold ${filterType === "all" ? "bg-teal-600 hover:bg-teal-700 text-white" : ""}`}
-            >
-              All Zones ({blocks.length + allFloorsWithBlock.length})
-            </Button>
-            <Button
-              variant={filterType === "configured" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setFilterType("configured")}
-              className={`h-8 text-xs font-semibold ${filterType === "configured" ? "bg-teal-600 hover:bg-teal-700 text-white" : ""}`}
-            >
-              Configured ({stats.configuredCount})
-            </Button>
-            <Button
-              variant={filterType === "unconfigured" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setFilterType("unconfigured")}
-              className={`h-8 text-xs font-semibold ${filterType === "unconfigured" ? "bg-teal-600 hover:bg-teal-700 text-white" : ""}`}
-            >
-              Needs Setup ({stats.totalZones - stats.configuredCount})
-            </Button>
-          </div>
+        {/* SEARCH */}
+        <div className="relative w-full sm:w-80">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by SSID, Floor, Block, Router..."
+            className="pl-9 h-9 text-sm"
+          />
         </div>
 
         {/* LOADING OR EMPTY STATE */}
         {isLoading ? (
-          <div className="py-24 text-center space-y-3 bg-white dark:bg-card rounded-2xl border border-border">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-600 mx-auto" />
-            <p className="text-sm font-medium text-muted-foreground">
-              Loading property WiFi hierarchy...
-            </p>
+          <div className="space-y-3">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="h-28 rounded-2xl border border-border bg-muted/40 animate-pulse" />
+            ))}
           </div>
         ) : blocks.length === 0 ? (
           <Card className="border-dashed border-2 text-center py-16 px-4 space-y-4">

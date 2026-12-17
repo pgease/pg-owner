@@ -199,10 +199,10 @@ export function MobileRentHeaderSection({
               <div className="flex flex-nowrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => navigate("/payment-approvals")}
+                  onClick={() => onChangeSubTab("review")}
                   className="inline-flex flex-1 items-center justify-center gap-1.5 px-3 h-10 min-h-[44px] rounded-2xl bg-white/15 border border-white/25 text-white text-[13px] font-semibold whitespace-nowrap active:scale-95 transition-transform cursor-pointer"
                 >
-                  <span>Approvals</span>
+                  <span>Review</span>
                   {reviewCount > 0 && (
                     <span className="rounded-full bg-white text-[var(--ms-brand-800)] px-1.5 py-0.2 text-[11px] font-bold shrink-0">
                       {reviewCount}
@@ -251,6 +251,25 @@ export function MobileRentHeaderSection({
             {/* Recent Transactions Sub-Tab */}
             {activeSubTab === "recent" && (
               <section className="space-y-3">
+                {reviewCount > 0 && (
+                  <div className="ms-tile flex items-center justify-between gap-3 border border-amber-200 bg-amber-50/70 p-3.5">
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-semibold text-amber-950">
+                        Awaiting verification ({reviewCount})
+                      </p>
+                      <p className="text-[11px] text-amber-800 truncate">
+                        Manual UTR proofs need your approval
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onChangeSubTab("review")}
+                      className="shrink-0 rounded-xl bg-[#008080] px-3 py-1.5 text-xs font-semibold text-white active:scale-95 transition-transform cursor-pointer"
+                    >
+                      Review
+                    </button>
+                  </div>
+                )}
                 <SectionHeader title="Recent Transactions" />
                 <div className="flex items-center gap-2">
                   <div className="flex-1 ms-tile h-11 px-3.5 flex items-center gap-2.5">
