@@ -63,9 +63,8 @@ export default function WifiManagementPage() {
   const queryClient = useQueryClient();
   const selectedPg = properties.find((p) => p.id === selectedPgId);
 
-  // Search & Filter State
+  // Search State
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterType, setFilterType] = useState<"all" | "configured" | "unconfigured">("all");
 
   // Visibility toggle state for passwords
   const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({});
@@ -461,12 +460,7 @@ export default function WifiManagementPage() {
             (f.wifiSsid && f.wifiSsid.toLowerCase().includes(q)) ||
             (f.wifiDetails?.routerModel && f.wifiDetails.routerModel.toLowerCase().includes(q));
 
-          if (!matchesQuery) return false;
-
-          const isConfigured = Boolean(f.wifiSsid?.trim());
-          if (filterType === "configured") return isConfigured;
-          if (filterType === "unconfigured") return !isConfigured;
-          return true;
+          return matchesQuery;
         });
 
         return {
@@ -476,7 +470,7 @@ export default function WifiManagementPage() {
         };
       })
       .filter((b) => b.blockMatches || b.matchedFloors.length > 0);
-  }, [blocks, searchQuery, filterType]);
+  }, [blocks, searchQuery]);
 
   return (
     <CanAccessPage permission="room_view">

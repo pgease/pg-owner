@@ -466,6 +466,18 @@ export default function Structure() {
               {idx < arr.length - 1 && <span className="text-[var(--gray-400)]">→</span>}
             </React.Fragment>
           ))}
+          {(selectedBlockId || selectedFloorId) && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedBlockId("");
+                setSelectedFloorId("");
+              }}
+              className="ml-auto text-[11px] font-semibold text-[#008080] hover:underline cursor-pointer"
+            >
+              Clear selection
+            </button>
+          )}
         </div>
 
         {/* Property & View Switcher Bar (Single PG switcher in top-left header only) */}
@@ -745,6 +757,9 @@ export default function Structure() {
                       <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                         <span className="font-semibold text-sm text-[var(--gray-900)] whitespace-nowrap">
                           Room {r.roomNumber}
+                        </span>
+                        <span className="rounded-md bg-[var(--gray-100)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--gray-700)] tabular-nums whitespace-nowrap">
+                          {occupiedCount}/{bedCount} beds
                         </span>
                         <StatusBadge
                           status={isFull ? "occupied" : "vacant"}

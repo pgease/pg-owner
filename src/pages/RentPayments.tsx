@@ -50,7 +50,9 @@ import {
   User,
   Image as ImageIcon,
   MoreVertical,
+  Settings,
 } from "lucide-react";
+import { createOps, listOps } from "@/api/ownerOps";
 import { Chip, ChipGroup, Tabs, FilterSheet } from "@/components/shared/UiKit";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge, type StatusBadgeProps } from "@/components/common/StatusBadge";
@@ -190,6 +192,21 @@ export const RentPayments = () => {
   const [draftSort, setDraftSort] = useState<"due_desc" | "name_asc" | "room_asc">("due_desc");
   const [historyFilterOpen, setHistoryFilterOpen] = useState(false);
   const [density, setDensity] = useState<"default" | "compact">("default");
+  const [billingOpen, setBillingOpen] = useState(false);
+  const [dueDay, setDueDay] = useState(() => localStorage.getItem("pgease_rent_due_day") || "5");
+  const [graceDays, setGraceDays] = useState(() => localStorage.getItem("pgease_rent_grace_days") || "3");
+  const [lateFee, setLateFee] = useState(() => localStorage.getItem("pgease_rent_late_fee") || "0");
+
+  useEffect(() => {
+    if (!selectedPgId) return;
+    void listOps(selectedPgId, "billing_rules").then((items) => {
+      const rules = items[0];
+      if (!rules) return;
+      if (rules.dueDay != null) setDueDay(String(rules.dueDay));
+      if (rules.graceDays != null) setGraceDays(String(rules.graceDays));
+      if (rules.lateFee != null) setLateFee(String(rules.lateFee));
+    }).catch(() => undefined);
+  }, [selectedPgId]);
 
   // Record Payment Dialog
   const [manualPaymentOpen, setManualPaymentOpen] = useState(false);
@@ -959,8 +976,49 @@ export const RentPayments = () => {
         duesCount={counts.pending + counts.overdue + counts.partial}
         onReceiveClick={() => handleOpenRecordPayment()}
         onSendRemindersClick={() => handleMobileRentSubTab("dues")}
+        onBillingRulesClick={() => setBillingOpen(true)}
         transactions={historyRows}
       />
+      <Dialog open={billingOpen} onOpenChange={setBillingOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Rent dues and billing rules</DialogTitle>
+            <p className="text-xs text-muted-foreground">Set the monthly due day, grace period, and late fee.</p>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <Label htmlFor="rent-due-day">Rent due day</Label>
+              <Input id="rent-due-day" type="number" min={1} max={28} value={dueDay} onChange={(e) => setDueDay(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="rent-grace">Grace period (days)</Label>
+              <Input id="rent-grace" type="number" min={0} max={15} value={graceDays} onChange={(e) => setGraceDays(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="rent-late-fee">Late fee (₹)</Label>
+              <Input id="rent-late-fee" type="number" min={0} value={lateFee} onChange={(e) => setLateFee(e.target.value)} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" onClick={() => {
+              localStorage.setItem("pgease_rent_due_day", dueDay || "5");
+              localStorage.setItem("pgease_rent_grace_days", graceDays || "0");
+              localStorage.setItem("pgease_rent_late_fee", lateFee || "0");
+              if (selectedPgId) {
+                void createOps(selectedPgId, "billing_rules", {
+                  dueDay: Number(dueDay) || 5,
+                  graceDays: Number(graceDays) || 0,
+                  lateFee: Number(lateFee) || 0,
+                }).then(() => toast({ title: "Billing rules saved" }))
+                  .catch(() => toast({ title: "Saved on this device only", variant: "destructive" }));
+              } else {
+                toast({ title: "Billing rules saved" });
+              }
+              setBillingOpen(false);
+            }}>Save rules</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <div className={cn("space-y-4 pb-8 max-w-7xl", mobileRentSubTab === "recent" ? "hidden md:block" : "px-3 pt-0 md:px-0 md:pt-0")}>
         {/* Main Header */}
         <PageHeader
@@ -981,6 +1039,17 @@ export const RentPayments = () => {
           }
           actions={
             <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                aria-label="Rent billing rules"
+                title="Billing rules"
+                onClick={() => setBillingOpen(true)}
+              >
+                <Settings className="h-4 w-4" />
+              </Button>
               <Button
                 type="button"
                 variant="outline"

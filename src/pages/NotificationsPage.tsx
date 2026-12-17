@@ -119,21 +119,23 @@ export default function NotificationsPage() {
   return (
     <div className="ms-shell max-w-xl mx-auto px-4 pt-3 pb-10 space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => navigate("/notifications/preferences")}
-            className="inline-flex items-center gap-1.5 px-3 h-10 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-card)] text-[12px] font-semibold text-[var(--ms-ink)] cursor-pointer"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-card)] text-[var(--ms-ink)] cursor-pointer"
+            aria-label="Notification preferences"
+            title="Preferences"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--ms-brand-text)]" />
-            <span>Preferences</span>
+            <SlidersHorizontal className="h-4 w-4 text-[var(--ms-brand-text)]" />
           </button>
           <button
             type="button"
             onClick={() => void refetch()}
             disabled={isFetching}
-            className="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-card)] text-[var(--ms-ink)] cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-card)] text-[var(--ms-ink)] cursor-pointer disabled:opacity-50"
             aria-label="Refresh notifications"
+            title="Refresh"
           >
             <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
           </button>
@@ -142,7 +144,8 @@ export default function NotificationsPage() {
           <button
             type="button"
             onClick={markAllRead}
-            className="inline-flex items-center gap-1.5 px-3 h-10 rounded-xl bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)] text-[12px] font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)] text-[12px] font-semibold cursor-pointer"
+            aria-label="Mark all read"
           >
             <CheckCheck className="h-3.5 w-3.5" />
             <span>Mark all read ({unreadCount})</span>
@@ -154,10 +157,10 @@ export default function NotificationsPage() {
         items={[
           { id: "all", label: "All", count: enriched.length },
           { id: "unread", label: "Unread", count: unreadCount },
-          { id: "payments", label: "Payments" },
-          { id: "complaints", label: "Complaints" },
-          { id: "kyc", label: "KYC" },
-          { id: "tenants", label: "Tenants" },
+          { id: "payments", label: "Payments", count: enriched.filter((i) => i.meta.category === "payments").length },
+          { id: "complaints", label: "Complaints", count: enriched.filter((i) => i.meta.category === "complaints").length },
+          { id: "kyc", label: "KYC", count: enriched.filter((i) => i.meta.category === "kyc").length },
+          { id: "tenants", label: "Tenants", count: enriched.filter((i) => i.meta.category === "tenants").length },
         ]}
         value={filter}
         onChange={(v) => setFilter(v as typeof filter)}
@@ -185,7 +188,7 @@ export default function NotificationsPage() {
                     onClick={() => handleTap(item)}
                     className={cn(
                       "p-3.5 flex items-start gap-3 active:scale-[0.99] transition-transform",
-                      !item.read && "border-l-4 border-l-[var(--ms-brand-600)] bg-[var(--ms-brand-50)]/30",
+                      !item.read && "border-l-4 border-l-[#008080] bg-teal-50/70",
                     )}
                   >
                     <IconTile icon={item.meta.icon} tone={item.meta.tone} size="md" />

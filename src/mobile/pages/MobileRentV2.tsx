@@ -15,6 +15,7 @@ import {
   Landmark,
   Plus,
   Search,
+  Settings,
   Share2,
   Smartphone,
   StickyNote,
@@ -57,6 +58,7 @@ export function MobileRentHeaderSection({
   reviewCount,
   duesCount,
   onReceiveClick,
+  onBillingRulesClick,
   transactions = [],
 }: {
   collectedToday: number;
@@ -67,6 +69,7 @@ export function MobileRentHeaderSection({
   duesCount: number;
   onReceiveClick: () => void;
   onSendRemindersClick?: () => void;
+  onBillingRulesClick?: () => void;
   transactions?: Array<{
     id: string;
     tenantName?: string;
@@ -179,7 +182,23 @@ export function MobileRentHeaderSection({
         lastUpdated={lastUpdated}
         onRefresh={refetchAll}
         className="pb-3"
-        header={<MobileAppHeader title="Rent" />}
+        header={
+          <MobileAppHeader
+            title="Rent"
+            rightActions={
+              onBillingRulesClick ? (
+                <button
+                  type="button"
+                  onClick={onBillingRulesClick}
+                  aria-label="Billing rules"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-white hover:bg-white/25 cursor-pointer"
+                >
+                  <Settings className="h-4 w-4" />
+                </button>
+              ) : undefined
+            }
+          />
+        }
       >
         <div className="px-4 pt-4 space-y-4">
           {/* Teal Hero Revenue Card — Clean overlap, NO INR badge */}

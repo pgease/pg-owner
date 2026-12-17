@@ -80,26 +80,13 @@ export default function SettingsPage() {
   }, [searchParams, navigate]);
 
   const [managementDrawerOpen, setManagementDrawerOpen] = useState(false);
-  const [billingOpen, setBillingOpen] = useState(false);
-  const [noticeOpen, setNoticeOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
-  const [dueDay, setDueDay] = useState(() => localStorage.getItem("pgease_rent_due_day") || "5");
-  const [graceDays, setGraceDays] = useState(() => localStorage.getItem("pgease_rent_grace_days") || "3");
-  const [lateFee, setLateFee] = useState(() => localStorage.getItem("pgease_rent_late_fee") || "0");
-  const [noticeDays, setNoticeDays] = useState(() => localStorage.getItem("pgease_notice_days") || "30");
   const [notifyComplaints, setNotifyComplaints] = useState(() => localStorage.getItem("pgease_notify_complaints") !== "off");
   const [notifyPayments, setNotifyPayments] = useState(() => localStorage.getItem("pgease_notify_payments") !== "off");
   const [notifyKyc, setNotifyKyc] = useState(() => localStorage.getItem("pgease_notify_kyc") !== "off");
 
   useEffect(() => {
     if (!selectedPgId) return;
-    void listOps(selectedPgId, "billing_rules").then((items) => {
-      const rules = items[0];
-      if (!rules) return;
-      if (rules.dueDay != null) setDueDay(String(rules.dueDay));
-      if (rules.graceDays != null) setGraceDays(String(rules.graceDays));
-      if (rules.lateFee != null) setLateFee(String(rules.lateFee));
-    }).catch(() => undefined);
     void listOps(selectedPgId, "notification_settings").then((items) => {
       const prefs = items[0];
       if (!prefs) return;
@@ -1050,69 +1037,6 @@ export default function SettingsPage() {
             >
               Close
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Slide-over Drawer for Management Details */}
-      <Dialog open={billingOpen} onOpenChange={setBillingOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Rent dues and billing rules</DialogTitle>
-            <DialogDescription>Saved on this device only. Set the monthly due day, grace period, and late fee for this browser.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1">
-              <Label htmlFor="rent-due-day">Rent due day</Label>
-              <Input id="rent-due-day" type="number" min={1} max={28} value={dueDay} onChange={(e) => setDueDay(e.target.value)} />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="rent-grace">Grace period (days)</Label>
-              <Input id="rent-grace" type="number" min={0} max={15} value={graceDays} onChange={(e) => setGraceDays(e.target.value)} />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="rent-late-fee">Late fee (₹)</Label>
-              <Input id="rent-late-fee" type="number" min={0} value={lateFee} onChange={(e) => setLateFee(e.target.value)} />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button type="button" onClick={() => {
-              localStorage.setItem("pgease_rent_due_day", dueDay || "5");
-              localStorage.setItem("pgease_rent_grace_days", graceDays || "0");
-              localStorage.setItem("pgease_rent_late_fee", lateFee || "0");
-              if (selectedPgId) {
-                void createOps(selectedPgId, "billing_rules", {
-                  dueDay: Number(dueDay) || 5,
-                  graceDays: Number(graceDays) || 0,
-                  lateFee: Number(lateFee) || 0,
-                }).then(() => toast({ title: "Billing rules saved" }))
-                  .catch(() => toast({ title: "Saved on this device only", variant: "destructive" }));
-              } else {
-                toast({ title: "Billing rules saved" });
-              }
-              setBillingOpen(false);
-            }}>Save rules</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={noticeOpen} onOpenChange={setNoticeOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Notice period and move-out rules</DialogTitle>
-            <DialogDescription>This is the default notice length shown to new tenants.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-1">
-            <Label htmlFor="notice-days">Default notice (days)</Label>
-            <Input id="notice-days" type="number" min={1} max={90} value={noticeDays} onChange={(e) => setNoticeDays(e.target.value)} />
-          </div>
-          <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={() => navigate("/tenants/notice-period")}>View tenants on notice</Button>
-            <Button type="button" onClick={() => {
-              localStorage.setItem("pgease_notice_days", noticeDays || "30");
-              setNoticeOpen(false);
-              toast({ title: "Notice period saved" });
-            }}>Save</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

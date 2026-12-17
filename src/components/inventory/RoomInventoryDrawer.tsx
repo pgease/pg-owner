@@ -247,9 +247,11 @@ export const RoomInventoryDrawer = ({
         </DialogHeader>
 
         {loading ? (
-          <div className="py-16 text-center">
-            <Loader2 className="h-6 w-6 animate-spin mx-auto text-teal-600" />
-            <p className="text-xs text-gray-400 mt-2">Loading room inventory items...</p>
+          <div className="space-y-4 py-4">
+            <div className="h-10 rounded-xl bg-gray-100 animate-pulse" />
+            <div className="h-24 rounded-xl bg-gray-100 animate-pulse" />
+            <div className="h-10 rounded-xl bg-gray-100 animate-pulse" />
+            <div className="h-28 rounded-xl bg-gray-100 animate-pulse" />
           </div>
         ) : (
           <div className="flex-1 overflow-y-auto space-y-6 py-3 pr-1 text-xs">
@@ -355,65 +357,73 @@ export const RoomInventoryDrawer = ({
                     key={bedId}
                     className="border border-gray-200 rounded-xl bg-white overflow-hidden shadow-xs"
                   >
-                    <div className="bg-gray-50/90 px-3 py-2 border-b border-gray-100 flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Bed className="h-3.5 w-3.5 text-gray-500" />
-                        <span className="font-bold text-gray-800 text-xs">
+                    <div className="bg-gray-50/90 px-3 py-2 border-b border-gray-100 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Bed className="h-3.5 w-3.5 text-gray-500 shrink-0" />
+                        <span className="font-bold text-gray-800 text-xs truncate">
                           Bed {String.fromCharCode(65 + bIdx)} (Bed {bIdx + 1})
                         </span>
-                        <span className="text-gray-400 text-[11px]">({items.length} items)</span>
+                        <Badge variant="outline" className="text-[10px] bg-white border-gray-200 text-gray-600 whitespace-nowrap shrink-0">
+                          {items.length} {items.length === 1 ? 'item' : 'items'}
+                        </Badge>
                       </div>
                       <Button
                         size="sm"
                         variant="ghost"
                         onClick={() => openAddOverrideModal('bed', bedId)}
-                        className="h-6 text-[11px] text-teal-700 hover:bg-teal-50 gap-1 font-semibold"
+                        className="h-7 px-2 text-[11px] text-teal-700 hover:bg-teal-50 gap-1 font-semibold whitespace-nowrap shrink-0"
                       >
-                        <Plus className="h-3 w-3" /> Add Bed Item
+                        <Plus className="h-3 w-3" /> Add
                       </Button>
                     </div>
 
-                    <div className="divide-y divide-gray-100">
-                      {items.map((item, iIdx) => (
-                        <div
-                          key={iIdx}
-                          className="p-2.5 px-3 flex items-center justify-between hover:bg-gray-50/50"
-                        >
-                          <div className="space-y-0.5">
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold text-gray-900 text-xs">
-                                {item.name}
-                              </span>
-                              <Badge variant="outline" className="text-[10px] h-5">
-                                Qty: {item.qty}
-                              </Badge>
-                              <span className="text-[10px] text-gray-500 capitalize">
-                                • {item.condition}
-                              </span>
-                              {item.isOverridden && (
-                                <Badge className="bg-purple-100 text-purple-800 border-purple-200 text-[9px] h-4">
-                                  Overridden
+                    {items.length === 0 ? (
+                      <div className="px-3 py-3 text-[11px] text-gray-400">
+                        No bed-specific items configured.
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-gray-100">
+                        {items.map((item, iIdx) => (
+                          <div
+                            key={iIdx}
+                            className="p-2.5 px-3 flex items-center justify-between gap-2 hover:bg-gray-50/50"
+                          >
+                            <div className="space-y-0.5 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-semibold text-gray-900 text-xs">
+                                  {item.name}
+                                </span>
+                                <Badge variant="outline" className="text-[10px] h-5 whitespace-nowrap">
+                                  Qty: {item.qty}
                                 </Badge>
+                                <span className="text-[10px] text-gray-500 capitalize">
+                                  • {item.condition}
+                                </span>
+                                {item.isOverridden && (
+                                  <Badge className="bg-purple-100 text-purple-800 border-purple-200 text-[9px] h-4">
+                                    Overridden
+                                  </Badge>
+                                )}
+                              </div>
+                              {item.serialOrTag && (
+                                <p className="text-[10px] text-gray-400">
+                                  Serial/Tag: {item.serialOrTag}
+                                </p>
                               )}
                             </div>
-                            {item.serialOrTag && (
-                              <p className="text-[10px] text-gray-400">
-                                Serial/Tag: {item.serialOrTag}
-                              </p>
-                            )}
-                          </div>
 
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleRemoveOverride(item)}
-                            className="h-6 w-6 p-0 text-gray-400 hover:text-red-600"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleRemoveOverride(item)}
+                              className="h-6 w-6 p-0 text-gray-400 hover:text-red-600 shrink-0"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -421,15 +431,15 @@ export const RoomInventoryDrawer = ({
           </div>
         )}
 
-        <DialogFooter className="border-t border-gray-100 pt-3">
+        <DialogFooter className="sticky bottom-0 bg-white border-t border-gray-100 pt-3">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => onOpenChange(false)}
-            className="text-xs"
+            className="text-xs w-full sm:w-auto"
           >
-            Close
+            Done
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -51,7 +51,7 @@ import { NAV_REGISTRY, searchNavRegistry } from "@/mobile/navRegistry";
 import { tokens, type IconTone } from "@/mobile/tokens";
 import { MobileAppHeader } from "@/mobile/components/ui/MobileHeaders";
 import { PageScaffold } from "@/mobile/components/ui/PageScaffold";
-import { MonthPickerSheet } from "@/mobile/components/ui/MonthPickerSheet";
+import { MonthSelector } from "@/components/common/MonthSelector";
 import {
   BottomSheet,
   IconTile,
@@ -87,7 +87,6 @@ export function MobileDashboardV2() {
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const [periodType, setPeriodType] = useState<"monthly" | "yearly">("monthly");
-  const [monthPickerOpen, setMonthPickerOpen] = useState(false);
   const kpis = useMonthlyOwnerKpis(selectedPgId, selectedMonth, selectedYear);
   const financeQuery = useQuery({
     queryKey: ["propertyFinanceSummary", selectedPgId, selectedMonth, selectedYear, periodType],
@@ -499,18 +498,38 @@ export function MobileDashboardV2() {
               <SetupChecklistCard propertyId={selectedPgId} />
 
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => setMonthPickerOpen(true)}
-                  className="inline-flex items-center gap-2 bg-[var(--ms-card)] border border-[var(--ms-border)] rounded-full px-3.5 h-9 text-[13px] font-medium text-[var(--ms-ink)] cursor-pointer hover:border-[var(--ms-brand-600)]"
-                >
-                  <Calendar className="h-3.5 w-3.5 text-[var(--ms-brand-text)]" />
-                  <span>
-                    {periodType === "yearly"
-                      ? `${selectedYear}`
-                      : `${MONTHS[selectedMonth - 1].slice(0, 3)} ${selectedYear}`}
-                  </span>
-                </button>
+                {periodType === "monthly" ? (
+                  <MonthSelector
+                    month={selectedMonth}
+                    year={selectedYear}
+                    onChange={(m, y) => {
+                      setSelectedMonth(m);
+                      setSelectedYear(y);
+                    }}
+                  />
+                ) : (
+                  <div className="inline-flex items-center rounded-xl border border-border bg-card shadow-2xs h-9 overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedYear((y) => y - 1)}
+                      aria-label="Previous year"
+                      className="flex h-full w-8 items-center justify-center text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer text-xs font-bold"
+                    >
+                      ‹
+                    </button>
+                    <span className="px-2.5 text-xs font-semibold text-foreground tabular-nums">
+                      {selectedYear}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedYear((y) => y + 1)}
+                      aria-label="Next year"
+                      className="flex h-full w-8 items-center justify-center text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer text-xs font-bold"
+                    >
+                      ›
+                    </button>
+                  </div>
+                )}
 
                 <SegmentedChips
                   value={periodType}
@@ -959,18 +978,6 @@ export function MobileDashboardV2() {
           </div>
         </div>
       </BottomSheet>
-
-      {/* Shared Month-Year Bottom Sheet Picker */}
-      <MonthPickerSheet
-        open={monthPickerOpen}
-        onClose={() => setMonthPickerOpen(false)}
-        selectedMonth={selectedMonth}
-        selectedYear={selectedYear}
-        onSelect={(m, y) => {
-          setSelectedMonth(m);
-          setSelectedYear(y);
-        }}
-      />
 
       {/* More Quick Actions Sheet */}
       <BottomSheet open={moreActionsOpen} onClose={() => setMoreActionsOpen(false)} title="All Quick Actions">
