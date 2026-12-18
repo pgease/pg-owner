@@ -841,6 +841,52 @@ const Tenants = () => {
               ),
             },
             {
+              id: "dues",
+              header: "Dues",
+              render: (t: PropertyTenant) => {
+                const rentAmt = Number((t as any).monthlyRent ?? (t as any).rentAmount ?? 0);
+                const duesAmt = Number(
+                  (t as any).pendingAmount ??
+                    (t as any).duesAmount ??
+                    (t as any).totalDues ??
+                    (String((t as any).rentStatus || "").toLowerCase() === "pending" ||
+                    String((t as any).rentStatus || "").toLowerCase() === "overdue"
+                      ? rentAmt
+                      : 0),
+                );
+                const hasDues = Number.isFinite(duesAmt) && duesAmt > 0;
+                return (
+                  <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                    <span
+                      className={`text-xs font-semibold tabular-nums whitespace-nowrap ${
+                        hasDues ? "text-amber-600" : "text-emerald-600"
+                      }`}
+                    >
+                      {hasDues ? formatINR(duesAmt) : "No Dues"}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 px-2 text-[11px] font-semibold text-[#008080] border-[#008080]/35 hover:bg-[#008080]/10"
+                      onClick={() => navigate(`/tenants/${t.id}/add-dues`)}
+                    >
+                      + Dues
+                    </Button>
+                    {hasDues && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2 text-[11px] font-semibold text-amber-700 border-amber-500/35 hover:bg-amber-500/10"
+                        onClick={() => navigate("/rent-payments/reminders")}
+                      >
+                        Remind
+                      </Button>
+                    )}
+                  </div>
+                );
+              },
+            },
+            {
               id: "actions",
               header: "",
               align: "right",

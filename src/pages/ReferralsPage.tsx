@@ -74,6 +74,9 @@ export default function ReferralsPage() {
   const totalReferees = summaryQuery.data?.totalReferees ?? referees.length;
   const totalEarned = summaryQuery.data?.totalEarned ?? 0;
   const pendingRewards = summaryQuery.data?.pendingRewards ?? 0;
+  const rewardPolicyText =
+    summaryQuery.data?.rewardPolicy?.description?.trim() ||
+    "Earn referral rewards when the owner you refer starts a paid PG Ease plan.";
   const qualifiedReferees = referees.filter(
     (r) => r.rewardStatus === "credited" || r.rewardStatus === "paid"
   ).length;
@@ -294,7 +297,7 @@ export default function ReferralsPage() {
               </div>
               <h3 className="text-sm font-bold text-foreground">Cash Rewards Credited</h3>
               <p className="text-xs text-muted-foreground">
-                Receive ₹1,000 when the owner you refer starts a paid PG Ease plan.
+                {rewardPolicyText}
               </p>
             </div>
           </div>
@@ -451,7 +454,7 @@ export default function ReferralsPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-5 pt-0 space-y-2 text-[11px] text-muted-foreground leading-relaxed">
-              <p>• ₹1,000 cash credited when the referred owner starts a paid PG Ease plan.</p>
+              <p>• {rewardPolicyText}</p>
               <p>• Rewards are credited automatically upon first successful plan activation.</p>
               <p>• Payouts are transferred directly to your bank account with zero fees.</p>
             </CardContent>

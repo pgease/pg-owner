@@ -70,7 +70,6 @@ export const BankAccountManager = () => {
   // Loading & View States
   const [isLoading, setIsLoading] = useState(true);
   const [isCopiedUpi, setIsCopiedUpi] = useState<string | null>(null);
-  const [revealedAccounts, setRevealedAccounts] = useState<Record<string, boolean>>({});
 
   // List of accounts & Primary
   const [accounts, setAccounts] = useState<SettlementBankAccountItem[]>([]);
@@ -456,10 +455,6 @@ export const BankAccountManager = () => {
     toast({ title: "UPI ID Copied to Clipboard 📋" });
   };
 
-  const toggleRevealAccount = (id: string) => {
-    setRevealedAccounts((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
   const formatMaskedAccount = (num: string) => {
     if (!num) return "—";
     if (num.length <= 4) return num;
@@ -570,7 +565,6 @@ export const BankAccountManager = () => {
           ) : (
             accounts.map((acc) => {
               const isPrimary = acc.isPrimary || primaryAccount?.id === acc.id;
-              const isRevealed = revealedAccounts[acc.id];
               const isThisForQr = selectedForQr === acc.id;
 
               return (
@@ -653,19 +647,9 @@ export const BankAccountManager = () => {
                       </div>
 
                       <div className="space-y-0.5">
-                        <div className="flex items-center gap-1">
-                          <span className="text-muted-foreground text-[10px] uppercase font-bold">A/C Number</span>
-                          <button
-                            type="button"
-                            onClick={() => toggleRevealAccount(acc.id)}
-                            className="text-teal-600 hover:text-teal-700"
-                            title={isRevealed ? "Hide number" : "Reveal number"}
-                          >
-                            {isRevealed ? <EyeOff className="h-2.5 w-2.5" /> : <Eye className="h-2.5 w-2.5" />}
-                          </button>
-                        </div>
+                        <span className="text-muted-foreground text-[10px] uppercase font-bold">A/C Number</span>
                         <p className="font-mono font-bold text-foreground">
-                          {isRevealed ? acc.accountNumber : formatMaskedAccount(acc.accountNumber)}
+                          {formatMaskedAccount(acc.accountNumber)}
                         </p>
                       </div>
 

@@ -36,6 +36,7 @@ const DUES_ROWS: Array<{ key: string; label: string; helper?: string }> = [
   { key: "maintenance", label: "Maintenance Bill" },
   { key: "laundry", label: "Laundry Bill" },
   { key: "agreement", label: "Rental Agreement Charges" },
+  { key: "other", label: "Other" },
 ];
 
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

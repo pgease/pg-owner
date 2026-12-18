@@ -36,7 +36,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useEntitlements } from "@/hooks/useEntitlements";
-import { useMonthlyOwnerKpis } from "@/hooks/usePropertyOwnerQueries";
+import { useMonthlyOwnerKpis, usePropertySetupStatus } from "@/hooks/usePropertyOwnerQueries";
 import { usePropertySummary } from "@/mobile/hooks/usePropertySummary";
 import { useNetworkStatus } from "@/mobile/hooks/useNetworkStatus";
 import { useSupportLinks } from "@/hooks/useSupportLinks";
@@ -88,6 +88,7 @@ export function MobileDashboardV2() {
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const [periodType, setPeriodType] = useState<"monthly" | "yearly">("monthly");
   const kpis = useMonthlyOwnerKpis(selectedPgId, selectedMonth, selectedYear);
+  const setupQuery = usePropertySetupStatus(selectedPgId);
   const financeQuery = useQuery({
     queryKey: ["propertyFinanceSummary", selectedPgId, selectedMonth, selectedYear, periodType],
     queryFn: () => getPropertyFinanceSummary(selectedPgId!, selectedMonth, selectedYear, periodType),
@@ -271,6 +272,84 @@ export function MobileDashboardV2() {
       icon: <IndianRupee className="h-5 w-5" />,
       to: "/rent-payments/dues",
       rightBadge: overdueTotal > 0 ? formatINR(overdueTotal) : "Remind",
+    });
+  }
+  const unverifiedPaymentsCount = Number(
+    kpis.data?.actionItems?.find((a) => a.id === "unverified_payments")?.count ?? 0,
+  );
+  if (unverifiedPaymentsCount > 0) {
+    alertCards.push({
+      id: "unverified_payments",
+      count: unverifiedPaymentsCount,
+      label: "Payments to Verify",
+      helper: "Manual UTR proofs waiting for approval",
+      tone: "amber",
+      borderClass: "border-l-4 border-l-[var(--ms-pending-icon)] border-[var(--ms-pending-border)]",
+      bgClass: "bg-[var(--ms-pending-bg)]/45",
+      icon: <IndianRupee className="h-5 w-5" />,
+      to: "/rent-payments?tab=review",
+      rightBadge: "Verify",
+    });
+  }
+  const tenantsWithoutAppCount = Array.isArray(tenants)
+    ? tenants.filter(
+        (t: any) =>
+          t.appInstalled === false ||
+          t.hasAppAccount === false ||
+          (!t.lastLoginAt && !t.fcmToken && !t.appInstalled),
+      ).length
+    : 0;
+  if (tenantsWithoutAppCount > 0) {
+    alertCards.push({
+      id: "tenants_without_app",
+      count: tenantsWithoutAppCount,
+      label: tenantsWithoutAppCount === 1 ? "Tenant Without App" : "Tenants Without App",
+      helper: "Invite residents so payments stay in sync",
+      tone: "indigo",
+      borderClass: "border-l-4 border-l-[#008080] border-[var(--ms-border)]",
+      bgClass: "bg-[#008080]/5",
+      icon: <Users className="h-5 w-5" />,
+      to: "/tenants",
+      rightBadge: "Invite",
+    });
+  }
+  const setupSteps = Array.isArray(setupQuery.data?.steps) ? setupQuery.data.steps : [];
+  const inventoryIncomplete = setupSteps.some(
+    (s: any) => !s.done && String(s.id || s.title || "").toLowerCase().includes("inventor"),
+  );
+  if (inventoryIncomplete && summary.totalRooms > 0) {
+    alertCards.push({
+      id: "rooms_inventory",
+      count: summary.totalRooms,
+      label: "Rooms Without Inventory",
+      helper: "Assign room furniture & appliance checklists",
+      tone: "amber",
+      borderClass: "border-l-4 border-l-[var(--ms-pending-icon)] border-[var(--ms-pending-border)]",
+      bgClass: "bg-[var(--ms-pending-bg)]/35",
+      icon: <DoorOpen className="h-5 w-5" />,
+      to: "/inventory",
+      rightBadge: "Add",
+    });
+  }
+  const selectedPgObj = Array.isArray(properties) ? properties.find((p) => p.id === selectedPgId) : null;
+  const listingIncomplete =
+    Boolean(selectedPgId) &&
+    (setupSteps.some(
+      (s: any) => !s.done && String(s.id || s.title || "").toLowerCase().includes("list"),
+    ) ||
+      (selectedPgObj && (selectedPgObj as any).isPublicListed === false));
+  if (listingIncomplete) {
+    alertCards.push({
+      id: "listing_incomplete",
+      count: 1,
+      label: "Listing Incomplete",
+      helper: "Publish your PG on PG Ease search to get leads",
+      tone: "teal",
+      borderClass: "border-l-4 border-l-[#008080] border-[var(--ms-border)]",
+      bgClass: "bg-[#008080]/5",
+      icon: <Building2 className="h-5 w-5" />,
+      to: "/public-listing",
+      rightBadge: "Complete",
     });
   }
 
@@ -778,11 +857,17 @@ export function MobileDashboardV2() {
                       ? "Verify"
                       : a.id.includes("unverified") || a.id.includes("approval")
                         ? "Review"
-                        : a.id.includes("complaint")
+                        : a.id.includes("complaint") || a.id.includes("ticket")
                           ? "Resolve"
                           : a.id.includes("rent") || a.id.includes("due")
                             ? "Remind"
-                            : "Open";
+                            : a.id.includes("without_app")
+                              ? "Invite"
+                              : a.id.includes("inventory")
+                                ? "Add"
+                                : a.id.includes("listing")
+                                  ? "Complete"
+                                  : "Open";
                     return (
                       <div
                         key={a.id}

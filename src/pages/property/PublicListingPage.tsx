@@ -27,6 +27,7 @@ import {
   ChevronRight,
   Layers,
   Share2,
+  Copy,
   Wind,
   Droplets,
   Zap,
@@ -963,9 +964,28 @@ export default function PublicListingPage() {
                   Code: {currentProperty.propertyCode}
                 </span>
               )}
+              {[
+                { key: "single", label: "Single" },
+                { key: "double", label: "Double" },
+                { key: "triple", label: "Triple" },
+                { key: "fourSharing", label: "4-Sharing" },
+              ]
+                .filter(
+                  (s) =>
+                    Number((pricing as any)[s.key]?.withFood || 0) > 0 ||
+                    Number((pricing as any)[s.key]?.withoutFood || 0) > 0,
+                )
+                .map((s) => (
+                  <span
+                    key={s.key}
+                    className="rounded-lg bg-muted/60 px-2.5 py-1 font-medium text-foreground"
+                  >
+                    {s.label}
+                  </span>
+                ))}
             </div>
 
-            <div className="pt-2 border-t border-border/60 grid grid-cols-2 gap-2.5">
+            <div className="pt-2 border-t border-border/60 grid grid-cols-3 gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -975,6 +995,23 @@ export default function PublicListingPage() {
               >
                 <FileText className="h-3.5 w-3.5 text-[#008080]" />
                 <span>Edit Listing</span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-xl gap-1.5 text-xs font-semibold"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(publicWebsiteUrl);
+                    toast({ title: "Listing link copied!", description: publicWebsiteUrl });
+                  } catch {
+                    window.open(publicWebsiteUrl, "_blank", "noopener,noreferrer");
+                  }
+                }}
+              >
+                <Copy className="h-3.5 w-3.5 text-[#008080]" />
+                <span>Copy link</span>
               </Button>
               <Button
                 type="button"
