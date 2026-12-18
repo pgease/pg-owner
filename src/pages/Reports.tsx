@@ -13,7 +13,7 @@ import {
   Building2,
   Loader2,
 } from "lucide-react";
-import { MonthPickerSheet, MONTH_PICKER_NAMES } from "@/mobile/components/ui/MonthPickerSheet";
+import { MonthSelector } from "@/components/common/MonthSelector";
 import { IconTile, StatTile, StatTileGrid, StatusChip } from "@/mobile/components/ui/Primitives";
 import { Button } from "@/components/ui/button";
 import {
@@ -396,25 +396,23 @@ export default function Reports() {
       <div className="space-y-6">
         <PageHeader
           title="Reports & Exports"
-          description={`Download 95-column tenant records, billing sheets, and KYC audit registers for ${pgDisplayName}.`}
+          description={`Download tenant records, billing sheets, and KYC audit registers for ${pgDisplayName}.`}
           action={
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-[var(--gray-300)] gap-1.5"
-              onClick={() => setMonthPickerOpen(true)}
-            >
-              <Calendar className="h-3.5 w-3.5 text-[var(--ms-brand-text)]" />
-              <span>{MONTH_PICKER_NAMES[selectedMonth - 1]?.slice(0, 3)} {selectedYear}</span>
-              <ChevronDown className="h-3.5 w-3.5 opacity-70" />
-            </Button>
+            <MonthSelector
+              month={selectedMonth}
+              year={selectedYear}
+              onChange={(m, y) => {
+                setSelectedMonth(m);
+                setSelectedYear(y);
+              }}
+            />
           }
         />
 
         <FeatureGuard
           feature="advanced_reports"
-          fallbackTitle="Advanced Reports & 95-Column Exports"
-          fallbackDescription="Generate and export comprehensive 95-column master spreadsheets, compliance records, and collections ledgers on the PG Ease plan."
+          fallbackTitle="Advanced Reports & Exports"
+          fallbackDescription="Generate and export master spreadsheets, compliance records, and collections ledgers on the PG Ease plan."
         >
           {!selectedPgId ? (
           <div className="bg-white rounded-md border border-[var(--gray-200)] p-8">
@@ -533,46 +531,55 @@ export default function Reports() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="h-8 px-2.5 text-xs rounded-xl"
+                        className="h-8 px-3 text-xs rounded-xl gap-1.5"
                         onClick={() => setPreviewReport(report)}
                         title="Preview"
                       >
                         <Eye className="h-3.5 w-3.5" />
+                        <span>Preview</span>
                       </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="flex-1 h-8 text-xs rounded-xl gap-1.5"
-                        disabled={exportingKey !== null}
-                        onClick={async () => {
-                          setExportingKey(`${report.id}:csv`);
-                          try {
-                            await Promise.resolve(handleDownloadCsv(report));
-                          } finally {
-                            setExportingKey(null);
-                          }
-                        }}
-                      >
-                        {isCsvBusy ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <FileText className="h-3.5 w-3.5 text-teal-600" />
-                        )}
-                        Export CSV
-                      </Button>
-                      <Button
-                        size="sm"
-                        className="flex-1 h-8 text-xs bg-teal-600 hover:bg-teal-700 text-white font-medium rounded-xl gap-1.5"
-                        disabled={exportingKey !== null}
-                        onClick={() => handleDownloadExcel(report)}
-                      >
-                        {isXlsxBusy ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <FileSpreadsheet className="h-3.5 w-3.5" />
-                        )}
-                        Excel
-                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            size="sm"
+                            className="flex-1 h-8 text-xs bg-[#008080] hover:bg-[#006B6B] text-white font-medium rounded-xl gap-1.5"
+                            disabled={exportingKey !== null}
+                          >
+                            {isCsvBusy || isXlsxBusy ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Download className="h-3.5 w-3.5" />
+                            )}
+                            <span>Export</span>
+                            <ChevronDown className="h-3.5 w-3.5 opacity-85" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-44">
+                          <DropdownMenuLabel className="text-[11px] text-muted-foreground">Download format</DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            className="cursor-pointer gap-2"
+                            onClick={async () => {
+                              setExportingKey(`${report.id}:csv`);
+                              try {
+                                await Promise.resolve(handleDownloadCsv(report));
+                              } finally {
+                                setExportingKey(null);
+                              }
+                            }}
+                          >
+                            <FileText className="h-4 w-4 text-[#008080]" />
+                            <span>Export CSV (.csv)</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            className="cursor-pointer gap-2"
+                            onClick={() => handleDownloadExcel(report)}
+                          >
+                            <FileSpreadsheet className="h-4 w-4 text-[#008080]" />
+                            <span>Export Excel (.xlsx)</span>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </div>
                 );
@@ -746,17 +753,6 @@ export default function Reports() {
           </DialogContent>
         </Dialog>
         </FeatureGuard>
-
-        <MonthPickerSheet
-          open={monthPickerOpen}
-          onClose={() => setMonthPickerOpen(false)}
-          selectedMonth={selectedMonth}
-          selectedYear={selectedYear}
-          onSelect={(m, y) => {
-            setSelectedMonth(m);
-            setSelectedYear(y);
-          }}
-        />
       </div>
     </CanAccessPage>
   );

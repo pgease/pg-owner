@@ -33,6 +33,7 @@ const TITLE_RULES: { test: (path: string) => boolean; title: string }[] = [
   { test: (p) => p === "/tenants/kyc", title: "KYC" },
   { test: (p) => p.startsWith("/tenants/notice"), title: "Notice period" },
   { test: (p) => p.startsWith("/tenants/guests"), title: "Guests" },
+  { test: (p) => p.startsWith("/tenants/") && p.endsWith("/add-dues"), title: "Add Dues" },
   { test: (p) => p.startsWith("/tenants/") && p.endsWith("/journey"), title: "Tenant journey" },
   { test: (p) => p.startsWith("/tenants/") && p !== "/tenants", title: "Tenant" },
   { test: (p) => p.startsWith("/leads"), title: "Leads" },

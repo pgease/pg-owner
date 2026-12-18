@@ -146,7 +146,25 @@ export default function FoodDiningPage() {
     } else {
       setSchedule(EMPTY_SCHEDULE.map((day) => ({ ...day, breakfast: { ...EMPTY_SLOT }, lunch: { ...EMPTY_SLOT }, dinner: { ...EMPTY_SLOT } })));
     }
+    setHasUnsavedChanges(false);
   }, [diningData]);
+
+  const handleSaveSchedule = () => {
+    const payload = schedule
+      .map((day) => {
+        const keep = (slot?: { menu?: string; startTime?: string; endTime?: string }) =>
+          slot && (slot.menu?.trim() || slot.startTime || slot.endTime) ? slot : undefined;
+        const next = {
+          dayOfWeek: day.dayOfWeek,
+          breakfast: keep(day.breakfast),
+          lunch: keep(day.lunch),
+          dinner: keep(day.dinner),
+        };
+        return next.breakfast || next.lunch || next.dinner ? next : null;
+      })
+      .filter(Boolean) as DiningDaySchedule[];
+    updateMutation.mutate(payload);
+  };
 
   const updateMutation = useMutation({
     mutationFn: async (newSchedule: DiningDaySchedule[]) => {
@@ -155,6 +173,7 @@ export default function FoodDiningPage() {
     },
     onSuccess: () => {
       toast({ title: "Meals saved", description: "Menus and timings are updated for this property." });
+      setHasUnsavedChanges(false);
       queryClient.invalidateQueries({ queryKey: ["diningSchedule", selectedPgId] });
       setSlotEditModal({ open: false, dayOfWeek: 1, mealType: "breakfast" });
       setBulkTimingsModalOpen(false);
@@ -196,6 +215,7 @@ export default function FoodDiningPage() {
     });
 
     setSchedule(updated);
+    setHasUnsavedChanges(true);
     setSlotEditModal((p) => ({ ...p, open: false }));
     updateMutation.mutate([
       {
@@ -231,6 +251,7 @@ export default function FoodDiningPage() {
     });
 
     setSchedule(updated);
+    setHasUnsavedChanges(true);
     // Send only the selected days & meal slot being updated so untouched slots never trigger validation errors
     const payload = selectedDays.map((dayOfWeek) => {
       const dayRow = updated.find((u) => u.dayOfWeek === dayOfWeek);
@@ -267,43 +288,6 @@ export default function FoodDiningPage() {
         <PageHeader
           title="Food & Meals"
           description={selectedPg ? `Weekly menus and meal times for ${selectedPg.name}.` : "Weekly menus and meal times for this property."}
-          action={
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="border-[var(--gray-300)] gap-1.5"
-                onClick={() => setBulkTimingsModalOpen(true)}
-              >
-                <Clock className="h-3.5 w-3.5" /> Set meal timings
-              </Button>
-
-              <Button
-                size="sm"
-                className="bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white gap-1.5 font-medium"
-                onClick={() => {
-                  const payload = schedule
-                    .map((day) => {
-                      const keep = (slot?: { menu?: string; startTime?: string; endTime?: string }) =>
-                        slot && (slot.menu?.trim() || slot.startTime || slot.endTime) ? slot : undefined;
-                      const next = {
-                        dayOfWeek: day.dayOfWeek,
-                        breakfast: keep(day.breakfast),
-                        lunch: keep(day.lunch),
-                        dinner: keep(day.dinner),
-                      };
-                      return next.breakfast || next.lunch || next.dinner ? next : null;
-                    })
-                    .filter(Boolean) as DiningDaySchedule[];
-                  updateMutation.mutate(payload);
-                }}
-                disabled={updateMutation.isPending || !selectedPgId}
-              >
-                <Save className="h-3.5 w-3.5" />
-                {updateMutation.isPending ? "Saving..." : "Save schedule"}
-              </Button>
-            </div>
-          }
         />
 
         {!selectedPgId ? (
@@ -332,50 +316,22 @@ export default function FoodDiningPage() {
               />
             ) : (
               <>
-                <section className="rounded-[16px] md:rounded-md border border-[var(--brand-100)] bg-[var(--brand-50)] p-4">
-                  <p className="text-xs font-medium uppercase tracking-wide text-[var(--brand-700)]">Today · {DAYS_MAP.find((d) => d.dayOfWeek === today)?.label}</p>
-                  <div className="mt-3 grid gap-3 md:grid-cols-3">
-                    {MEALS.map((meal) => {
-                      const slot = schedule.find((s) => s.dayOfWeek === today)?.[meal.type];
-                      const Icon = meal.icon;
-                      const menuText = slot?.menu?.trim();
-                      return (
-                        <button
-                          key={meal.type}
-                          type="button"
-                          onClick={() => handleOpenSlotEdit(today, meal.type)}
-                          className="flex min-h-[7rem] flex-col rounded-xl border border-[var(--gray-200)] bg-white p-3 text-left transition-colors hover:border-[var(--brand-600)]"
-                        >
-                          <span className="flex items-center justify-between gap-2">
-                            <span className="flex items-center gap-2 text-xs font-medium text-[var(--gray-600)]">
-                              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--brand-50)] text-[var(--brand-700)]">
-                                <Icon className="h-3.5 w-3.5" aria-hidden />
-                              </span>
-                              {meal.label}
-                            </span>
-                            <Edit2 className="h-3.5 w-3.5 text-[var(--gray-400)]" aria-hidden />
-                          </span>
-                          {menuText ? (
-                            <span className="mt-3 text-sm font-medium leading-snug text-[var(--gray-900)]">{menuText}</span>
-                          ) : (
-                            <span className="mt-3 flex items-center justify-between gap-2">
-                              <span className="text-sm text-[var(--gray-400)]">Not set</span>
-                              <span className="rounded-md bg-[var(--brand-50)] px-2 py-0.5 text-[11px] font-semibold text-[#008080]">+ Add dish</span>
-                            </span>
-                          )}
-                          <span className="mt-auto pt-2 text-xs tabular-nums text-[var(--gray-500)]">{mealWindow(slot?.startTime, slot?.endTime)}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
-
                 {/* Mon–Sun day tabs + selected day menu */}
                 <section className="overflow-hidden rounded-[16px] md:rounded-md border border-[var(--gray-200)] bg-white">
                   <div className="border-b border-[var(--gray-200)] px-4 py-3 space-y-3">
-                    <div>
-                      <h2 className="text-sm font-semibold text-[var(--gray-900)]">Weekly Schedule</h2>
-                      <p className="text-xs text-[var(--gray-500)]">Pick a day and tap any meal to edit its dish or timing.</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h2 className="text-sm font-semibold text-[var(--gray-900)]">Weekly Schedule</h2>
+                        <p className="text-xs text-[var(--gray-500)]">Pick a day and tap any meal to edit its dish or timing.</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setBulkTimingsModalOpen(true)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--gray-200)] px-2.5 py-1.5 text-xs font-medium text-[#008080] hover:bg-[#008080]/5 shrink-0 cursor-pointer"
+                      >
+                        <Clock className="h-3.5 w-3.5" />
+                        <span>Default timings</span>
+                      </button>
                     </div>
                     <div className="grid grid-cols-7 gap-1 rounded-xl border border-[var(--gray-200)] bg-[var(--gray-50)] p-1">
                       {DAYS_MAP.map((day) => {
@@ -656,6 +612,20 @@ export default function FoodDiningPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+        {hasUnsavedChanges && (
+          <div className="sticky bottom-2 z-20 flex items-center justify-between gap-3 rounded-2xl border border-[#008080]/30 bg-white px-4 py-3 shadow-lg">
+            <span className="text-xs font-medium text-[var(--gray-700)]">You have unsaved meal changes</span>
+            <Button
+              size="sm"
+              className="bg-[#008080] hover:bg-[#006B6B] text-white gap-1.5"
+              onClick={handleSaveSchedule}
+              disabled={updateMutation.isPending || !selectedPgId}
+            >
+              <Save className="h-3.5 w-3.5" />
+              {updateMutation.isPending ? "Saving..." : "Save changes"}
+            </Button>
+          </div>
+        )}
       </div>
     </CanAccessPage>
   );

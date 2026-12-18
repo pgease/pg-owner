@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { formatDate } from "@/mobile/utils/formatters";
+import { formatDate as formatDisplayDate } from "@/mobile/utils/formatters";
 import {
   Gift,
   Users,
@@ -116,75 +116,81 @@ export default function ReferralsPage() {
     try {
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return "Recent";
-      return formatDate(d.toISOString());
+      return formatDisplayDate(d.toISOString());
     } catch {
       return "Recent";
     }
   };
 
   return (
-    <div className="space-y-8 pb-16 max-w-6xl mx-auto animate-fade-in">
-      {/* HERO BANNER */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-blue-900 to-slate-950 text-white p-8 sm:p-10 shadow-xl border border-blue-800/40">
+    <div className="space-y-6 pb-16 max-w-6xl mx-auto animate-fade-in">
+      {/* HERO BANNER — PG Ease Teal Brand */}
+      <div className="relative overflow-hidden rounded-3xl ms-header-gradient text-white p-6 sm:p-8 shadow-xl">
         <div className="relative z-10 max-w-3xl space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-blue-200 text-xs font-bold uppercase tracking-wider">
-            <Gift className="h-3.5 w-3.5 text-amber-400" />
-            <span>PG Ease Owner Rewards Program</span>
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-white text-xs font-semibold uppercase tracking-wider">
+            <Gift className="h-3.5 w-3.5 text-amber-300" />
+            <span>PG Ease Owner Rewards</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight">
-            Refer Fellow PG Owners. <br />
-            Earn <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-teal-300 to-emerald-300">₹1,000 Cash</span> per Referral.
+          <h1 className="text-2xl sm:text-4xl font-bold tracking-tight leading-tight">
+            Refer Fellow PG Owners &amp; Earn Rewards
           </h1>
-          <p className="text-blue-100/90 text-sm sm:text-base leading-relaxed">
-            Invite hostel and PG owners to digitize their properties with PG Ease. When they subscribe to any paid plan, cash rewards are automatically credited directly to your settlement bank account.
+          <p className="text-white/85 text-sm leading-relaxed max-w-2xl">
+            Invite hostel and PG operators to digitize their properties with PG Ease. Share your invite link or referral code below.
           </p>
 
-          {/* SHARE CODE BOX */}
-          <div className="pt-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <div className="flex items-center justify-between bg-black/40 backdrop-blur-md rounded-2xl px-5 py-3 border border-white/20 gap-4">
-              <div>
-                <p className="text-[10px] uppercase font-bold text-blue-300">Your Referral Code</p>
-                <p className="text-2xl font-black tracking-widest text-amber-300 font-mono">
-                  {referralCode}
-                </p>
+          {/* SHARE LINK & CODE BOXES */}
+          <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="flex items-center justify-between gap-2 rounded-2xl bg-black/20 border border-white/20 px-4 py-3">
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase font-bold text-white/75">Your Referral Link</p>
+                <p className="text-xs font-mono text-white truncate">{shareUrl}</p>
               </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={handleCopyCode}
-                  className="bg-white/10 hover:bg-white/20 text-white border border-white/30 text-xs font-bold gap-1.5 rounded-xl h-9 px-3"
-                  title="Copy code only"
-                >
-                  {copiedCode ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copiedCode ? "Code Copied" : "Copy Code"}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={handleCopyLink}
-                  className="bg-white/10 hover:bg-white/20 text-white border border-white/30 text-xs font-bold gap-1.5 rounded-xl h-9 px-3"
-                  title="Copy full invite link"
-                >
-                  {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <ArrowUpRight className="h-3.5 w-3.5" />}
-                  {copiedLink ? "Link Copied" : "Copy Link"}
-                </Button>
-              </div>
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleCopyLink}
+                className="bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-semibold gap-1.5 rounded-xl h-9 px-3 shrink-0"
+              >
+                {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedLink ? "Copied" : "Copy"}
+              </Button>
             </div>
 
+            <div className="flex items-center justify-between gap-2 rounded-2xl bg-black/20 border border-white/20 px-4 py-3">
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase font-bold text-white/75">Your Referral Code</p>
+                <p className="text-xl font-bold tracking-widest text-amber-300 font-mono">{referralCode}</p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleCopyCode}
+                className="bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-semibold gap-1.5 rounded-xl h-9 px-3 shrink-0"
+              >
+                {copiedCode ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedCode ? "Copied" : "Copy"}
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 pt-1">
             <Button
               type="button"
               onClick={handleWhatsAppShare}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold gap-2 rounded-2xl h-14 px-6 shadow-lg shadow-emerald-950/40"
+              className="bg-[#25D366] hover:bg-[#1EB956] text-white text-xs font-semibold gap-2 rounded-xl h-11 px-5 shadow-md"
             >
               <Share2 className="h-4 w-4" /> Share on WhatsApp
             </Button>
+            <a
+              href="https://pgease.com/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-white/80 underline hover:text-white"
+            >
+              Terms &amp; Conditions
+            </a>
           </div>
         </div>
-
-        {/* Ambient background decoration */}
-        <div className="absolute right-0 top-0 -translate-y-12 translate-x-12 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute right-12 bottom-0 translate-y-12 w-80 h-80 bg-teal-500/15 rounded-full blur-2xl pointer-events-none" />
       </div>
 
       {/* STATS OVERVIEW CARDS */}

@@ -917,6 +917,99 @@ export default function PublicListingPage() {
         </div>
       </div>
 
+      {/* LISTING PREVIEW & SHARE CARD */}
+      <Card className="overflow-hidden rounded-2xl border-border/80 shadow-xs bg-card">
+        <div className="grid grid-cols-1 md:grid-cols-12">
+          <div className="md:col-span-4 relative h-44 md:h-auto min-h-[160px] bg-muted/40 flex items-center justify-center overflow-hidden">
+            {photos.length > 0 ? (
+              <img
+                src={photos[0]}
+                alt={propertyName || "PG cover"}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex flex-col items-center gap-1.5 text-muted-foreground">
+                <ImageIcon className="h-7 w-7 opacity-50" />
+                <span className="text-xs font-medium">No images available</span>
+              </div>
+            )}
+          </div>
+          <div className="md:col-span-8 flex flex-col justify-between p-4 sm:p-5 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-foreground truncate">
+                  {propertyName || currentProperty?.name || "Your Property"}
+                </h2>
+                <p className="text-xs text-muted-foreground truncate mt-0.5">
+                  {address || currentProperty?.address || "Add address in listing details"}
+                </p>
+              </div>
+              {Number(minStartingPrice) > 0 && (
+                <div className="text-right shrink-0">
+                  <div className="text-[11px] font-medium text-muted-foreground">Starts from</div>
+                  <div className="text-sm font-bold text-[#008080] tabular-nums">
+                    ₹{Number(minStartingPrice).toLocaleString("en-IN")}/Bed
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+              <span className="rounded-lg bg-[#008080]/10 px-2.5 py-1 font-medium text-[#008080]">
+                {isPublished ? "Live on PG Ease Search" : "Draft Preview"}
+              </span>
+              {currentProperty?.propertyCode && (
+                <span className="rounded-lg bg-muted/50 px-2.5 py-1 font-medium text-foreground">
+                  Code: {currentProperty.propertyCode}
+                </span>
+              )}
+            </div>
+
+            <div className="pt-2 border-t border-border/60 grid grid-cols-2 gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-xl gap-1.5 text-xs font-semibold"
+                onClick={() => setActiveTab("editor")}
+              >
+                <FileText className="h-3.5 w-3.5 text-[#008080]" />
+                <span>Edit Listing</span>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                className="rounded-xl gap-1.5 text-xs font-semibold bg-[#008080] hover:bg-[#006B6B] text-white"
+                onClick={async () => {
+                  const shareData = {
+                    title: propertyName || currentProperty?.name || "PG Ease Property",
+                    text: `Check out ${propertyName || currentProperty?.name || "this PG"} on PG Ease`,
+                    url: publicWebsiteUrl,
+                  };
+                  try {
+                    if (navigator.share) {
+                      await navigator.share(shareData);
+                      return;
+                    }
+                  } catch {
+                    // fallback to clipboard
+                  }
+                  try {
+                    await navigator.clipboard.writeText(publicWebsiteUrl);
+                    toast({ title: "Listing link copied!", description: publicWebsiteUrl });
+                  } catch {
+                    window.open(publicWebsiteUrl, "_blank", "noopener,noreferrer");
+                  }
+                }}
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                <span>Share</span>
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Card>
+
 
       {/* ──────────────────────────────────────────────────────────────────────── */}
       {/* TAB 1: LISTING EDITOR                                                    */}

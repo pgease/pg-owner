@@ -1,6 +1,24 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Phone, Mail, Clock, BookOpen, ExternalLink, Send, IndianRupee, Users, FileText, Smartphone, Crown, HelpCircle } from "lucide-react";
+import {
+  Phone,
+  Mail,
+  Clock,
+  BookOpen,
+  ExternalLink,
+  Send,
+  IndianRupee,
+  Users,
+  FileText,
+  Smartphone,
+  Crown,
+  HelpCircle,
+  Search,
+  Building2,
+  ShieldCheck,
+  ArrowRight,
+  UserCheck,
+} from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { isAppShell } from "@/lib/appShell";
 import { AccountManagerSheet } from "@/components/common/AccountManagerSheet";
@@ -37,41 +55,63 @@ const TOPICS = [
 ];
 const CATEGORIES = TOPICS.map((t) => t.id);
 
+type FaqCategory = "All" | "Tenants" | "Rent" | "KYC & Docs" | "Billing" | "Team";
+const FAQ_CATEGORIES: FaqCategory[] = ["All", "Tenants", "Rent", "KYC & Docs", "Billing", "Team"];
+
 /** Navigation-only FAQs — every answer points at a real screen in this app. */
-const FAQS: { q: string; a: string; to?: string; toLabel?: string }[] = [
+const FAQS: {
+  q: string;
+  a: string;
+  category: Exclude<FaqCategory, "All">;
+  icon: typeof Users;
+  to?: string;
+  toLabel?: string;
+}[] = [
   {
     q: "How do I add my first tenant?",
     a: "Go to Tenants → All Tenants and click “Add tenant”. You'll pick a room and bed, enter rent details, and optionally send a KYC link to the tenant's phone.",
+    category: "Tenants",
+    icon: Users,
     to: "/tenants/add",
     toLabel: "Add a tenant",
   },
   {
     q: "How do I add blocks, floors, rooms and beds?",
     a: "Open Property → Rooms & Beds. Create blocks and floors first, then add rooms with their sharing type and number of beds.",
+    category: "Tenants",
+    icon: Building2,
     to: "/my-pgs/structure",
     toLabel: "Open Rooms & Beds",
   },
   {
     q: "How do I record a rent payment or see who hasn't paid?",
     a: "Rent & Payments → Rent Collection shows this month's paid and unpaid tenants. Use “Dues & Pending” to see only the unpaid list and send WhatsApp reminders.",
+    category: "Rent",
+    icon: IndianRupee,
     to: "/rent-payments",
     toLabel: "Open Rent Collection",
   },
   {
     q: "How does tenant KYC verification work?",
     a: "From Tenants → KYC & Agreements you can send a verification link to the tenant. Once they submit their documents, the application shows up here for you to approve or reject.",
+    category: "KYC & Docs",
+    icon: ShieldCheck,
     to: "/tenants/kyc",
     toLabel: "Open KYC",
   },
   {
-    q: "What happens when my trial ends?",
-    a: "Your data stays safe. You'll be asked to pick a plan to keep managing your PG. Current plans and prices are always listed on the Plans & Billing page.",
+    q: "How does PG Ease pricing work?",
+    a: "PG Ease has one simple plan at ₹29/bed/month + GST, with full access to rent collection, tenant KYC, agreements, food & complaints. Visit Plans & Billing anytime to manage beds or view invoices.",
+    category: "Billing",
+    icon: Crown,
     to: "/plans",
-    toLabel: "See plans",
+    toLabel: "See plans & billing",
   },
   {
     q: "Can my staff log in with limited access?",
     a: "Yes. Add team members under Staff → Team Members and control what each person can see or do from the Permissions page.",
+    category: "Team",
+    icon: FileText,
     to: "/team",
     toLabel: "Manage team",
   },
@@ -89,6 +129,17 @@ const Support = () => {
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [message, setMessage] = useState("");
   const [sentConfirmation, setSentConfirmation] = useState(false);
+  const [faqQuery, setFaqQuery] = useState("");
+  const [faqCategory, setFaqCategory] = useState<FaqCategory>("All");
+
+  const filteredFaqs = useMemo(() => {
+    const q = faqQuery.trim().toLowerCase();
+    return FAQS.filter((f) => {
+      if (faqCategory !== "All" && f.category !== faqCategory) return false;
+      if (!q) return true;
+      return f.q.toLowerCase().includes(q) || f.a.toLowerCase().includes(q);
+    });
+  }, [faqQuery, faqCategory]);
 
   const buildMessage = () =>
     [
@@ -134,67 +185,94 @@ const Support = () => {
         actions={<HelpLink tutorialKey="onboarding_guide" mode="article" label="Open Help Center" variant="button" />}
       />
 
-      {/* Contact channels */}
-      <section aria-label="Contact support" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <ChannelCard
-          icon={<WhatsAppIcon className="h-5 w-5 text-[#25D366]" />}
-          title="WhatsApp"
-          description="Usually replies in 10 min during support hours."
-          action={
-            <Button asChild className="w-full bg-[#25D366] hover:bg-[#1EB956] text-white gap-2">
-              <a href={supportWhatsAppUrl()} target="_blank" rel="noopener noreferrer">
-                <WhatsAppIcon className="h-4 w-4 shrink-0" /> Chat on WhatsApp
-              </a>
-            </Button>
-          }
-          meta={SUPPORT_PHONE_DISPLAY}
-        />
-        <ChannelCard
-          icon={<Phone className="h-5 w-5" />}
-          title="Call us"
-          description="Speak to the support team directly."
-          action={
-            <Button asChild variant="outline" className="w-full gap-2">
-              <a href={SUPPORT_PHONE_TEL}>
-                <Phone className="h-4 w-4 shrink-0 text-[var(--ms-brand-text)]" /> Call {SUPPORT_PHONE_DISPLAY}
-              </a>
-            </Button>
-          }
-          meta={SUPPORT_HOURS}
-        />
-        {hasManager && manager && (
-          <ChannelCard
-            icon={
-              <div className="relative h-9 w-9">
+      {/* Dedicated Account Manager Hero + Compact Contact Channels */}
+      <section aria-label="Contact support" className="space-y-3">
+        <Card className="overflow-hidden border-[#008080]/20 bg-gradient-to-br from-[#008080]/10 via-background to-background">
+          <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="relative h-12 w-12 shrink-0">
                 <img
-                  src={(manager as any).photoUrl || "/images/account-manager-avatar.svg"}
-                  alt={manager.name}
-                  className="h-9 w-9 rounded-full object-cover border border-[var(--ms-border)]"
+                  src={(manager as any)?.photoUrl || "/images/account-manager-avatar.svg"}
+                  alt={manager?.name || "Saksham Srivastava"}
+                  className="h-12 w-12 rounded-full object-cover border-2 border-[#008080]/30 bg-white"
                 />
-                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
+                <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-white" />
               </div>
-            }
-            title={manager.name}
-            description={manager.designation || "Dedicated Account Manager"}
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1 rounded-full bg-[#008080]/10 px-2 py-0.5 text-[11px] font-semibold text-[#008080]">
+                  <UserCheck className="h-3 w-3" />
+                  <span>{manager?.designation || "Dedicated Account Manager"}</span>
+                </div>
+                <h2 className="mt-1 text-base font-semibold truncate">
+                  {manager?.name || "Saksham Srivastava"}
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  {manager?.workingHours || "Mon–Sat, 10 AM – 7 PM"}
+                </p>
+              </div>
+            </div>
+            {hasManager && manager ? (
+              <Button
+                type="button"
+                className="w-full sm:w-auto bg-[#008080] hover:bg-[#006B6B] text-white shrink-0"
+                onClick={() => setManagerSheetOpen(true)}
+              >
+                Contact {(manager.name || "Saksham").split(" ")[0]}
+              </Button>
+            ) : (
+              <Button
+                asChild
+                className="w-full sm:w-auto bg-[#008080] hover:bg-[#006B6B] text-white shrink-0"
+              >
+                <a href={supportWhatsAppUrl()} target="_blank" rel="noopener noreferrer">
+                  Chat with Account Manager
+                </a>
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <ChannelCard
+            icon={<WhatsAppIcon className="h-5 w-5 text-[#25D366]" />}
+            title="WhatsApp"
+            description="Usually replies in 10 min during support hours."
             action={
-              <Button type="button" variant="outline" className="w-full" onClick={() => setManagerSheetOpen(true)}>
-                Contact {manager.name.split(" ")[0]}
+              <Button asChild className="w-full bg-[#25D366] hover:bg-[#1EB956] text-white gap-2">
+                <a href={supportWhatsAppUrl()} target="_blank" rel="noopener noreferrer">
+                  <WhatsAppIcon className="h-4 w-4 shrink-0" /> Chat on WhatsApp
+                </a>
               </Button>
             }
-            meta={manager.workingHours || manager.phone}
+            meta={SUPPORT_HOURS}
           />
-        )}
-        <ChannelCard
-          icon={<Mail className="h-5 w-5" />}
-          title="Email"
-          description="Best for detailed issues or sharing screenshots."
-          action={
-            <Button asChild variant="outline" className="w-full">
-              <a href={supportMailtoUrl()}>Email {SUPPORT_EMAIL}</a>
-            </Button>
-          }
-          meta="We reply within one working day"
-        />
+          <ChannelCard
+            icon={<Phone className="h-5 w-5" />}
+            title="Call Support"
+            description="Speak to the support team directly."
+            action={
+              <Button asChild variant="outline" className="w-full gap-2">
+                <a href={SUPPORT_PHONE_TEL}>
+                  <Phone className="h-4 w-4 shrink-0 text-[var(--ms-brand-text)]" /> Call Support
+                </a>
+              </Button>
+            }
+            meta={SUPPORT_HOURS}
+          />
+          <ChannelCard
+            icon={<Mail className="h-5 w-5" />}
+            title="Email"
+            description="Best for detailed issues or sharing screenshots."
+            action={
+              <Button asChild variant="outline" className="w-full gap-2">
+                <a href={supportMailtoUrl()}>
+                  <Mail className="h-4 w-4 shrink-0" /> {SUPPORT_EMAIL}
+                </a>
+              </Button>
+            }
+            meta="We reply within one working day"
+          />
+        </div>
       </section>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -283,26 +361,79 @@ const Support = () => {
 
         {/* FAQs */}
         <Card className="lg:col-span-7">
-          <CardHeader>
-            <CardTitle>Common questions</CardTitle>
-            <CardDescription>Quick answers, with a shortcut to the right screen.</CardDescription>
+          <CardHeader className="space-y-3">
+            <div>
+              <CardTitle>Common questions</CardTitle>
+              <CardDescription>Quick answers, with a shortcut to the right screen.</CardDescription>
+            </div>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={faqQuery}
+                onChange={(e) => setFaqQuery(e.target.value)}
+                placeholder="Search questions (e.g. rent, KYC, beds, pricing)..."
+                className="pl-9"
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {FAQ_CATEGORIES.map((cat) => {
+                const active = faqCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setFaqCategory(cat)}
+                    className={`rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer border ${
+                      active
+                        ? "bg-[#008080] text-white border-[#008080]"
+                        : "bg-muted/40 text-muted-foreground border-border hover:bg-muted"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
           </CardHeader>
           <CardContent className="pt-0">
-            <Accordion type="single" collapsible className="w-full">
-              {FAQS.map((f, i) => (
-                <AccordionItem key={i} value={`faq-${i}`}>
-                  <AccordionTrigger className="text-left text-sm font-medium">{f.q}</AccordionTrigger>
-                  <AccordionContent className="space-y-3 text-sm text-muted-foreground">
-                    <p>{f.a}</p>
-                    {f.to ? (
-                      <Button asChild variant="link" size="sm" className="h-auto p-0">
-                        <Link to={f.to}>{f.toLabel ?? "Open"}</Link>
-                      </Button>
-                    ) : null}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
+            {filteredFaqs.length === 0 ? (
+              <div className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                No matching questions found. Try clearing your search or send us a message on the left.
+              </div>
+            ) : (
+              <Accordion type="single" collapsible className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                {filteredFaqs.map((f, i) => {
+                  const FaqIcon = f.icon;
+                  return (
+                    <AccordionItem
+                      key={f.q}
+                      value={`faq-${i}`}
+                      className="rounded-xl border border-border bg-card px-3.5"
+                    >
+                      <AccordionTrigger className="text-left text-sm font-medium hover:no-underline py-3.5">
+                        <span className="flex items-center gap-2.5 pr-2">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#008080]/10 text-[#008080]">
+                            <FaqIcon className="h-3.5 w-3.5" />
+                          </span>
+                          <span>{f.q}</span>
+                        </span>
+                      </AccordionTrigger>
+                      <AccordionContent className="space-y-3 pb-3.5 text-sm text-muted-foreground">
+                        <p className="leading-relaxed">{f.a}</p>
+                        {f.to ? (
+                          <Button asChild variant="outline" size="sm" className="h-8 gap-1.5 rounded-lg border-[#008080]/30 text-[#008080] hover:bg-[#008080]/10">
+                            <Link to={f.to}>
+                              <span>{f.toLabel ?? "Open"}</span>
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </Link>
+                          </Button>
+                        ) : null}
+                      </AccordionContent>
+                    </AccordionItem>
+                  );
+                })}
+              </Accordion>
+            )}
 
             <div className="mt-5 flex flex-col gap-3 rounded-md border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-3">

@@ -1107,7 +1107,7 @@ export const RentPayments = () => {
         ) : activeTab === "register" && (
           <div className="space-y-5">
             {/* Operational Metrics (ms-tile + IconTile vertical layout matching Recent tab) */}
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-2 lg:grid-cols-4">
+            <div className="hidden md:grid gap-3 md:grid-cols-2 lg:grid-cols-4">
               <div className="ms-tile flex flex-col items-start gap-2 p-3.5">
                 <IconTile tone="teal" icon={<CheckCircle2 className="h-4 w-4" />} />
                 <div className="min-w-0 w-full">
@@ -2018,7 +2018,7 @@ export const RentPayments = () => {
             {/* Desktop Historical Summary Metrics + Table */}
             <div className="hidden md:block space-y-4">
             {/* Historical Summary Metrics */}
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-2 lg:grid-cols-4">
+            <div className="hidden md:grid gap-3 md:grid-cols-2 lg:grid-cols-4">
               <MetricDisplay
                 label="Total collected"
                 value={formatINR(historyQuery.data?.summary?.totalAmountCollected || 0)}

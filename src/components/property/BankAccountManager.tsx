@@ -588,19 +588,29 @@ export const BankAccountManager = () => {
                           <Building className="h-4 w-4" />
                         </div>
                         <div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-bold text-sm text-foreground">
                               {acc.bankName || "Bank Account"}
                             </span>
+                            {acc.accountNumber && (
+                              <span className="font-mono text-[11px] text-muted-foreground">
+                                ••••{String(acc.accountNumber).slice(-4)}
+                              </span>
+                            )}
                             {isPrimary && (
                               <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-300 text-[10px] font-bold gap-1 py-0 px-2">
                                 <Star className="h-3 w-3 fill-amber-500 text-amber-500" /> Default Primary
                               </Badge>
                             )}
                           </div>
-                          <span className="text-[11px] text-muted-foreground">
-                            {acc.branch ? `${acc.branch} Branch` : `${acc.accountType || "Current"} Account`}
-                          </span>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <span className="inline-flex items-center rounded-md bg-teal-500/10 px-2 py-0.5 text-[10px] font-semibold text-teal-700 dark:text-teal-300">
+                              Settlement Account
+                            </span>
+                            <span className="text-[11px] text-muted-foreground">
+                              Linked to {selectedPg?.name || "this property"}
+                            </span>
+                          </div>
                         </div>
                       </div>
 

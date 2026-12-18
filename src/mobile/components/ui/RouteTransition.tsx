@@ -1,7 +1,17 @@
 import React from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 
-const TAB_ROOTS = new Set(["/", "/dashboard", "/kpis", "/my-pgs", "/tenants", "/rent-payments", "/menu"]);
+const TAB_ROOTS = new Set([
+  "/",
+  "/dashboard",
+  "/kpis",
+  "/my-pgs",
+  "/tenants",
+  "/rent-payments",
+  "/rent-payments/history",
+  "/rent-payments/dues",
+  "/menu",
+]);
 
 export function RouteTransition({ children }: { children: React.ReactNode }) {
   const location = useLocation();

@@ -756,9 +756,13 @@ export function MobileDashboardV2() {
               </div>
             </section>
 
-            {/* Alerts — Full-width Stacked Cards (C1.3) */}
+            {/* Pending Tasks — Horizontal Carousel (12e) */}
             <section className="space-y-2.5">
-              <SectionHeader title="Alerts" />
+              <SectionHeader
+                title="Pending Tasks"
+                actionLabel={alertCards.length > 0 ? "View all" : undefined}
+                onAction={alertCards.length > 0 ? () => navigate(alertCards[0].to) : undefined}
+              />
               {alertCards.length === 0 ? (
                 <div className="ms-tile p-3.5 flex items-center gap-3 border-l-4 border-l-[var(--ms-success-icon)] bg-[var(--ms-success-bg)]/45">
                   <IconTile icon={<CheckCircle2 className="h-5 w-5" />} tone="green" size="md" />
@@ -768,34 +772,43 @@ export function MobileDashboardV2() {
                   </div>
                 </div>
               ) : (
-                <div className="space-y-2.5">
-                  {alertCards.map((a) => (
-                    <button
-                      key={a.id}
-                      type="button"
-                      onClick={() => navigate(a.to)}
-                      className={`ms-tile w-full min-h-[68px] p-3.5 flex items-center gap-3 text-left ${a.borderClass} ${a.bgClass} active:scale-[0.99] transition-transform cursor-pointer`}
-                    >
-                      <IconTile icon={a.icon} tone={a.tone} size="md" />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-[20px] font-semibold leading-none text-[var(--ms-ink)] tabular-nums">
-                            {formatCount(a.count)}
-                          </span>
-                          <span className="text-[14px] font-semibold text-[var(--ms-ink)] truncate">{a.label}</span>
+                <div className="flex items-stretch gap-3 overflow-x-auto snap-x snap-mandatory pb-1 ms-no-scrollbar">
+                  {alertCards.map((a) => {
+                    const ctaText = a.id.includes("kyc")
+                      ? "Verify"
+                      : a.id.includes("unverified") || a.id.includes("approval")
+                        ? "Review"
+                        : a.id.includes("complaint")
+                          ? "Resolve"
+                          : a.id.includes("rent") || a.id.includes("due")
+                            ? "Remind"
+                            : "Open";
+                    return (
+                      <div
+                        key={a.id}
+                        className={`ms-tile min-w-[276px] max-w-[310px] shrink-0 snap-start p-3.5 flex items-center justify-between gap-3 ${a.borderClass} ${a.bgClass}`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <IconTile icon={a.icon} tone={a.tone} size="md" />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[13.5px] font-semibold text-[var(--ms-ink)] truncate">
+                              {formatCount(a.count)} {a.label}
+                            </div>
+                            <div className="text-[11.5px] text-[var(--ms-ink-3)] truncate mt-0.5">
+                              {a.rightBadge ? `${a.rightBadge} · ${a.helper}` : a.helper}
+                            </div>
+                          </div>
                         </div>
-                        <div className="text-[12px] text-[var(--ms-ink-3)] truncate mt-1">{a.helper}</div>
+                        <button
+                          type="button"
+                          onClick={() => navigate(a.to)}
+                          className="shrink-0 rounded-xl bg-[#008080] hover:bg-[#006B6B] px-3 py-2 text-[12px] font-semibold text-white active:scale-95 transition-transform cursor-pointer whitespace-nowrap"
+                        >
+                          {ctaText}
+                        </button>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {a.rightBadge && (
-                          <span className="px-2.5 py-1 rounded-full bg-[var(--ms-card)] border border-[var(--ms-border)] text-[11.5px] font-semibold text-[var(--ms-ink)] tabular-nums whitespace-nowrap">
-                            {a.rightBadge}
-                          </span>
-                        )}
-                        <ChevronRight className="h-4 w-4 text-[var(--ms-ink-3)] shrink-0" />
-                      </div>
-                    </button>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>

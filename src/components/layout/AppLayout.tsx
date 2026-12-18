@@ -54,6 +54,8 @@ const AppLayout = ({ children }: AppLayoutProps) => {
     location.pathname === "/my-pgs" ||
     location.pathname === "/tenants" ||
     location.pathname === "/rent-payments" ||
+    location.pathname === "/rent-payments/history" ||
+    location.pathname === "/rent-payments/dues" ||
     location.pathname === "/menu";
 
   // If user is staff and the owner's subscription has expired, enforce full operational lockout.
@@ -136,7 +138,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
             isSidebarCollapsed={collapsed}
           />
         </div>
-        {!isPrimaryTabRoot && !location.pathname.startsWith("/rent-payments") && (
+        {!isPrimaryTabRoot && (
           <div className="md:hidden">
             <MobileSubHeader title={getMobilePageTitle(location.pathname)} />
           </div>

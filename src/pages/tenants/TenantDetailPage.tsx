@@ -902,11 +902,21 @@ function TenantDetailContent() {
     }
 
     setOwnerSigningLoading(true);
+    if (typeof document !== "undefined") {
+      document.body.classList.add("sheet-open");
+    }
+
+    const cleanupDigioOverlay = () => {
+      setOwnerSigningLoading(false);
+      if (typeof document !== "undefined") {
+        document.body.classList.remove("sheet-open");
+      }
+    };
 
     const options = {
       environment: "production",
       callback: (response: any) => {
-        setOwnerSigningLoading(false);
+        cleanupDigioOverlay();
         if (response?.error_code) {
           if (
             response?.message &&
@@ -944,7 +954,7 @@ function TenantDetailContent() {
         digio.submit(documentId, identifier);
       }
     } catch (err: any) {
-      setOwnerSigningLoading(false);
+      cleanupDigioOverlay();
       console.error("Digio owner sign error:", err);
       window.open(matchingAgreement.signingDirectUrl, "_blank");
     }

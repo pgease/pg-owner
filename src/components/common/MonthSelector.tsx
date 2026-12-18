@@ -90,8 +90,9 @@ export function MonthSelector({
       <MonthPickerSheet
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        selectedMonth={month === 0 ? new Date().getMonth() + 1 : month}
+        selectedMonth={month}
         selectedYear={year}
+        allowAllMonths={allowAllMonths}
         onSelect={(m, y) => {
           onChange(m, y);
           setPickerOpen(false);

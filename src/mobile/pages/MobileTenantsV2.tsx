@@ -237,14 +237,14 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
         >
           {/* Content */}
         {tab === "leads" ? (
-          <MobileCard>
+          <div className="min-h-[46dvh] flex items-center justify-center py-4">
             <MascotEmptyState
               variant="empty"
-              size="md"
+              size="lg"
               title="Coming soon"
               message="Leads from people who enquire about your PG will show up here."
             />
-          </MobileCard>
+          </div>
         ) : isLoading ? (
           <div className="space-y-3">
             <SkeletonBlock className="h-20 w-full" />
@@ -260,18 +260,18 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
             />
           </MobileCard>
         ) : filtered.length === 0 ? (
-          <MobileCard>
+          <div className="min-h-[46dvh] flex items-center justify-center py-4">
             {tab === "notice" && !hasActiveFilter ? (
               <MascotEmptyState
                 variant="empty"
-                size="md"
+                size="lg"
                 title="No tenants on notice"
                 message="Tenants who give notice will appear here."
               />
             ) : hasActiveFilter ? (
               <MascotEmptyState
                 variant="empty"
-                size="md"
+                size="lg"
                 title="No matching tenants"
                 message="Try adjusting your search or filter chips."
                 actionLabel="Clear filters"
@@ -280,14 +280,14 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
             ) : (
               <MascotEmptyState
                 variant="empty"
-                size="md"
+                size="lg"
                 title="No tenants yet"
                 message="Tap the button below to add your first tenant"
                 actionLabel="+ Add Tenant"
                 onAction={handleAddTenant}
               />
             )}
-          </MobileCard>
+          </div>
         ) : (
           <div className="space-y-2.5 ms-scroll-fab-pad">
             {filtered.map((t: any) => {
@@ -356,22 +356,70 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
                     />
                     {onNotice && <StatusChip label="On Notice" tone="pending" />}
                   </div>
-                  <div className="mt-2 flex items-center justify-end gap-1.5">
-                    <TenantContactLink
-                      href={contact.tel}
-                      label={`Call ${displayName}`}
-                      className="bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)]"
-                    >
-                      <Phone className="h-4 w-4" />
-                    </TenantContactLink>
-                    <TenantContactLink
-                      href={contact.whatsapp}
-                      label={`WhatsApp ${displayName}`}
-                      className="bg-[var(--ms-tone-emerald-bg)] text-[var(--ms-tone-emerald-fg)]"
-                    >
-                      <WhatsAppIcon className="h-4 w-4" />
-                    </TenantContactLink>
-                  </div>
+                  {(() => {
+                    const duesAmt = Number(
+                      t.pendingAmount ??
+                        t.duesAmount ??
+                        t.totalDues ??
+                        (String(t.rentStatus || "").toLowerCase() === "pending" ||
+                        String(t.rentStatus || "").toLowerCase() === "overdue"
+                          ? rentAmt
+                          : 0),
+                    );
+                    const hasDues = Number.isFinite(duesAmt) && duesAmt > 0;
+                    return (
+                      <div className="mt-2.5 pt-2.5 border-t border-[var(--ms-divider)] flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/tenants/${t.id}/add-dues`)}
+                          className="text-left min-w-0 cursor-pointer"
+                        >
+                          <span className="text-[11.5px] font-medium text-[var(--ms-ink-3)]">Dues: </span>
+                          <span
+                            className={`text-[12.5px] font-semibold tabular-nums ${
+                              hasDues ? "text-amber-600" : "text-emerald-600"
+                            }`}
+                          >
+                            {hasDues ? formatINR(duesAmt) : "No Dues"}
+                          </span>
+                        </button>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/tenants/${t.id}/add-dues`)}
+                            className="inline-flex h-8 items-center gap-1 rounded-xl border border-[#008080]/35 bg-[#008080]/5 px-2.5 text-[12px] font-semibold text-[#008080] active:scale-95 transition-transform cursor-pointer"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            <span>Dues</span>
+                          </button>
+                          {hasDues && (
+                            <button
+                              type="button"
+                              onClick={() => navigate("/rent-payments/reminders")}
+                              className="inline-flex h-8 items-center gap-1 rounded-xl border border-amber-500/35 bg-amber-500/10 px-2.5 text-[12px] font-semibold text-amber-700 active:scale-95 transition-transform cursor-pointer"
+                              aria-label={`Remind ${displayName}`}
+                            >
+                              <span>Remind</span>
+                            </button>
+                          )}
+                          <TenantContactLink
+                            href={contact.tel}
+                            label={`Call ${displayName}`}
+                            className="bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)]"
+                          >
+                            <Phone className="h-4 w-4" />
+                          </TenantContactLink>
+                          <TenantContactLink
+                            href={contact.whatsapp}
+                            label={`WhatsApp ${displayName}`}
+                            className="bg-[var(--ms-tone-emerald-bg)] text-[var(--ms-tone-emerald-fg)]"
+                          >
+                            <WhatsAppIcon className="h-4 w-4" />
+                          </TenantContactLink>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </MobileCard>
               );
             })}
@@ -418,13 +466,15 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
         </div>
       </BottomSheet>
 
-      <ExtendedFAB
-        icon={<Plus className="h-5 w-5" />}
-        label="Add Tenant"
-        collapsed={fabCollapsed}
-        onClick={handleAddTenant}
-        className="z-[35]"
-      />
+      {tab === "residents" && (
+        <ExtendedFAB
+          icon={<Plus className="h-5 w-5" />}
+          label="Add Tenant"
+          collapsed={fabCollapsed}
+          onClick={handleAddTenant}
+          className="z-[35]"
+        />
+      )}
 
       <BottomSheet open={overflowOpen} onClose={() => setOverflowOpen(false)} title="Tenant Options">
         <div className="divide-y divide-[var(--ms-divider)] rounded-2xl border border-[var(--ms-border)] overflow-hidden">

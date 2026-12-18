@@ -2907,6 +2907,65 @@ export interface ElectricityMeterDue {
   createdAt: string;
 }
 
+export interface TenantDuesSummaryResponse {
+  success: boolean;
+  periodMonth: number;
+  periodYear: number;
+  roomTenantId: string;
+  monthlyRent: number;
+  securityDeposit: number;
+  totalDues: number;
+  byType: Record<string, { amount: number; status: "due" | "clear"; count: number }>;
+  charges: Array<{
+    id: string;
+    chargeType: string;
+    title?: string | null;
+    amount: string | number;
+    periodMonth: number;
+    periodYear: number;
+    status: string;
+    notes?: string | null;
+    createdAt: string;
+  }>;
+}
+
+export async function getTenantDuesSummary(
+  propertyId: string,
+  roomTenantId: string,
+  params?: { periodMonth?: number; periodYear?: number },
+): Promise<TenantDuesSummaryResponse> {
+  const qs = new URLSearchParams();
+  if (params?.periodMonth) qs.set("periodMonth", String(params.periodMonth));
+  if (params?.periodYear) qs.set("periodYear", String(params.periodYear));
+  const query = qs.toString() ? `?${qs.toString()}` : "";
+  return httpRequest<TenantDuesSummaryResponse>(
+    `${PROPERTY_OWNER_BASE}/properties/${propertyId}/room-tenants/${roomTenantId}/dues-summary${query}`,
+    { auth: true },
+  );
+}
+
+export async function createTenantCharge(
+  propertyId: string,
+  roomTenantId: string,
+  payload: {
+    chargeType: string;
+    title?: string;
+    amount: number;
+    periodMonth?: number;
+    periodYear?: number;
+    notes?: string;
+  },
+) {
+  return httpRequest<{ success: boolean; charge: any }>(
+    `${PROPERTY_OWNER_BASE}/properties/${propertyId}/room-tenants/${roomTenantId}/charges`,
+    {
+      method: "POST",
+      auth: true,
+      body: payload,
+    },
+  );
+}
+
 export async function getElectricityDues(propertyId: string, roomTenantId: string) {
   const raw = await httpRequest<any>(
     `${PROPERTY_OWNER_BASE}/properties/${propertyId}/room-tenants/${roomTenantId}/electricity-meter-dues`,

@@ -23,6 +23,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { useMonthlyOwnerKpis } from "@/hooks/usePropertyOwnerQueries";
 import { formatDate } from "@/mobile/utils/formatters";
 import { usePropertySummary } from "@/mobile/hooks/usePropertySummary";
 import { useNetworkStatus } from "@/mobile/hooks/useNetworkStatus";
@@ -90,8 +91,17 @@ export function MobileRentHeaderSection({
 }) {
   const navigate = useNavigate();
   const { selectedPgId } = useApp();
+  const now = new Date();
+  const kpisQuery = useMonthlyOwnerKpis(selectedPgId, now.getMonth() + 1, now.getFullYear());
   const { summary, refetchAll } = usePropertySummary(selectedPgId);
   const { isOffline, lastUpdated } = useNetworkStatus();
+
+  const kpiCollected = Number(
+    kpisQuery.data?.headlineNumbers?.collected?.value ?? (monthlyRevenue || summary.collectedThisMonth || 0),
+  );
+  const kpiPending = Number(kpisQuery.data?.headlineNumbers?.pendingThisMonth?.value ?? 0);
+  const kpiExpected = Math.max(0, kpiCollected + kpiPending);
+  const kpiProgressPct = kpiExpected > 0 ? Math.min(100, Math.round((kpiCollected / kpiExpected) * 100)) : 0;
 
   const [search, setSearch] = useState("");
   const [copiedUtr, setCopiedUtr] = useState(false);
@@ -201,42 +211,59 @@ export function MobileRentHeaderSection({
         }
       >
         <div className="px-4 pt-4 space-y-4">
-          {/* Teal Hero Revenue Card — Clean overlap, NO INR badge */}
-          <div className="ms-header-gradient rounded-[20px] p-5 text-white shadow-lg">
-            <div className="text-[13px] text-white/85 font-medium">Total Collected Today</div>
-            <div className="text-[32px] font-semibold leading-tight mt-1 tabular-nums">
-              {formatINR(collectedToday)}
-            </div>
-
-            <div className="mt-4 pt-3 border-t border-white/15 space-y-3">
-              <div className="min-w-0">
-                <div className="text-[11px] text-white/75">Monthly Revenue</div>
-                <div className="text-[18px] font-semibold tabular-nums mt-0.5 whitespace-nowrap">
-                  {formatINR(monthlyRevenue || summary.collectedThisMonth)}
+          {/* Teal Hero Collection Summary Card (same source of truth as Finance / KPIs) */}
+          <div className="ms-header-gradient rounded-[20px] p-5 text-white shadow-lg space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-[12px] text-white/80 font-medium">Rent collected</div>
+                <div className="text-[30px] font-bold leading-tight tabular-nums mt-0.5">
+                  {formatINR(kpiCollected)}
                 </div>
               </div>
-              <div className="flex flex-nowrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onChangeSubTab("review")}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 px-3 h-10 min-h-[44px] rounded-2xl bg-white/15 border border-white/25 text-white text-[13px] font-semibold whitespace-nowrap active:scale-95 transition-transform cursor-pointer"
-                >
-                  <span>Review</span>
-                  {reviewCount > 0 && (
-                    <span className="rounded-full bg-white text-[var(--ms-brand-800)] px-1.5 py-0.2 text-[11px] font-bold shrink-0">
-                      {reviewCount}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => guardOnline("record a payment", onReceiveClick)}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 px-3 h-10 min-h-[44px] rounded-2xl bg-white text-[var(--ms-brand-800)] text-[14px] font-semibold whitespace-nowrap shadow-sm active:scale-95 transition-transform cursor-pointer"
-                >
-                  <Plus className="h-4 w-4 shrink-0" />
-                  <span>Receive</span>
-                </button>
+              <div className="text-right">
+                <div className="text-[12px] text-white/80 font-medium">Expected</div>
+                <div className="text-[18px] font-semibold tabular-nums mt-1">
+                  {formatINR(kpiExpected)}
+                </div>
               </div>
+            </div>
+
+            {kpiExpected > 0 && (
+              <div className="space-y-1.5 pt-1">
+                <div className="h-2.5 w-full rounded-full bg-white/20 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-white transition-all duration-300"
+                    style={{ width: `${kpiProgressPct}%` }}
+                  />
+                </div>
+                <div className="flex justify-between text-[11px] text-white/80 tabular-nums">
+                  <span>{kpiProgressPct}% collected</span>
+                  <span>Pending {formatINR(kpiPending)}</span>
+                </div>
+              </div>
+            )}
+
+            <div className="pt-2 border-t border-white/15 flex flex-nowrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onChangeSubTab("review")}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 px-3 h-10 min-h-[44px] rounded-2xl bg-white/15 border border-white/25 text-white text-[13px] font-semibold whitespace-nowrap active:scale-95 transition-transform cursor-pointer"
+              >
+                <span>Review</span>
+                {reviewCount > 0 && (
+                  <span className="rounded-full bg-white text-[var(--ms-brand-800)] px-1.5 py-0.2 text-[11px] font-bold shrink-0">
+                    {reviewCount}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => guardOnline("record a payment", onReceiveClick)}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 px-3 h-10 min-h-[44px] rounded-2xl bg-white text-[var(--ms-brand-800)] text-[14px] font-semibold whitespace-nowrap shadow-sm active:scale-95 transition-transform cursor-pointer"
+              >
+                <Plus className="h-4 w-4 shrink-0" />
+                <span>Receive</span>
+              </button>
             </div>
           </div>
 
@@ -289,7 +316,7 @@ export function MobileRentHeaderSection({
                     </button>
                   </div>
                 )}
-                <SectionHeader title="Recent Transactions" />
+                <SectionHeader title="Collected this month" />
                 <div className="flex items-center gap-2">
                   <div className="flex-1 ms-tile h-11 px-3.5 flex items-center gap-2.5">
                     <Search className="h-4 w-4 text-[var(--ms-ink-3)] shrink-0" />

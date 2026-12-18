@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Bell,
+  Calendar,
   CheckCheck,
   IndianRupee,
   Megaphone,
@@ -179,8 +180,13 @@ export default function NotificationsPage() {
       ) : (
         <div className="space-y-4">
           {grouped.map((group) => (
-            <section key={group.label} className="space-y-2">
-              <SectionHeader title={group.label} />
+            <section key={group.label} className="space-y-2.5">
+              <div className="sticky top-2 z-10 flex justify-center">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ms-border)] bg-[var(--ms-card)] px-3 py-1 text-[11px] font-semibold text-[var(--ms-ink-2)] shadow-xs">
+                  <Calendar className="h-3.5 w-3.5 text-[#008080]" />
+                  <span>{group.label}</span>
+                </span>
+              </div>
               <div className="space-y-2.5">
                 {group.items.map((item) => (
                   <MobileCard
@@ -198,27 +204,31 @@ export default function NotificationsPage() {
                         {!item.read && <span className="h-2 w-2 rounded-full bg-[var(--ms-brand-600)] shrink-0 mt-1.5" />}
                       </div>
                       <p className="text-[12px] text-[var(--ms-ink-2)] mt-0.5 line-clamp-2">{item.body}</p>
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <StatusChip label={item.meta.category} tone="info" />
-                        {item.propertyName && item.propertyName !== "All PGs" && (
-                          <span className="text-[10.5px] font-medium text-[var(--ms-ink-3)]">{item.propertyName}</span>
-                        )}
-                        {item.createdAt && (
-                          <span className="text-[10.5px] text-[var(--ms-ink-3)]">
-                            {new Date(item.createdAt).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            markRead(item.id);
-                            setDetailItem(item);
-                          }}
-                          className="text-[11px] font-semibold text-[var(--ms-brand-text)] cursor-pointer"
-                        >
-                          Details
-                        </button>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                          <StatusChip label={item.meta.category} tone="info" />
+                          {item.propertyName && item.propertyName !== "All PGs" && (
+                            <span className="text-[10.5px] italic text-[var(--ms-ink-3)] truncate">{item.propertyName}</span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {item.createdAt && (
+                            <span className="text-[10.5px] text-[var(--ms-ink-3)] tabular-nums">
+                              {new Date(item.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              markRead(item.id);
+                              setDetailItem(item);
+                            }}
+                            className="text-[11px] font-semibold text-[var(--ms-brand-text)] cursor-pointer"
+                          >
+                            Details
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </MobileCard>
