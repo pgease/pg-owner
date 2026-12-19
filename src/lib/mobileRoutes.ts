@@ -40,6 +40,7 @@ const TITLE_RULES: { test: (path: string) => boolean; title: string }[] = [
   { test: (p) => p === "/tenants", title: "Tenants" },
   { test: (p) => p === "/finance", title: "Finance" },
   { test: (p) => p.startsWith("/payment-approvals") || p.startsWith("/rent-payments/approvals"), title: "Payment Approvals" },
+  { test: (p) => p.startsWith("/rent-payments/reminders"), title: "Send rent reminders" },
   { test: (p) => p.startsWith("/rent-payments/history"), title: "Payment history" },
   { test: (p) => p.startsWith("/rent-payments/dues"), title: "Dues" },
   { test: (p) => p.startsWith("/rent-payments"), title: "Rent" },

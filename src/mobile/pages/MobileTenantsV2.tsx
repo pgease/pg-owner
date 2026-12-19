@@ -372,11 +372,11 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
                         <button
                           type="button"
                           onClick={() => navigate(`/tenants/${t.id}/add-dues`)}
-                          className="text-left min-w-0 cursor-pointer"
+                          className="text-left min-w-0 inline-flex items-baseline gap-1 h-8 items-center cursor-pointer"
                         >
-                          <span className="text-[11.5px] font-medium text-[var(--ms-ink-3)]">Dues: </span>
+                          <span className="text-[12px] font-medium text-[var(--ms-ink-3)]">Dues:</span>
                           <span
-                            className={`text-[12.5px] font-semibold tabular-nums ${
+                            className={`text-[13px] font-bold tabular-nums truncate ${
                               hasDues ? "text-amber-600" : "text-emerald-600"
                             }`}
                           >
@@ -527,8 +527,9 @@ export function MobileTenantsV2({ onExport }: { onExport?: () => void }) {
               title="Notice Period Actions"
               subtitle="Extend, cancel notice or move out"
               onClick={() => {
+                const id = actionTenant.id;
                 setActionTenant(null);
-                navigate("/tenants/notice-period");
+                navigate(`/tenants/notice-period?tenantId=${id}`);
               }}
             />
           </div>

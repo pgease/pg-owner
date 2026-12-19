@@ -390,30 +390,32 @@ export default function PublicListingPage() {
 
   const handleSyncAmenitiesFromPg = () => {
     if (propertyConfiguredAmenities.length > 0) {
-      setAmenities(mergeAmenitiesDedupe(amenities, propertyConfiguredAmenities));
+      setAmenities([...propertyConfiguredAmenities]);
       toast({
-        title: "Amenities Synced",
-        description: `Synced amenities configured in your PG Owner settings (synonyms deduplicated).`,
+        title: "Amenities reset to My PG",
+        description: `Applied ${propertyConfiguredAmenities.length} amenities configured in My PG.`,
       });
     } else {
+      setAmenities([]);
       toast({
-        title: "No custom amenities found",
-        description: "You can configure custom amenities in My PGs -> Amenities.",
+        title: "No amenities configured in My PG",
+        description: "Configure amenities in My PG -> Amenities.",
       });
     }
   };
 
   const handleSyncRestrictionsFromPg = () => {
     if (propertyConfiguredRestrictions.length > 0) {
-      setHouseRules(Array.from(new Set([...houseRules, ...propertyConfiguredRestrictions])));
+      setHouseRules([...propertyConfiguredRestrictions]);
       toast({
-        title: "Restrictions Synced",
-        description: `Synced ${propertyConfiguredRestrictions.length} rules configured in your PG Owner settings.`,
+        title: "House rules reset to My PG",
+        description: `Applied ${propertyConfiguredRestrictions.length} house rules configured in My PG.`,
       });
     } else {
+      setHouseRules([]);
       toast({
-        title: "No custom house rules found",
-        description: "You can configure specific house rules in My PGs -> House Rules.",
+        title: "No house rules configured in My PG",
+        description: "Configure house rules in My PG -> House Rules.",
       });
     }
   };
@@ -456,20 +458,21 @@ export default function PublicListingPage() {
       if (d.noticePeriodDays !== undefined) setNoticeDays(d.noticePeriodDays);
       if (d.securityDepositMonths !== undefined) setDepositMonths(d.securityDepositMonths);
 
-      if (Array.isArray(d.amenities) && d.amenities.length > 0) {
+      // Always follow My PG configured amenities/restrictions when available
+      if (propertyConfiguredAmenities.length > 0) {
+        setAmenities([...propertyConfiguredAmenities]);
+      } else if (Array.isArray(d.amenities) && d.amenities.length > 0) {
         setAmenities(d.amenities);
-      } else if (propertyConfiguredAmenities.length > 0) {
-        setAmenities(propertyConfiguredAmenities);
       } else {
-        setAmenities(CATALOG_AMENITIES_BY_CATEGORY[0].items.map((i) => i.name));
+        setAmenities([]);
       }
 
-      if (Array.isArray(d.houseRules) && d.houseRules.length > 0) {
+      if (propertyConfiguredRestrictions.length > 0) {
+        setHouseRules([...propertyConfiguredRestrictions]);
+      } else if (Array.isArray(d.houseRules) && d.houseRules.length > 0) {
         setHouseRules(d.houseRules);
-      } else if (propertyConfiguredRestrictions.length > 0) {
-        setHouseRules(propertyConfiguredRestrictions);
       } else {
-        setHouseRules(CATALOG_RULES_BY_CATEGORY[0].items.map((i) => i.name));
+        setHouseRules([]);
       }
 
       if (Array.isArray(d.nearbyLandmarks) && d.nearbyLandmarks.length > 0) {

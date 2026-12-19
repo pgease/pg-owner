@@ -1160,7 +1160,7 @@ export function DataRowCard({
         )}
       >
         <div className="shrink-0">{left}</div>
-        <div className="min-w-0 flex-1 space-y-0.5">
+        <div className="min-w-[96px] flex-1 space-y-0.5">
           <div className="text-[15px] font-semibold text-[var(--ms-ink)] truncate leading-snug">{title}</div>
           {subtitle && (
             <div className="text-[13px] text-[var(--ms-ink-3)] truncate leading-snug">{subtitle}</div>
@@ -1168,14 +1168,14 @@ export function DataRowCard({
           {date && <div className="pt-1">{typeof date === "string" ? <DatePill date={date} overdue={overdue} /> : date}</div>}
         </div>
         {(rightValue !== undefined || status || showChevron) && (
-          <div className="shrink-0 flex items-center gap-2">
-            <div className="text-right space-y-1">
+          <div className="shrink-0 max-w-[46%] flex items-center gap-2">
+            <div className="text-right space-y-1 min-w-0">
               {rightValue !== undefined && (
-                <div className="text-[15px] font-semibold text-[var(--ms-ink)] tabular-nums leading-tight">
+                <div className="text-[15px] font-semibold text-[var(--ms-ink)] tabular-nums leading-tight truncate">
                   {rightValue}
                 </div>
               )}
-              {status && <div className="flex justify-end">{status}</div>}
+              {status && <div className="flex flex-wrap justify-end gap-1">{status}</div>}
             </div>
             {showChevron && <ChevronRight className="h-4 w-4 text-[var(--ms-ink-3)] shrink-0" />}
           </div>

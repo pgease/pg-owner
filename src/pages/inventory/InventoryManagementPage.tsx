@@ -292,19 +292,22 @@ export const InventoryManagementPage = () => {
                         left={<IconTile icon={<BedDouble className="h-4 w-4" />} tone="teal" size="md" />}
                         title={`Room ${room.roomNumber || '—'}`}
                         subtitle={previewText ? `${metaLine}\n${previewText}` : metaLine}
-                        status={
-                          <div className="flex flex-wrap items-center justify-end gap-1">
-                            {summary?.hasOverrides && (
-                              <StatusChip label="Differs from template" tone="pending" />
-                            )}
-                            {hasUsedInAgreements && (
-                              <StatusChip
-                                label="Used in agreements"
-                                tone="success"
-                                icon={<CheckCircle2 className="h-3 w-3" />}
-                              />
-                            )}
-                          </div>
+                        showChevron
+                        footer={
+                          (summary?.hasOverrides || hasUsedInAgreements) ? (
+                            <div className="flex flex-wrap items-center gap-1.5 pt-2.5">
+                              {summary?.hasOverrides && (
+                                <StatusChip label="Differs from template" tone="pending" />
+                              )}
+                              {hasUsedInAgreements && (
+                                <StatusChip
+                                  label="Used in agreements"
+                                  tone="success"
+                                  icon={<CheckCircle2 className="h-3 w-3" />}
+                                />
+                              )}
+                            </div>
+                          ) : undefined
                         }
                         onClick={() => openRoomDetail(room)}
                       />

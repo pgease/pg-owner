@@ -271,12 +271,12 @@ export default function NightOutRequestsPage() {
 
   return (
     <CanAccessPage permission="nightout_view">
-      <div className="space-y-6 pb-12 animate-fade-in">
+      <div className="space-y-4 md:space-y-6 pb-24 animate-fade-in">
         <PageHeader
-          title="Night Out Movement Register"
-          description={selectedPg ? `Resident night out departure and movement register for ${selectedPg.name}.` : "Resident night out departure register."}
+          title="Night Out Register"
+          description={selectedPg ? `Resident night out intimation log for ${selectedPg.name}.` : "Resident night out intimation log."}
           actions={
-            <Button className="gap-1.5 bg-teal-600 hover:bg-teal-700 text-white font-bold" onClick={() => setAddOpen(true)} disabled={!selectedPgId}>
+            <Button className="hidden md:inline-flex gap-1.5 bg-[#008080] hover:bg-[#006B6B] text-white font-semibold" onClick={() => setAddOpen(true)} disabled={!selectedPgId}>
               <Plus className="h-4 w-4" /> Record Night Out
             </Button>
           }
@@ -286,69 +286,67 @@ export default function NightOutRequestsPage() {
           <EmptyState icon={<Building2 className="h-6 w-6" />} title="Select a property" description="Choose a PG to view night out logs." />
         ) : (
           <>
-            {/* Stat Cards */}
-            <div className="grid gap-3 sm:grid-cols-3">
-              <StatCard
-                label="Total Intimations"
-                value={requestsQuery.isLoading ? "—" : requests.length}
-                tone="default"
-                icon={<Moon className="h-4 w-4 text-indigo-600" />}
-                hint="Total night out movement records"
-              />
-              <StatCard
-                label="Currently Out Tonight"
-                value={requestsQuery.isLoading ? "—" : counts.currentlyOut}
-                tone={counts.currentlyOut > 0 ? "warning" : "default"}
-                icon={<LogOut className="h-4 w-4 text-amber-600" />}
-                hint="Residents away right now"
-              />
-              <StatCard
-                label="Returned / Completed"
-                value={requestsQuery.isLoading ? "—" : counts.returned}
-                tone="success"
-                icon={<CheckCircle2 className="h-4 w-4 text-emerald-600" />}
-                hint="Past night out movements"
-              />
+            {/* Compact Stat Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-3">
+              <div className="rounded-2xl border border-border bg-card p-3 flex items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600">
+                  <Moon className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[11px] text-muted-foreground truncate">Total</p>
+                  <p className="text-lg font-bold leading-tight tabular-nums">{requestsQuery.isLoading ? "—" : requests.length}</p>
+                </div>
+              </div>
+              <div className="rounded-2xl border border-border bg-card p-3 flex items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600">
+                  <LogOut className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[11px] text-muted-foreground truncate">Currently Out</p>
+                  <p className="text-lg font-bold leading-tight tabular-nums">{requestsQuery.isLoading ? "—" : counts.currentlyOut}</p>
+                </div>
+              </div>
+              <div className="rounded-2xl border border-border bg-card p-3 flex items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600">
+                  <Clock className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[11px] text-muted-foreground truncate">Upcoming</p>
+                  <p className="text-lg font-bold leading-tight tabular-nums">{requestsQuery.isLoading ? "—" : counts.upcoming}</p>
+                </div>
+              </div>
+              <div className="rounded-2xl border border-border bg-card p-3 flex items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                  <CheckCircle2 className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[11px] text-muted-foreground truncate">Returned</p>
+                  <p className="text-lg font-bold leading-tight tabular-nums">{requestsQuery.isLoading ? "—" : counts.returned}</p>
+                </div>
+              </div>
             </div>
 
-            {/* Filter Bar */}
-            <FilterBar
-              activeCount={(movementFilter === "all" ? 0 : 1) + (search.trim() ? 1 : 0)}
-              onReset={() => {
-                setMovementFilter("all");
-                setSearch("");
-              }}
-            >
+            {/* Search + single Filter dropdown */}
+            <div className="flex flex-wrap items-center gap-2">
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search tenant, room, or reason"
                 aria-label="Search night out movement logs"
-                className="h-9 w-full sm:max-w-xs"
+                className="h-9 flex-1 min-w-[180px]"
               />
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by movement status">
-                {[
-                  { key: "all", label: `All Logs (${requests.length})` },
-                  { key: "pending", label: `Pending (${counts.pending})` },
-                  { key: "approved", label: `Approved (${counts.approved})` },
-                  { key: "rejected", label: `Rejected (${counts.rejected})` },
-                  { key: "currently_out", label: `Currently Out (${counts.currentlyOut})` },
-                  { key: "upcoming", label: `Upcoming (${counts.upcoming})` },
-                  { key: "returned", label: `Returned / Completed (${counts.returned})` },
-                ].map(({ key, label }) => (
-                  <Button
-                    key={key}
-                    type="button"
-                    size="sm"
-                    variant={movementFilter === key ? "default" : "outline"}
-                    onClick={() => setMovementFilter(key as any)}
-                    className={movementFilter === key ? "bg-teal-600 text-white hover:bg-teal-700" : ""}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </div>
-            </FilterBar>
+              <select
+                aria-label="Filter night out status"
+                value={movementFilter}
+                onChange={(e) => setMovementFilter(e.target.value as any)}
+                className="h-9 rounded-xl border border-border bg-card px-3 text-xs font-semibold text-foreground cursor-pointer focus:border-[#008080] focus:outline-none"
+              >
+                <option value="all">Filter: All ({requests.length})</option>
+                <option value="currently_out">Currently Out ({counts.currentlyOut})</option>
+                <option value="upcoming">Upcoming ({counts.upcoming})</option>
+                <option value="returned">Returned ({counts.returned})</option>
+              </select>
+            </div>
 
             <div className="overflow-hidden rounded-xl border border-border bg-card">
               {requestsQuery.isLoading ? (
@@ -491,30 +489,8 @@ export default function NightOutRequestsPage() {
                             </div>
                           </div>
 
-                          {/* Right side: Actions & Movement Status Badge */}
+                          {/* Right side: Movement Status Badge (intimation only — no approve/reject) */}
                           <div className="shrink-0 flex flex-col items-end gap-2 pt-1">
-                            {((req.status || "pending").toLowerCase() === "pending" || (req.status || "").toLowerCase() === "informed") && (
-                              <div className="flex items-center gap-1.5">
-                                <Button
-                                  size="sm"
-                                  className="h-7 text-xs px-2.5 font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
-                                  onClick={() => updateNightOutStatusMut.mutate({ id: req.id, status: "approved" })}
-                                  disabled={updateNightOutStatusMut.isPending}
-                                >
-                                  Approve
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="h-7 text-xs px-2 font-medium border-rose-300 text-rose-700 hover:bg-rose-50"
-                                  onClick={() => updateNightOutStatusMut.mutate({ id: req.id, status: "rejected", remarks: "Declined by warden" })}
-                                  disabled={updateNightOutStatusMut.isPending}
-                                >
-                                  Reject
-                                </Button>
-                              </div>
-                            )}
-
                             <div>
                               {movementState === "away" && (
                                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs">
@@ -690,6 +666,17 @@ export default function NightOutRequestsPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+        {/* Mobile floating Record Night Out button */}
+        <button
+          type="button"
+          onClick={() => setAddOpen(true)}
+          disabled={!selectedPgId}
+          style={{ bottom: "calc(var(--ms-bottomnav-h) + var(--ms-safe-bottom) + 14px)" }}
+          className="md:hidden fixed right-4 z-30 inline-flex items-center gap-2 rounded-full bg-[#008080] hover:bg-[#006B6B] disabled:opacity-50 text-white px-4 h-12 text-sm font-semibold shadow-lg active:scale-[0.97] transition-transform cursor-pointer"
+        >
+          <Plus className="h-4 w-4" />
+          <span>Record Night Out</span>
+        </button>
       </div>
     </CanAccessPage>
   );

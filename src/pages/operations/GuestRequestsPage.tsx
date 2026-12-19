@@ -359,24 +359,22 @@ export default function GuestRequestsPage() {
     <CanAccessPage permission="guest_log">
       <div className="w-full max-w-6xl mx-auto space-y-6 animate-fade-in pb-24">
         {/* TOP HEADER */}
-        <div className="space-y-3">
+        <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-page-title flex items-center gap-2">
-              <UserCheck className="h-6 w-6 text-teal-600" /> Visitor Movement Register
+              <UserCheck className="h-6 w-6 text-teal-600" /> Guest Register
             </h1>
             <p className="text-sm text-muted-foreground">
-              Recorded resident guest arrivals and visitor log entries for {selectedPg?.name || "your property"}.
+              Recorded resident guest arrivals and guest log entries for {selectedPg?.name || "your property"}.
             </p>
           </div>
-
-          <SoftBlock
-            icon={<Plus className="h-5 w-5" />}
-            tone="teal"
-            title="Add guest log on behalf of tenant"
-            subtitle="Record visitor arrival, headcount, and expected departure"
-            right={<ChevronRight className="h-4 w-4 text-slate-400" />}
+          <Button
+            type="button"
             onClick={() => setAddGuestModalOpen(true)}
-          />
+            className="hidden md:inline-flex bg-[#008080] hover:bg-[#006B6B] text-white gap-1.5 shrink-0"
+          >
+            <Plus className="h-4 w-4" /> Add Guest
+          </Button>
         </div>
 
         {/* METRICS SUMMARY CARDS */}
@@ -888,6 +886,16 @@ export default function GuestRequestsPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+        {/* Mobile floating Add Guest button */}
+        <button
+          type="button"
+          onClick={() => setAddGuestModalOpen(true)}
+          style={{ bottom: "calc(var(--ms-bottomnav-h) + var(--ms-safe-bottom) + 14px)" }}
+          className="md:hidden fixed right-4 z-30 inline-flex items-center gap-2 rounded-full bg-[#008080] hover:bg-[#006B6B] text-white px-4 h-12 text-sm font-semibold shadow-lg active:scale-[0.97] transition-transform cursor-pointer"
+        >
+          <Plus className="h-4 w-4" />
+          <span>Add Guest</span>
+        </button>
       </div>
     </CanAccessPage>
   );

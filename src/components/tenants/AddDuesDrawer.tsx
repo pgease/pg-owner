@@ -155,6 +155,9 @@ export const AddDuesDrawer: React.FC<AddDuesDrawerProps> = ({
       onOpenChange(false);
       void queryClient.invalidateQueries({ queryKey: ["room-tenant", roomTenantId] });
       void queryClient.invalidateQueries({ queryKey: ["tenant-all-dues"] });
+      void queryClient.invalidateQueries({ queryKey: ["tenant-dues-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["property-tenants"] });
+      void queryClient.invalidateQueries({ queryKey: ["rent-dashboard"] });
       void queryClient.invalidateQueries({ queryKey: ["rent-payments", propertyId] });
       void queryClient.invalidateQueries({ queryKey: ["rent-collection-dashboard"] });
     } catch (err: any) {

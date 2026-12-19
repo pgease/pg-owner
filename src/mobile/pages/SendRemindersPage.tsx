@@ -26,7 +26,6 @@ import {
   sendWhatsAppRentReminder,
 } from "@/api/propertyOwner";
 import { formatDate, formatINR, formatMonth } from "@/mobile/utils/formatters";
-import { MobileSubHeader } from "@/mobile/components/ui/MobileHeaders";
 import {
   Avatar,
   BottomSheet,
@@ -281,28 +280,26 @@ export default function SendRemindersPage() {
 
   return (
     <div className="min-h-screen bg-[var(--ms-page)] pb-[calc(var(--ms-bottomnav-h)+var(--ms-safe-bottom)+116px)]">
-      <MobileSubHeader
-        title="Send rent reminders"
-        subtitle={`${pgName} · ${monthLabel}`}
-        rightActions={
-          <button
-            type="button"
-            onClick={() => {
-              void candidatesQuery.refetch();
-              void rentQuery.refetch();
-              void eligibilityQuery.refetch();
-            }}
-            className="h-9 w-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-white active:scale-95 transition-transform cursor-pointer"
-            aria-label="Refresh reminders"
-          >
-            <RefreshCw className={cn("h-4 w-4", (candidatesQuery.isFetching || rentQuery.isFetching) && "animate-spin")} />
-          </button>
-        }
-      />
-
-      <div className="px-4 pt-3 space-y-3">
+      <div className="pt-1 space-y-3">
         {/* Live summary card */}
         <MobileCard className="space-y-3">
+          <div className="flex items-center justify-between gap-2 pb-1 border-b border-[var(--ms-divider)]">
+            <span className="text-[12px] font-semibold text-[var(--ms-ink-2)] truncate">
+              {pgName} · {monthLabel}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                void candidatesQuery.refetch();
+                void rentQuery.refetch();
+                void eligibilityQuery.refetch();
+              }}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--ms-border)] bg-[var(--ms-page)] text-[var(--ms-ink-2)] active:scale-95 transition-transform cursor-pointer shrink-0"
+              aria-label="Refresh reminders"
+            >
+              <RefreshCw className={cn("h-3.5 w-3.5", (candidatesQuery.isFetching || rentQuery.isFetching) && "animate-spin")} />
+            </button>
+          </div>
           <div className="grid grid-cols-3 gap-2">
             <div>
               <p className="text-[11.5px] text-[var(--ms-ink-3)]">With dues</p>

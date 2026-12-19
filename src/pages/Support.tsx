@@ -46,14 +46,22 @@ import {
 } from "@/config/links";
 
 const TOPICS = [
-  { id: "Rent & payments", icon: IndianRupee },
-  { id: "Tenants & KYC", icon: Users },
-  { id: "Agreements", icon: FileText },
-  { id: "App issue", icon: Smartphone },
-  { id: "Billing / plan", icon: Crown },
-  { id: "Other", icon: HelpCircle },
+  { id: "Rent & payments", icon: IndianRupee, tone: "text-emerald-600 dark:text-emerald-400" },
+  { id: "Tenants & KYC", icon: Users, tone: "text-blue-600 dark:text-blue-400" },
+  { id: "Agreements", icon: FileText, tone: "text-indigo-600 dark:text-indigo-400" },
+  { id: "App issue", icon: Smartphone, tone: "text-amber-600 dark:text-amber-400" },
+  { id: "Billing / plan", icon: Crown, tone: "text-violet-600 dark:text-violet-400" },
+  { id: "Other", icon: HelpCircle, tone: "text-teal-600 dark:text-teal-400" },
 ];
 const CATEGORIES = TOPICS.map((t) => t.id);
+
+const FAQ_TONES: Record<string, string> = {
+  Tenants: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+  Rent: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  "KYC & Docs": "bg-violet-500/10 text-violet-600 dark:text-violet-400",
+  Billing: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  Team: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
+};
 
 type FaqCategory = "All" | "Tenants" | "Rent" | "KYC & Docs" | "Billing" | "Team";
 const FAQ_CATEGORIES: FaqCategory[] = ["All", "Tenants", "Rent", "KYC & Docs", "Billing", "Team"];
@@ -119,7 +127,8 @@ const FAQS: {
 
 const Support = () => {
   const { properties, selectedPgId } = useApp();
-  const selectedPg = properties.find((p) => p.id === selectedPgId);
+  const [selectedSupportPgId, setSelectedSupportPgId] = useState<string>(selectedPgId || "");
+  const selectedPg = properties.find((p) => p.id === (selectedSupportPgId || selectedPgId));
   const { manager, hasManager } = useSupportLinks();
   const [managerSheetOpen, setManagerSheetOpen] = useState(false);
   const ownerObj = authStorage.getPropertyOwner();
@@ -285,40 +294,48 @@ const Support = () => {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label>What is this about?</Label>
-              <div className="grid grid-cols-2 gap-2">
-                {TOPICS.map(({ id, icon: TopicIcon }) => {
-                  const active = category === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setCategory(id)}
-                      className={`h-10 px-3 rounded-xl border text-xs font-medium flex items-center gap-2 text-left transition-colors cursor-pointer ${
-                        active
-                          ? "bg-[var(--ms-brand-50)] text-[var(--ms-brand-text)] border-[var(--ms-brand-600-a40)]"
-                          : "bg-background text-foreground border-border"
-                      }`}
-                    >
-                      <TopicIcon className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{id}</span>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="support-category">Category</Label>
+              <Select value={category} onValueChange={setCategory}>
+                <SelectTrigger id="support-category" className="w-full rounded-xl">
+                  <SelectValue placeholder="Choose a category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {TOPICS.map(({ id, icon: TopicIcon, tone }) => (
+                    <SelectItem key={id} value={id}>
+                      <span className="flex items-center gap-2">
+                        <TopicIcon className={`h-4 w-4 shrink-0 ${tone}`} />
+                        <span>{id}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-            {selectedPg ? (
+            {properties.length > 1 ? (
               <div className="space-y-1.5">
                 <Label htmlFor="support-pg">Property</Label>
-                <Input id="support-pg" value={selectedPg.name} readOnly className="bg-muted/40" />
+                <Select value={selectedSupportPgId || selectedPgId || ""} onValueChange={setSelectedSupportPgId}>
+                  <SelectTrigger id="support-pg" className="w-full rounded-xl">
+                    <SelectValue placeholder="Select a property" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {properties.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : selectedPg ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="support-pg">Property</Label>
+                <Input id="support-pg" value={selectedPg.name} readOnly className="bg-muted/40 rounded-xl" />
               </div>
             ) : null}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="support-message">Describe the issue</Label>
-                <span className="text-[11px] text-muted-foreground tabular-nums">{message.length}/2000</span>
-              </div>
+              <Label htmlFor="support-message">Describe the issue</Label>
               <Textarea
                 id="support-message"
                 rows={4}
@@ -401,19 +418,20 @@ const Support = () => {
                 No matching questions found. Try clearing your search or send us a message on the left.
               </div>
             ) : (
-              <Accordion type="single" collapsible className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+              <Accordion type="single" collapsible className="grid grid-cols-1 gap-2.5">
                 {filteredFaqs.map((f, i) => {
                   const FaqIcon = f.icon;
+                  const tileTone = FAQ_TONES[f.category] || "bg-[#008080]/10 text-[#008080]";
                   return (
                     <AccordionItem
                       key={f.q}
                       value={`faq-${i}`}
-                      className="rounded-xl border border-border bg-card px-3.5"
+                      className="rounded-2xl border border-border bg-card px-3.5"
                     >
                       <AccordionTrigger className="text-left text-sm font-medium hover:no-underline py-3.5">
                         <span className="flex items-center gap-2.5 pr-2">
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#008080]/10 text-[#008080]">
-                            <FaqIcon className="h-3.5 w-3.5" />
+                          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${tileTone}`}>
+                            <FaqIcon className="h-4 w-4" />
                           </span>
                           <span>{f.q}</span>
                         </span>

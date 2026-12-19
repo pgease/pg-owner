@@ -8,8 +8,8 @@ export const PaymentKycPage: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="space-y-6 animate-fade-in max-w-4xl pb-12 p-4">
-      <div className="flex items-center gap-3 border-b border-border/70 pb-4">
+    <div className="space-y-4 md:space-y-6 animate-fade-in max-w-4xl pb-12 px-4 pt-2 md:p-4">
+      <div className="hidden md:flex items-center gap-3 border-b border-border/70 pb-4">
         <Button
           variant="ghost"
           size="sm"

@@ -19,6 +19,7 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   BadgeAlert,
+  RefreshCw,
   X,
 } from "lucide-react";
 import { CreditTransaction } from "@/api/propertyOwner";
@@ -1523,93 +1524,133 @@ export default function Kyc() {
         </Dialog>
 
         {/* KYC DETAILS: BottomSheet on mobile, Dialog on desktop */}
-        <div className="md:hidden">
-          <BottomSheet
-            open={Boolean(detailId)}
-            onClose={() => setDetailId(null)}
-            title="Aadhaar Verification Details"
-          >
-            {detailQuery.isLoading ? (
-              <div className="flex justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-[var(--brand-600)]" />
-              </div>
-            ) : detailQuery.data ? (
-              <div className="space-y-3 py-1 text-sm">
-                <div className="grid grid-cols-2 gap-3 bg-[var(--gray-50)] p-3 rounded-xl border border-[var(--gray-200)]">
-                  <div>
-                    <span className="text-[11px] text-[var(--gray-500)] block">Full Name</span>
-                    <p className="font-semibold text-sm text-[var(--gray-900)]">{kycDetail.name || "—"}</p>
-                  </div>
-                  <div>
-                    <span className="text-[11px] text-[var(--gray-500)] block">Gender / DOB</span>
-                    <p className="font-semibold text-sm text-[var(--gray-900)]">{kycDetail.gender || "—"} · {kycDetail.dob || "—"}</p>
-                  </div>
-                  <div className="col-span-2">
-                    <span className="text-[11px] text-[var(--gray-500)] block">Permanent Address</span>
-                    <p className="text-xs text-[var(--gray-700)] mt-0.5 leading-relaxed">{kycDetail.address || "—"}</p>
-                  </div>
-                </div>
-                {kycDetail?.name || kycDetail?.address || kycDetail?.dob || kycDetail?.aadhaarNumber ? (
-                  <div className="flex items-center gap-2 text-xs text-[var(--success)] font-medium pt-1">
-                    <CheckCircle2 className="h-4 w-4" /> Authenticated directly via UIDAI DigiLocker Gateway
-                  </div>
-                ) : (
-                  <p className="text-xs text-[var(--gray-600)] pt-1">
-                    Waiting for the tenant to finish DigiLocker. No Aadhaar details yet.
-                  </p>
-                )}
-              </div>
-            ) : (
-              <p className="text-xs text-[var(--gray-500)] text-center py-4">No data available.</p>
-            )}
-          </BottomSheet>
-        </div>
+        {(() => {
+          const matchedRow = kycList.find(
+            (r) => (r.id || r.roomTenantId || r.applicationId) === detailId
+          );
+          const tenantDisplayName =
+            kycDetail?.tenantName ||
+            kycDetail?.name ||
+            matchedRow?.tenantName ||
+            matchedRow?.name ||
+            matchedRow?.tenant?.name ||
+            matchedRow?.roomTenant?.tenant?.name ||
+            "Tenant";
+          const rawStatus = String(kycDetail?.status || matchedRow?.status || "pending").toLowerCase();
+          const isDetailVerified =
+            rawStatus === "completed" ||
+            rawStatus === "approved" ||
+            rawStatus === "verified" ||
+            Boolean(kycDetail?.processing_done || matchedRow?.processing_done || kycDetail?.digilockerVerified);
+          const statusLabel = isDetailVerified
+            ? "Verified"
+            : rawStatus === "rejected" || rawStatus === "failed"
+            ? "Failed"
+            : rawStatus === "link_sent"
+            ? "Link sent"
+            : "Pending OTP";
+          const statusTone = isDetailVerified ? "success" : rawStatus === "rejected" || rawStatus === "failed" ? "error" : "warning";
+          const aadhaarRaw = String(kycDetail?.aadhaarNumber || matchedRow?.aadhaarNumber || "").replace(/\D/g, "");
+          const maskedAadhaar = aadhaarRaw.length >= 4 ? `XXXX-XXXX-${aadhaarRaw.slice(-4)}` : "—";
+          const requestedDate = kycDetail?.requestedAt || kycDetail?.createdAt || matchedRow?.createdAt || matchedRow?.requestedAt;
+          const verifiedDate = kycDetail?.verifiedAt || kycDetail?.completedAt || matchedRow?.verifiedAt;
+          const hasAadhaarFields = Boolean(
+            kycDetail?.name || kycDetail?.address || kycDetail?.dob || aadhaarRaw
+          );
 
-        <div className="hidden md:block">
-        <Dialog open={Boolean(detailId)} onOpenChange={(o) => !o && setDetailId(null)}>
-          <DialogContent className="max-w-md p-6 space-y-4">
-            <DialogHeader>
-              <DialogTitle className="text-base font-semibold text-[var(--gray-900)]">
-                Aadhaar Verification Details
-              </DialogTitle>
-            </DialogHeader>
-            {detailQuery.isLoading ? (
-              <div className="flex justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-[var(--brand-600)]" />
-              </div>
-            ) : detailQuery.data ? (
-              <div className="space-y-3 py-2 text-sm">
-                <div className="grid grid-cols-2 gap-3 bg-[var(--gray-50)] p-3 rounded-md border border-[var(--gray-200)]">
-                  <div>
-                    <span className="text-[11px] text-[var(--gray-500)] block">Full Name</span>
-                    <p className="font-semibold text-sm text-[var(--gray-900)]">{kycDetail.name || "—"}</p>
-                  </div>
-                  <div>
-                    <span className="text-[11px] text-[var(--gray-500)] block">Gender / DOB</span>
-                    <p className="font-semibold text-sm text-[var(--gray-900)]">{kycDetail.gender || "—"} · {kycDetail.dob || "—"}</p>
-                  </div>
-                  <div className="col-span-2">
-                    <span className="text-[11px] text-[var(--gray-500)] block">Permanent Address</span>
-                    <p className="text-xs text-[var(--gray-700)] mt-0.5 leading-relaxed">{kycDetail.address || "—"}</p>
-                  </div>
+          const body = detailQuery.isLoading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-[var(--brand-600)]" />
+            </div>
+          ) : (
+            <div className="space-y-3 py-1 text-sm">
+              <div className="flex items-center justify-between gap-2 pb-1">
+                <div className="min-w-0">
+                  <p className="text-[11px] text-[var(--gray-500)]">Tenant</p>
+                  <p className="font-semibold text-[var(--gray-900)] truncate">{tenantDisplayName}</p>
                 </div>
-
-                {kycDetail?.name || kycDetail?.address || kycDetail?.dob || kycDetail?.aadhaarNumber ? (
-                  <div className="flex items-center gap-2 text-xs text-[var(--success)] font-medium pt-1">
-                    <CheckCircle2 className="h-4 w-4" /> Authenticated directly via UIDAI DigiLocker Gateway
-                  </div>
-                ) : (
-                  <p className="text-xs text-[var(--gray-600)] pt-1">
-                    Waiting for the tenant to finish DigiLocker. No Aadhaar details yet.
-                  </p>
-                )}
+                <StatusBadge label={statusLabel} tone={statusTone} size="sm" />
               </div>
-            ) : (
-              <p className="text-xs text-[var(--gray-500)] text-center py-4">No data available.</p>
-            )}
-          </DialogContent>
-        </Dialog>
-        </div>
+
+              <div className="grid grid-cols-2 gap-3 bg-[var(--gray-50)] p-3.5 rounded-xl border border-[var(--gray-200)]">
+                <div>
+                  <span className="text-[11px] text-[var(--gray-500)] block">Masked Aadhaar</span>
+                  <p className="font-mono font-semibold text-xs text-[var(--gray-900)] mt-0.5">{maskedAadhaar}</p>
+                </div>
+                <div>
+                  <span className="text-[11px] text-[var(--gray-500)] block">Link sent</span>
+                  <p className="font-medium text-xs text-[var(--gray-900)] mt-0.5 tabular-nums">
+                    {requestedDate ? new Date(requestedDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—"}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-[11px] text-[var(--gray-500)] block">Verified on</span>
+                  <p className="font-medium text-xs text-[var(--gray-900)] mt-0.5 tabular-nums">
+                    {verifiedDate ? new Date(verifiedDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—"}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-[11px] text-[var(--gray-500)] block">Gender / DOB</span>
+                  <p className="font-medium text-xs text-[var(--gray-900)] mt-0.5">
+                    {kycDetail?.gender || "—"} · {kycDetail?.dob || "—"}
+                  </p>
+                </div>
+                <div className="col-span-2">
+                  <span className="text-[11px] text-[var(--gray-500)] block">Permanent Address</span>
+                  <p className="text-xs text-[var(--gray-700)] mt-0.5 leading-relaxed">{kycDetail?.address || "—"}</p>
+                </div>
+              </div>
+
+              {hasAadhaarFields ? (
+                <div className="flex items-center gap-2 text-xs text-[var(--success)] font-medium pt-0.5">
+                  <CheckCircle2 className="h-4 w-4" /> Authenticated via UIDAI DigiLocker Gateway
+                </div>
+              ) : (
+                <p className="text-xs text-[var(--gray-600)] pt-0.5">
+                  Aadhaar profile fields populate automatically once the tenant completes DigiLocker verification.
+                </p>
+              )}
+
+              <div className="flex items-center gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => detailQuery.refetch()}
+                  className="flex-1 rounded-xl border-[#008080]/30 text-[#008080] hover:bg-[#008080]/10 gap-1.5"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" /> Refresh status
+                </Button>
+              </div>
+            </div>
+          );
+
+          return (
+            <>
+              <div className="md:hidden">
+                <BottomSheet
+                  open={Boolean(detailId)}
+                  onClose={() => setDetailId(null)}
+                  title="Aadhaar Verification Details"
+                >
+                  {body}
+                </BottomSheet>
+              </div>
+              <div className="hidden md:block">
+                <Dialog open={Boolean(detailId)} onOpenChange={(o) => !o && setDetailId(null)}>
+                  <DialogContent className="max-w-md p-6 space-y-4">
+                    <DialogHeader>
+                      <DialogTitle className="text-base font-semibold text-[var(--gray-900)]">
+                        Aadhaar Verification Details
+                      </DialogTitle>
+                    </DialogHeader>
+                    {body}
+                  </DialogContent>
+                </Dialog>
+              </div>
+            </>
+          );
+        })()}
 
         <TrialExpiredGateModal
           open={trialExpiredOpen}

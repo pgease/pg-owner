@@ -188,14 +188,14 @@ export default function PropertyNoticesPage() {
 
   return (
     <CanAccessPage permission="room_view">
-      <div className="space-y-6">
+      <div className="space-y-6 pb-20 md:pb-6">
         <PageHeader
           title="Notice Board"
           description={`Broadcast announcements and updates for ${selectedPg?.name || "your tenants"}.`}
           action={
             <Button
               onClick={() => setCreateModalOpen(true)}
-              className="bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white gap-2 font-medium"
+              className="hidden md:inline-flex bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white gap-2 font-medium"
             >
               <Plus className="h-4 w-4" /> Create notice
             </Button>
@@ -282,10 +282,17 @@ export default function PropertyNoticesPage() {
                 }
               />
             ) : (
-              <div className="space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {filteredNotices.map((notice: any, idx: number) => {
                   const noticeId = notice.id || notice._id || String(idx);
                   const p = String(notice.priority || "normal").toLowerCase();
+                  const catKey = String(notice.category || "general").toLowerCase();
+                  const catTone: "teal" | "info" | "pending" | "error" | "neutral" =
+                    catKey.includes("maint") ? "pending"
+                    : catKey.includes("pay") || catKey.includes("rent") ? "info"
+                    : catKey.includes("rule") ? "neutral"
+                    : catKey.includes("emerg") ? "error"
+                    : "teal";
                   const isUrgent = p === "urgent";
                   const isHigh = p === "high";
                   const isExpanded = Boolean(expandedNoticeIds[noticeId]);
@@ -294,11 +301,11 @@ export default function PropertyNoticesPage() {
                   return (
                     <div
                       key={noticeId}
-                      className="p-4 rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-card)] space-y-2.5 transition-colors"
+                      className="flex flex-col p-4 rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-card)] space-y-2.5 shadow-sm transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <StatusChip
-                          tone="teal"
+                          tone={catTone}
                           label={capitalizeLabel(notice.category, "General")}
                         />
                         {isUrgent ? (
@@ -582,6 +589,16 @@ export default function PropertyNoticesPage() {
             )}
           </div>
         </BottomSheet>
+        {/* Mobile floating Create notice button */}
+        <button
+          type="button"
+          onClick={() => setCreateModalOpen(true)}
+          style={{ bottom: "calc(var(--ms-bottomnav-h) + var(--ms-safe-bottom) + 14px)" }}
+          className="md:hidden fixed right-4 z-30 inline-flex items-center gap-2 rounded-full bg-[#008080] hover:bg-[#006B6B] text-white px-4 h-12 text-sm font-semibold shadow-lg active:scale-[0.97] transition-transform cursor-pointer"
+        >
+          <Plus className="h-4 w-4" />
+          <span>Create notice</span>
+        </button>
       </div>
     </CanAccessPage>
   );

@@ -1,5 +1,5 @@
-import { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useMemo, useEffect, useRef } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Clock,
@@ -74,6 +74,8 @@ import { formatINR, formatDate, formatIST } from "@/lib/formatters";
 
 export default function NoticePeriodPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const handledTenantParamRef = useRef<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { selectedPgId, properties } = useApp();
@@ -181,6 +183,41 @@ export default function NoticePeriodPage() {
       };
     });
   }, [tenants]);
+
+  // Auto-open notice actions when navigated from Tenant 3-dot menu with ?tenantId=
+  useEffect(() => {
+    const targetId = searchParams.get("tenantId");
+    if (!targetId || isLoading || handledTenantParamRef.current === targetId) return;
+    const match = tenantsWithNoticeStatus.find(
+      (t) => t.id === targetId || t.computedRoomTenantId === targetId
+    );
+    if (!match) return;
+    handledTenantParamRef.current = targetId;
+    setSelectedTenant(match);
+    if (match.computedIsOnNotice) {
+      setActiveTab("active");
+      setExtendForm({
+        expectedMoveOutDate: match.computedVacateOn
+          ? new Date(match.computedVacateOn).toISOString().split("T")[0]
+          : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+        reason: match.computedReason || "Notice date extension requested",
+      });
+      setExtendModalOpen(true);
+    } else {
+      setInitiateForm({
+        tenantId: match.id,
+        noticeGivenAt: new Date().toISOString().split("T")[0],
+        expectedMoveOutDate: new Date(Date.now() + Number(defaultNoticeDays || 30) * 24 * 60 * 60 * 1000)
+          .toISOString()
+          .split("T")[0],
+        reason: `Standard ${defaultNoticeDays || 30}-day notice`,
+      });
+      setInitiateModalOpen(true);
+    }
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("tenantId");
+    setSearchParams(nextParams, { replace: true });
+  }, [searchParams, tenantsWithNoticeStatus, isLoading, defaultNoticeDays, setSearchParams]);
 
   // Filtered List
   const filteredTenants = useMemo(() => {

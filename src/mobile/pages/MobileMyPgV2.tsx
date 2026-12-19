@@ -202,18 +202,21 @@ export function MobileMyPgV2() {
             </button>
           </div>
 
-          {/* Row 2: Phone */}
+          {/* Row 2: PG contact number */}
           <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--ms-ink)]">
             <IconTile icon={<Phone className="h-3.5 w-3.5" />} tone="teal" size="sm" className="h-7 w-7 rounded-lg" />
             {phone ? (
-              <span className="truncate">{phone}</span>
+              <span className="truncate">
+                <span className="text-[11px] font-normal text-[var(--ms-ink-3)] mr-1">PG contact number:</span>
+                {phone}
+              </span>
             ) : (
               <button
                 type="button"
                 onClick={() => setEditOpen(true)}
                 className="text-[var(--ms-brand-text)] font-semibold underline cursor-pointer"
               >
-                Add phone
+                Add PG contact number
               </button>
             )}
           </div>
@@ -357,6 +360,19 @@ export function MobileMyPgV2() {
               pinConflictHint={pinConflictHint}
               errors={formErrors}
             />
+          </div>
+          <div className="flex items-center justify-between rounded-xl border border-[var(--ms-border)] bg-[var(--ms-page)]/40 px-3.5 py-2.5">
+            <span className="text-[11.5px] text-[var(--ms-ink-2)]">Owner name, login phone &amp; email</span>
+            <button
+              type="button"
+              onClick={() => {
+                setEditOpen(false);
+                navigate("/settings");
+              }}
+              className="text-[11.5px] font-semibold text-[#008080] hover:underline cursor-pointer"
+            >
+              Edit account details in Settings
+            </button>
           </div>
         </div>
       </BottomSheet>

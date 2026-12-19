@@ -234,7 +234,7 @@ function PaymentApprovalsContent({ embedded = false }: { embedded?: boolean }) {
           </div>
         )}
         {embedded && (
-          <div className="flex items-center justify-end">
+          <div className="flex items-center justify-start pt-0">
             <MonthSelector
               month={monthFilterActive ? selectedMonth : 0}
               year={selectedYear}

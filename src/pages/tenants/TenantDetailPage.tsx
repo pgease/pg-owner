@@ -2759,7 +2759,7 @@ function TenantDetailContent() {
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="h-7 px-2 text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50 gap-1"
+                          className="h-7 px-2 text-xs text-[#008080] hover:text-[#006B6B] hover:bg-[#008080]/10 gap-1"
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
@@ -2773,7 +2773,7 @@ function TenantDetailContent() {
                     </div>
                   </summary>
 
-                  <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 bg-card">
+                  <div className="p-4 grid grid-cols-2 gap-x-4 sm:gap-x-6 gap-y-2.5 bg-card">
                     {/* PG Hierarchy Fields */}
                     {editing ? (
                       <EditField label="PG Name">
@@ -3229,7 +3229,7 @@ function TenantDetailContent() {
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="h-7 px-2 text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50 gap-1"
+                          className="h-7 px-2 text-xs text-[#008080] hover:text-[#006B6B] hover:bg-[#008080]/10 gap-1"
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
@@ -3243,7 +3243,7 @@ function TenantDetailContent() {
                     </div>
                   </summary>
 
-                  <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 bg-card">
+                  <div className="p-4 grid grid-cols-2 gap-x-4 sm:gap-x-6 gap-y-2.5 bg-card">
                     {editing ? (
                       <EditField label="Remarks">
                         <Input
@@ -3497,7 +3497,7 @@ function TenantDetailContent() {
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="h-7 px-2 text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50 gap-1"
+                          className="h-7 px-2 text-xs text-[#008080] hover:text-[#006B6B] hover:bg-[#008080]/10 gap-1"
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
@@ -3512,7 +3512,7 @@ function TenantDetailContent() {
                   </summary>
 
                   <div className="p-4 bg-card">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                    <div className="grid grid-cols-2 gap-x-4 sm:gap-x-6 gap-y-2.5 text-sm">
                       {editing ? (
                         <EditField label="Father Name">
                           <Input
@@ -3646,7 +3646,7 @@ function TenantDetailContent() {
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="h-7 px-2 text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50 gap-1"
+                          className="h-7 px-2 text-xs text-[#008080] hover:text-[#006B6B] hover:bg-[#008080]/10 gap-1"
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
@@ -3661,7 +3661,7 @@ function TenantDetailContent() {
                   </summary>
 
                   <div className="p-4 bg-card">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                    <div className="grid grid-cols-2 gap-x-4 sm:gap-x-6 gap-y-2.5 text-sm">
                       {editing ? (
                         <EditField label="GST Number (GSTIN)">
                           <Input
@@ -3732,21 +3732,21 @@ function TenantDetailContent() {
 
                 {/* SECTION 5: BANK & UPI SETTLEMENT (WHERE TENANT PAYS RENT) */}
                 <details open className="group border rounded-xl bg-card overflow-hidden shadow-xs">
-                  <summary className="flex justify-between items-center p-4 font-semibold text-sm cursor-pointer hover:bg-muted/30 select-none border-b bg-muted/15">
-                    <div className="flex items-center gap-2">
-                      <CreditCard className="h-4 w-4 text-[var(--brand-600)]" />
-                      <span>Bank & UPI Settlement (Where Tenant Pays Rent)</span>
-                      <span className="text-[10px] bg-[var(--brand-50)] text-[var(--brand-700)] border border-[var(--brand-100)] px-2 py-0.5 rounded-full font-bold">
+                  <summary className="flex flex-wrap justify-between items-start sm:items-center gap-2 p-4 font-semibold text-sm cursor-pointer hover:bg-muted/30 select-none border-b bg-muted/15">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <CreditCard className="h-4 w-4 shrink-0 text-[var(--brand-600)]" />
+                      <span className="leading-snug">Bank & UPI Settlement (Where Tenant Pays Rent)</span>
+                      <span className="shrink-0 whitespace-nowrap text-[10px] bg-[var(--brand-50)] text-[var(--brand-700)] border border-[var(--brand-100)] px-2 py-0.5 rounded-full font-bold">
                         Rent Destination
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0 ml-auto">
                       {!editing && (
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="h-7 px-2.5 text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50 gap-1.5 font-semibold"
+                          className="h-7 px-2.5 text-xs text-[#008080] hover:text-[#006B6B] hover:bg-[#008080]/10 gap-1.5 font-semibold"
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();

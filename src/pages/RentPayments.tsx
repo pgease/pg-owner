@@ -976,7 +976,6 @@ export const RentPayments = () => {
         duesCount={counts.pending + counts.overdue + counts.partial}
         onReceiveClick={() => handleOpenRecordPayment()}
         onSendRemindersClick={() => handleMobileRentSubTab("dues")}
-        onBillingRulesClick={() => setBillingOpen(true)}
         transactions={historyRows}
       />
       <Dialog open={billingOpen} onOpenChange={setBillingOpen}>
@@ -1236,66 +1235,62 @@ export const RentPayments = () => {
               }}
             >
               <div>
-                <Label className="text-xs font-semibold text-[var(--gray-700)] mb-1.5 block">Status</Label>
-                <Select value={draftStatus} onValueChange={setDraftStatus}>
-                  <SelectTrigger className="h-9 text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Tenants</SelectItem>
-                    <SelectItem value="dues_all">All Unpaid Dues</SelectItem>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="overdue">Overdue</SelectItem>
-                    <SelectItem value="partial">Partial</SelectItem>
-                    <SelectItem value="paid">Paid</SelectItem>
-                    <SelectItem value="verification_pending">Verification</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label className="text-xs font-semibold text-[var(--gray-700)] mb-1.5 block">Month</Label>
-                  <Select value={String(draftMonth)} onValueChange={(v) => setDraftMonth(parseInt(v, 10))}>
-                    <SelectTrigger className="h-9 text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {MONTH_NAMES.map((mName, idx) => (
-                        <SelectItem key={idx + 1} value={String(idx + 1)}>
-                          {mName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label className="text-xs font-semibold text-[var(--gray-700)] mb-1.5 block">Year</Label>
-                  <Select value={String(draftYear)} onValueChange={(v) => setDraftYear(parseInt(v, 10))}>
-                    <SelectTrigger className="h-9 text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {[year - 1, year, year + 1].map((y) => (
-                        <SelectItem key={y} value={String(y)}>
-                          {y}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                <Label className="text-xs font-semibold text-[var(--gray-700)] mb-2 block">Status</Label>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { value: "all", label: "All Tenants" },
+                    { value: "dues_all", label: "All Unpaid Dues" },
+                    { value: "pending", label: "Pending" },
+                    { value: "overdue", label: "Overdue" },
+                    { value: "partial", label: "Partial" },
+                    { value: "paid", label: "Paid" },
+                    { value: "verification_pending", label: "Verification" },
+                  ].map((opt) => {
+                    const active = draftStatus === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setDraftStatus(opt.value)}
+                        className={cn(
+                          "rounded-full border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer",
+                          active
+                            ? "border-[#008080] bg-[#008080] text-white shadow-xs"
+                            : "border-[var(--ms-border)] bg-[var(--ms-card)] text-[var(--ms-ink-2)] hover:border-[#008080]/40",
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
               <div>
-                <Label className="text-xs font-semibold text-[var(--gray-700)] mb-1.5 block">Sort By</Label>
-                <Select value={draftSort} onValueChange={(v) => setDraftSort(v as any)}>
-                  <SelectTrigger className="h-9 text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="due_desc">Highest Due First</SelectItem>
-                    <SelectItem value="name_asc">Tenant Name (A–Z)</SelectItem>
-                    <SelectItem value="room_asc">Room Number</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Label className="text-xs font-semibold text-[var(--gray-700)] mb-2 block">Sort By</Label>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { value: "due_desc", label: "Highest Due First" },
+                    { value: "name_asc", label: "Tenant Name (A–Z)" },
+                    { value: "room_asc", label: "Room Number" },
+                  ].map((opt) => {
+                    const active = draftSort === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setDraftSort(opt.value as any)}
+                        className={cn(
+                          "rounded-full border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer",
+                          active
+                            ? "border-[#008080] bg-[#008080] text-white shadow-xs"
+                            : "border-[var(--ms-border)] bg-[var(--ms-card)] text-[var(--ms-ink-2)] hover:border-[#008080]/40",
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </FilterSheet>
 
@@ -3028,25 +3023,28 @@ export const RentPayments = () => {
 
         {/* Payment Receipt Dialog */}
         <Dialog open={receiptModalOpen} onOpenChange={setReceiptModalOpen}>
-          <DialogContent className="sm:max-w-md print:max-w-full">
-            <DialogHeader className="border-b border-[var(--gray-200)] pb-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="h-8 w-8 rounded-lg bg-[var(--brand-50)] text-[var(--brand-700)] flex items-center justify-center font-bold">
-                    <Receipt className="h-4 w-4" />
+          <DialogContent className="sm:max-w-md print:max-w-full overflow-hidden p-0">
+            <div className="ms-header-gradient px-5 py-4 pr-12 text-white">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="h-9 w-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                    <Receipt className="h-4 w-4 text-white" />
                   </div>
-                  <div>
-                    <DialogTitle className="text-base font-bold text-[var(--gray-900)]">
+                  <div className="min-w-0">
+                    <DialogTitle className="text-base font-bold text-white leading-tight">
                       Rent Payment Receipt
                     </DialogTitle>
-                    <p className="text-[11px] text-[var(--gray-500)]">
+                    <p className="text-[11px] text-white/80">
                       PG Ease Verified Transaction
                     </p>
                   </div>
                 </div>
-                <StatusBadge status="paid" label="Confirmed" size="sm" />
+                <span className="inline-flex items-center rounded-full bg-white/20 border border-white/30 px-2.5 py-0.5 text-[10.5px] font-semibold text-white shrink-0">
+                  Confirmed
+                </span>
               </div>
-            </DialogHeader>
+            </div>
+            <div className="px-5 pb-5 space-y-4">
 
             {selectedReceipt && (
               <div className="space-y-4 py-2 text-xs">
@@ -3157,23 +3155,53 @@ export const RentPayments = () => {
               </div>
             )}
 
-            <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-[var(--gray-200)]">
+            <DialogFooter className="gap-2 sm:gap-2 pt-2 border-t border-[var(--gray-200)] print:hidden">
               <Button
                 variant="secondary"
                 size="sm"
                 className="gap-1.5 text-xs"
-                onClick={() => window.print()}
+                onClick={async () => {
+                  const isNative = Boolean((window as any)?.Capacitor?.isNativePlatform?.());
+                  if (isNative && selectedReceipt) {
+                    const text = [
+                      `PG Ease Rent Payment Receipt`,
+                      `Property: ${selectedPg?.name || "PG Property"}`,
+                      `Tenant: ${selectedReceipt.tenantName || "—"}`,
+                      `Room: ${selectedReceipt.roomNumber || "—"}`,
+                      `Amount: ₹${Number(selectedReceipt.amountPaid || 0).toLocaleString("en-IN")}`,
+                      `Mode: ${selectedReceipt.paymentMethod || "—"}`,
+                      `Receipt: ${(selectedReceipt as any).receiptNumber || selectedReceipt.reference || selectedReceipt.id}`,
+                    ].join("\n");
+                    try {
+                      if (navigator.share) {
+                        await navigator.share({ title: "Rent Payment Receipt", text });
+                        return;
+                      }
+                    } catch {
+                      // fallback to clipboard
+                    }
+                    try {
+                      await navigator.clipboard.writeText(text);
+                      toast({ title: "Receipt details copied" });
+                    } catch {
+                      window.print();
+                    }
+                    return;
+                  }
+                  window.print();
+                }}
               >
-                <Printer className="h-3.5 w-3.5" /> Print Receipt
+                <Printer className="h-3.5 w-3.5" /> Print / Share
               </Button>
               <Button
                 size="sm"
-                className="text-xs"
+                className="text-xs bg-[#008080] hover:bg-[#006B6B] text-white"
                 onClick={() => setReceiptModalOpen(false)}
               >
                 Close
               </Button>
             </DialogFooter>
+            </div>
           </DialogContent>
         </Dialog>
 

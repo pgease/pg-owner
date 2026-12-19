@@ -16,11 +16,13 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { isAppShell } from "@/lib/appShell";
+import type { IconTone } from "@/mobile/tokens";
 
 export interface OwnerDrawerItem {
   label: string;
   to: string;
   icon: LucideIcon;
+  tone: IconTone;
   permissionKey?: string;
   featureKey?: string;
   ownerOnly?: boolean;
@@ -35,30 +37,30 @@ export const OWNER_DRAWER_GROUPS: OwnerDrawerGroup[] = [
   {
     title: "Dashboard",
     items: [
-      { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard, permissionKey: "dashboard_access" },
-      { label: "Finance", to: "/finance", icon: IndianRupee, permissionKey: "account_view_dues" },
-      { label: "Add / Create property", to: "/onboarding", icon: PlusCircle, ownerOnly: true },
+      { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard, tone: "teal", permissionKey: "dashboard_access" },
+      { label: "Finance", to: "/finance", icon: IndianRupee, tone: "green", permissionKey: "account_view_dues" },
+      { label: "Add / Create property", to: "/onboarding", icon: PlusCircle, tone: "emerald", ownerOnly: true },
     ],
   },
   {
     title: "Account",
     items: [
-      { label: "My Profile", to: "/settings", icon: User },
-      { label: "Staff & Roles", to: "/team", icon: UserCog, ownerOnly: true },
-      { label: "My Property", to: "/my-pgs", icon: Building2, permissionKey: "room_view" },
-      { label: "Bank & UPI", to: "/my-pgs/bank", icon: Landmark, ownerOnly: true },
-      { label: "Plans & Billing", to: "/plans", icon: Crown, ownerOnly: true },
-      { label: "Notifications", to: "/notifications", icon: Bell },
-      { label: "Refer & Earn", to: "/referrals", icon: Gift, ownerOnly: true },
+      { label: "My Profile", to: "/settings", icon: User, tone: "blue" },
+      { label: "Staff & Roles", to: "/team", icon: UserCog, tone: "indigo", ownerOnly: true },
+      { label: "My Property", to: "/my-pgs", icon: Building2, tone: "orange", permissionKey: "room_view" },
+      { label: "Bank & UPI", to: "/my-pgs/bank", icon: Landmark, tone: "sky", ownerOnly: true },
+      { label: "Plans & Billing", to: "/plans", icon: Crown, tone: "amber", ownerOnly: true },
+      { label: "Notifications", to: "/notifications", icon: Bell, tone: "rose" },
+      { label: "Refer & Earn", to: "/referrals", icon: Gift, tone: "violet", ownerOnly: true },
     ],
   },
   {
     title: "Help & Support",
     items: [
-      { label: "Help & Support", to: "/support", icon: HelpCircle },
-      { label: "Activity logs", to: "/activity-logs", icon: History, featureKey: "audit_logs" },
-      { label: "Privacy Policy", to: "/privacy-policy", icon: ShieldCheck },
-      { label: "Terms & Conditions", to: "/terms-and-conditions", icon: FileText },
+      { label: "Help & Support", to: "/support", icon: HelpCircle, tone: "sky" },
+      { label: "Activity logs", to: "/activity-logs", icon: History, tone: "indigo", featureKey: "audit_logs" },
+      { label: "Privacy Policy", to: "/privacy-policy", icon: ShieldCheck, tone: "teal" },
+      { label: "Terms & Conditions", to: "/terms-and-conditions", icon: FileText, tone: "emerald" },
     ],
   },
 ];

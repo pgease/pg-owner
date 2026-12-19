@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Building2, ChevronRight, LogOut, MapPin, X } from "lucide-react";
+import { ChevronRight, LogOut, MapPin, UserRound, X } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { usePermissions } from "@/context/PermissionContext";
 import { authStorage, performLogout } from "@/api/http";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { OWNER_DRAWER_GROUPS, filterOwnerDrawerGroups } from "@/lib/ownerDrawerNav";
 import { useOverlayHistory } from "@/lib/useOverlayHistory";
-import { ConfirmDialog } from "@/mobile/components/ui/Primitives";
+import { ConfirmDialog, IconTile } from "@/mobile/components/ui/Primitives";
+import { PgAvatar } from "@/mobile/components/ui/MobileHeaders";
 import { cn } from "@/lib/utils";
 
 interface OwnerDrawerProps {
@@ -29,19 +30,10 @@ export const OwnerDrawer: React.FC<OwnerDrawerProps> = ({ open, onClose, onOpenS
   const prevPathRef = useRef(location.pathname);
 
   const owner = authStorage.getPropertyOwner() as Record<string, unknown> | null;
-  const ownerName = String(owner?.name || (isOwner ? "PG Owner" : "Staff Member"));
   const ownerPhone = String(owner?.mobileContactNumber || owner?.phone || "").trim();
   const ownerEmail = String(owner?.email || "").trim();
   const contactLine = ownerEmail || ownerPhone;
   const ownerPhoto = String(owner?.profilePicture || owner?.avatar || owner?.photoUrl || "").trim();
-
-  const initials = ownerName
-    .split(" ")
-    .filter(Boolean)
-    .map((n) => n[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase() || "PG";
 
   const selectedPg = Array.isArray(properties)
     ? properties.find((p) => p.id === selectedPgId)
@@ -157,20 +149,23 @@ export const OwnerDrawer: React.FC<OwnerDrawerProps> = ({ open, onClose, onOpenS
               {ownerPhoto && !imgError ? (
                 <img
                   src={ownerPhoto}
-                  alt={ownerName}
+                  alt={isOwner ? "PG Owner" : "Staff"}
                   onError={() => setImgError(true)}
                   className="h-12 w-12 shrink-0 rounded-full object-cover border-2 border-white/35 bg-white/15"
                 />
               ) : (
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20 text-white font-bold text-base border-2 border-white/30">
-                  {initials}
+                <div
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20 text-white border-2 border-white/30"
+                  aria-label={isOwner ? "PG Owner avatar" : "Staff avatar"}
+                >
+                  <UserRound className="h-6 w-6" />
                 </div>
               )}
 
               <div className="min-w-0 flex-1">
-                <h3 className="text-[15px] font-bold text-white truncate leading-tight">
-                  {ownerName}
-                </h3>
+                <p className="text-[13px] font-bold text-white leading-tight">
+                  {isOwner ? "PG Owner" : "Staff"}
+                </p>
                 {pgCity && (
                   <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-white/90 truncate max-w-full">
                     <MapPin className="h-3 w-3 shrink-0" />
@@ -178,7 +173,7 @@ export const OwnerDrawer: React.FC<OwnerDrawerProps> = ({ open, onClose, onOpenS
                   </p>
                 )}
                 {contactLine && (
-                  <p className="text-[11.5px] text-white/80 truncate mt-0.5">{contactLine}</p>
+                  <p className="text-[11px] text-white/80 truncate mt-0.5">{contactLine}</p>
                 )}
               </div>
             </div>
@@ -197,9 +192,7 @@ export const OwnerDrawer: React.FC<OwnerDrawerProps> = ({ open, onClose, onOpenS
           <div className="mt-3.5 rounded-xl bg-white/12 p-2.5 backdrop-blur-xs border border-white/20">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0 flex-1">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/20 text-white">
-                  <Building2 className="h-4 w-4" />
-                </div>
+                <PgAvatar pg={selectedPg} size="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold text-white truncate">
                     {selectedPg?.name ?? "Select Property"}
@@ -250,16 +243,13 @@ export const OwnerDrawer: React.FC<OwnerDrawerProps> = ({ open, onClose, onOpenS
                       )}
                     >
                       <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <span
-                          className={cn(
-                            "h-8 w-8 rounded-xl flex items-center justify-center shrink-0",
-                            isActive
-                              ? "bg-[#008080] text-white"
-                              : "bg-[var(--ms-page)] dark:bg-slate-800 text-[var(--ms-brand-600)] dark:text-teal-300",
-                          )}
-                        >
-                          <Icon className="h-4 w-4" />
-                        </span>
+                        {isActive ? (
+                          <span className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0 bg-[#008080] text-white">
+                            <Icon className="h-4 w-4" />
+                          </span>
+                        ) : (
+                          <IconTile tone={item.tone} size="sm" icon={<Icon className="h-4 w-4" />} />
+                        )}
                         <span className="text-[13.5px] font-medium truncate">{item.label}</span>
                       </div>
                       <ChevronRight className="h-4 w-4 text-[var(--ms-ink-3)] shrink-0" />

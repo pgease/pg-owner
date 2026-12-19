@@ -103,6 +103,8 @@ export default function AddTenantDuesPage() {
       setActiveCharge(null);
       await Promise.all([
         duesQuery.refetch(),
+        queryClient.invalidateQueries({ queryKey: ["tenant-all-dues"] }),
+        queryClient.invalidateQueries({ queryKey: ["tenant-dues-summary"] }),
         queryClient.invalidateQueries({ queryKey: ["property-tenants"] }),
         queryClient.invalidateQueries({ queryKey: ["rent-dashboard"] }),
       ]);
